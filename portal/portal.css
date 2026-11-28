@@ -100,3 +100,18 @@ tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:0}
 .search-results button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 14px;cursor:pointer;font:inherit;color:var(--ink)}
 .search-results button:hover{background:var(--paper)}.search-results button span{display:block;font-size:12px;color:var(--muted)}
 @media(max-width:860px){.search{display:none}}
+/* client v2 */
+.tracker{display:flex;gap:6px;margin:16px 0;overflow-x:auto}
+.tracker .step{flex:1;min-width:92px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:12px;color:var(--muted);position:relative}
+.tracker .step:not(:last-child):after{content:"";position:absolute;top:14px;left:calc(50% + 18px);right:calc(-50% + 18px);height:2px;background:var(--line)}
+.tracker .step.done:not(:last-child):after{background:var(--violet)}
+.tracker i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;background:#EEF0F4;color:var(--muted);font-size:13px;z-index:1}
+.tracker .done i{background:var(--violet);color:#fff}.tracker .done{color:var(--ink)}
+.tracker .now i{background:#fff;border:2px solid var(--violet);color:var(--violet)}.tracker .now{color:var(--violet);font-weight:600}
+.approve{border:2px solid var(--violet);background:linear-gradient(180deg,#F6F2FF,#fff 140px)}
+.plan-opt{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;background:#fff}
+.plan-opt input{position:absolute;opacity:0;pointer-events:none}.plan-opt span{font-weight:600;color:var(--violet)}.plan-opt small{color:var(--muted)}
+.plan-opt.on{border:2px solid var(--violet);box-shadow:0 6px 20px rgba(91,46,201,.15)}
+.thread{display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow:auto;margin:10px 0 14px}
+.msg{padding:10px 14px;border-radius:12px;max-width:85%}.msg.me{background:#EEE8FD;align-self:flex-end}.msg.them{background:var(--paper);border:1px solid var(--line);align-self:flex-start}
+.faq-item{border-bottom:1px solid var(--line);padding:12px 0}.faq-item summary{font-weight:600;cursor:pointer}.faq-item p{margin:8px 0 0}

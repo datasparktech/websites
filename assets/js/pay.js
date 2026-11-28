@@ -82,7 +82,7 @@
       var amt = round(parseFloat($('input[name=inv_amount]').value || '0'));
       var type = $('select[name=inv_type]').value || 'Invoice', ref = ($('input[name=inv_ref]').value || '').trim();
       var label = type + (ref ? ' ' + ref : '');
-      return { desc: label, items: [{ name: label.slice(0, 120), price: amt, qty: 1 }], sub: amt, tax: 0, total: amt };
+      return { desc: label, ref: ref, items: [{ name: label.slice(0, 120), price: amt, qty: 1 }], sub: amt, tax: 0, total: amt };
     }
   }
   function buildOrder(o) {
@@ -91,7 +91,7 @@
       intent: 'CAPTURE',
       purchase_units: [{
         description: ('DataSpark Tech LLC - ' + o.desc).slice(0, 127),
-        custom_id: (consent()['Consent ref'] + ' | ' + d.biz).slice(0, 127),
+        custom_id: (consent()['Consent ref'] + ' | ' + d.biz + (o.ref ? ' | ' + o.ref : '')).slice(0, 127),
         invoice_id: (consent()['Consent ref'] + '-' + Math.random().toString(36).slice(2, 6)).toUpperCase(),
         soft_descriptor: 'DATASPARK TECH',
         amount: {
@@ -156,6 +156,22 @@
       onError: function () { say('Your subscription could not be started. No money was taken. Please try again or email connect@datasparktech.com.', true); }
     }).render(slot).then(function () { slot.classList.add('loaded'); });
   }
+
+  // Prefill from the client portal: ?biz=&email=&plan=&inv=&amt=&type=
+  function prefill() {
+    try {
+      var u = new URLSearchParams(location.search), set = function (sel, v) { var el = $(sel); if (el && v) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } };
+      set('input[name=pay_business]', u.get('biz')); set('input[name=pay_email]', u.get('email'));
+      var target = null;
+      if (u.get('amt') || u.get('inv')) {
+        set('input[name=inv_amount]', u.get('amt')); set('input[name=inv_ref]', u.get('inv'));
+        var t = u.get('type'); if (t) { var s = $('select[name=inv_type]'); Array.prototype.forEach.call(s.options, function (o) { if (o.value === t || o.text === t) s.value = o.value; }); }
+        target = $('#pp-invoice');
+      } else if (u.get('plan')) { target = $('#pp-' + u.get('plan')); }
+      if (target) setTimeout(function () { (target.closest('.paycard') || target).scrollIntoView({ behavior: 'smooth', block: 'center' }); (target.closest('.paycard') || target).classList.add('flash'); }, 600);
+    } catch (e) {}
+  }
+  prefill();
 
   function init() {
     if (!window.paypal_pay || !window.paypal_sub) return setTimeout(init, 150);

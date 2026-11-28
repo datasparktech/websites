@@ -79,7 +79,7 @@
         // ================= DASHBOARD =================
         dash: async function (main) {
           var R = await Promise.all([
-            q(sb.from('sites').select('id,name,status,plan,subscription_status,term_end,client_id,clients(business_name)')),
+            q(sb.from('sites').select('id,name,status,plan,subscription_status,term_end,client_id,last_check_ok,clients(business_name)')),
             q(sb.from('invoices').select('*, clients(business_name)').neq('status', 'void')),
             q(sb.from('payments').select('*, clients(business_name)').order('created_at', { ascending: false }).limit(1000)),
             q(sb.from('clients').select('id,status')),
@@ -97,7 +97,7 @@
           var mrr = sum(sites.filter(function (s) { return s.subscription_status === 'active'; }), function (s) { return PRICE[s.plan]; });
           var burn = sum(exps, monthlyCost);
           var due = inv.filter(function (i) { return i.status === 'due'; }), od = due.filter(overdue);
-          var risk = sites.filter(function (s) { return s.status === 'suspended' || ['payment_failed', 'cancelled', 'suspended'].indexOf(s.subscription_status) > -1; });
+          var risk = sites.filter(function (s) { return s.status === 'suspended' || (s.status === 'live' && s.last_check_ok === false) || ['payment_failed', 'cancelled', 'suspended'].indexOf(s.subscription_status) > -1; });
           var soon = new Date(Date.now() + 45 * 864e5).toISOString().slice(0, 10);
           var upcoming = doms.filter(function (d) { return d.expires_on <= soon && d.status !== 'transferred'; }).map(function (d) { return { when: d.expires_on, what: 'Domain renewal: ' + d.domain, who: (d.clients || {}).business_name, cid: d.client_id }; })
             .concat(sites.filter(function (s) { return s.term_end && s.term_end <= soon && s.term_end >= today(); }).map(function (s) { return { when: s.term_end, what: '12-month term ends: ' + s.name, who: (s.clients || {}).business_name, cid: s.client_id }; }))
@@ -135,7 +135,7 @@
             tasks.length ? h('div', { class: 'card' }, h('div', { class: 'toolbar' }, h('h2', { style: 'margin:0', text: 'Tasks' }), h('button', { class: 'btn ghost sm', text: 'All tasks', onclick: function () { nav.select('tasks'); } })), taskTable(tasks.slice(0, 8), refresh)) : null,
             od.length ? h('div', { class: 'card' }, h('h2', { text: 'Overdue invoices' }), table([['Client', function (i) { return h('b', { text: (i.clients || {}).business_name }); }], ['Invoice', function (i) { return i.number; }], ['Due', function (i) { return DS.date(i.due_date); }], ['Total', function (i) { return DS.money(i.total); }, 'right'],
               ['', function (i) { return h('button', { class: 'btn sm', text: 'Record payment', onclick: function () { paymentForm(i.client_id, i); } }); }]], od, function (i) { openClient(i.client_id, 'billing'); })) : null,
-            risk.length ? h('div', { class: 'card' }, h('h2', { text: 'Needs attention' }), table([['Site', function (s) { return s.name; }], ['Client', function (s) { return (s.clients || {}).business_name; }], ['Site status', function (s) { return DS.badge(s.status); }], ['Subscription', function (s) { return DS.badge(s.subscription_status || '-'); }]], risk, function (s) { openClient(s.client_id, 'sites'); })) : null,
+            risk.length ? h('div', { class: 'card' }, h('h2', { text: 'Needs attention' }), table([['Site', function (s) { return s.name; }], ['Client', function (s) { return (s.clients || {}).business_name; }], ['Site status', function (s) { return [DS.badge(s.status), s.status === 'live' && s.last_check_ok === false ? h('span', { class: 'badge bad', style: 'margin-left:6px', text: 'down' }) : null]; }], ['Subscription', function (s) { return DS.badge(s.subscription_status || '-'); }]], risk, function (s) { openClient(s.client_id, 'sites'); })) : null,
             h('div', { class: 'grid g2' },
               h('div', { class: 'card' }, h('h2', { text: 'Recent payments' }), table([['Date', function (p) { return DS.date(payDay(p)); }], ['Client', function (p) { return (p.clients || {}).business_name || h('span', { class: 'badge warn', text: 'unmatched' }); }], ['Amount', function (p) { return DS.money(p.amount); }, 'right']], pays.slice(0, 6), function (p) { if (p.client_id) openClient(p.client_id, 'billing'); else nav.select('payments'); })),
               h('div', { class: 'card' }, h('h2', { text: 'Recent activity' }), act.length ? h('ul', { class: 'timeline' }, act.map(function (a) {
@@ -372,7 +372,7 @@
           var r = await q(sb.from('requests').select('*, clients(business_name,email), sites(name)').order('created_at', { ascending: false }).limit(200));
           var order = { open: 0, in_progress: 1, done: 2, declined: 3 };
           r.sort(function (a, b) { return order[a.status] - order[b.status]; });
-          main.replaceChildren(head('Requests', 'Client requests and support tickets.'), h('div', { class: 'card' }, table([['Client', function (x) { return h('b', { text: (x.clients || {}).business_name }); }], ['Subject', function (x) { return x.subject; }],
+          main.replaceChildren(head('Requests', 'Client requests and support tickets.'), h('div', { class: 'card' }, table([['Client', function (x) { return h('b', { text: (x.clients || {}).business_name }); }], ['Subject', function (x) { return [x.subject, x.unread_admin && x.status !== 'done' ? h('span', { class: 'badge warn', style: 'margin-left:8px', text: 'new' }) : null]; }],
             ['Status', function (x) { return DS.badge(x.status); }], ['Opened', function (x) { return DS.date(x.created_at); }]], r, function (x) { requestForm(x, function () { V.requests(main); }); })));
         },
 
@@ -428,11 +428,12 @@
             q(sb.from('integrations').select('*, sites(name)').eq('client_id', id).order('kind')),
             q(sb.from('tasks').select('*').eq('client_id', id).order('status').order('due_date', { nullsFirst: false })),
             q(sb.from('client_notes').select('*').eq('client_id', id).order('created_at', { ascending: false })),
-            q(sb.from('documents').select('*').eq('client_id', id).order('created_at', { ascending: false }))
+            q(sb.from('documents').select('*').eq('client_id', id).order('created_at', { ascending: false })),
+            q(sb.from('approvals').select('*, sites(name)').eq('client_id', id).order('signed_at', { ascending: false }))
           ]);
         } catch (e) { main.replaceChildren(h('p', { class: 'empty', text: 'Client not found.' })); return DS.err(e); }
         var c = R[0], sites = R[1], inv = R[2], pays = R[3], doms = R[4], creds = R[5], reqs = R[6], act = R[7];
-        var exps = R[8], epays = R[9], ints = R[10], tasks = R[11], notes = R[12], docs = R[13];
+        var exps = R[8], epays = R[9], ints = R[10], tasks = R[11], notes = R[12], docs = R[13], approvals = R[14];
         var spent = sum(epays, function (p) { return p.amount; });
         var keepLive = sum(exps.filter(function (e) { return e.status === 'active'; }), monthlyCost);
         var openTasks = tasks.filter(function (t) { return t.status !== 'done'; }).length;
@@ -485,6 +486,10 @@
                   return h('div', { class: 'list-item', style: 'cursor:pointer', onclick: function () { reload('sites'); } }, h('div', { class: 'row', style: 'justify-content:space-between' }, h('b', { text: s.name }), DS.badge(s.status)),
                     h('div', { class: 'small muted', text: s.plan + ' · ' + (s.domain || 'no domain') + (s.term_end ? ' · term ends ' + DS.date(s.term_end) : '') }));
                 }) : h('div', {}, h('p', { class: 'empty', text: 'No site yet.' }), h('button', { class: 'btn sm', text: '+ Add site', onclick: function () { siteForm(c.id, null, function () { reload('sites'); }); } })))),
+              approvals.length ? h('div', { class: 'card' }, h('h2', { text: 'Signed approvals (dispute evidence)' }), table([['Site', function (a) { return (a.sites || {}).name || '-'; }], ['Signed by', function (a) { return [h('b', { text: a.signer_name }), a.signer_title ? ', ' + a.signer_title : '', h('div', { class: 'small muted', text: a.user_email || '' })]; }],
+                ['Plan', function (a) { return h('span', { class: 'small', text: a.price_text }); }], ['When / where', function (a) { return [DS.when(a.signed_at), h('div', { class: 'small muted', text: 'IP ' + (a.ip || '-') + ' · ' + a.terms_version }) ]; }]], approvals, function (a) {
+                  DS.modal('Approval record', h('pre', { class: 'diff', text: JSON.stringify({ signer: a.signer_name, title: a.signer_title, email: a.user_email, plan: a.price_text, terms_version: a.terms_version, accepted: a.accepted, ip: a.ip, browser: a.user_agent, signed_at: a.signed_at }, null, 2) }));
+                })) : (sites.some(function (s) { return s.status !== 'preview'; }) ? h('div', { class: 'note warn small', text: 'No online approval/signature on file for this client.' }) : null),
               due.length ? h('div', { class: 'card' }, h('h2', { text: 'Unpaid invoices' }), invTable(due)) : null,
               h('div', { class: 'card' }, h('h2', { text: 'Latest activity' }), actList(act.slice(0, 8))));
           },
@@ -542,6 +547,7 @@
           notes: function () {
             var file = h('input', { type: 'file', multiple: true });
             var kind = h('select', {}, opt(['agreement', 'intake', 'invoice', 'receipt', 'brand', 'content', 'other'], 'agreement'));
+            var shareCb = h('input', { type: 'checkbox', checked: true });
             var upBtn = h('button', { class: 'btn sm', text: 'Upload', onclick: async function () {
               if (!file.files.length) return DS.toast('Choose a file first', true);
               upBtn.disabled = true;
@@ -551,7 +557,7 @@
                   var path = c.id + '/' + Date.now() + '-' + f.name.replace(/[^\w.\-]+/g, '_');
                   var up = await sb.storage.from('client-docs').upload(path, f, { contentType: f.type || 'application/octet-stream' });
                   if (up.error) throw up.error;
-                  await q(sb.from('documents').insert({ client_id: c.id, name: f.name, kind: kind.value, path: path, size: f.size, signed_on: kind.value === 'agreement' ? today() : null }));
+                  await q(sb.from('documents').insert({ client_id: c.id, name: f.name, kind: kind.value, path: path, size: f.size, signed_on: kind.value === 'agreement' ? today() : null, shared_with_client: shareCb.checked }));
                 }
                 DS.toast('Uploaded'); reload('notes');
               } catch (e) { DS.err(e); upBtn.disabled = false; }
@@ -566,9 +572,9 @@
                       h('div', { style: 'white-space:pre-wrap;margin-top:4px', text: n.body }));
                   })) : h('p', { class: 'empty', text: 'Log calls, emails and meetings here.' })),
                 h('div', { class: 'card' }, h('h2', { text: 'Files' }), h('p', { class: 'small muted', text: 'Signed agreements, intake forms, receipts, brand files. Private: only admins can open them.' }),
-                  h('div', { class: 'grid g2' }, F('Type', kind), F('File', file)), upBtn,
-                  h('div', { style: 'margin-top:14px' }, table([['File', function (d) { return [h('b', { text: d.name }), h('div', { class: 'small muted', text: (d.size ? Math.round(d.size / 1024) + ' KB \u00b7 ' : '') + DS.date(d.created_at) })]; }], ['Type', function (d) { return DS.badge(d.kind); }],
-                    ['', function (d) { return h('div', { class: 'row' }, h('button', { class: 'btn ghost sm', text: 'Open', onclick: async function () { try { var r = await sb.storage.from('client-docs').createSignedUrl(d.path, 300); if (r.error) throw r.error; window.open(r.data.signedUrl, '_blank'); } catch (e) { DS.err(e); } } }),
+                  h('div', { class: 'grid g2' }, F('Type', kind), F('File', file)), h('label', { class: 'f', style: 'font-weight:500' }, shareCb, 'Client can download it in their portal'), upBtn,
+                  h('div', { style: 'margin-top:14px' }, table([['File', function (d) { return [h('b', { text: d.name }), h('div', { class: 'small muted', text: (d.size ? Math.round(d.size / 1024) + ' KB \u00b7 ' : '') + DS.date(d.created_at) })]; }], ['Type', function (d) { return [DS.badge(d.kind), d.uploaded_by_client ? h('div', { class: 'small', style: 'color:var(--violet)', text: 'from client' }) : d.shared_with_client ? h('div', { class: 'small muted', text: 'shared' }) : h('div', { class: 'small muted', text: 'private' })]; }],
+                    ['', function (d) { return h('div', { class: 'row' }, d.uploaded_by_client ? null : h('button', { class: 'btn ghost sm', text: d.shared_with_client ? 'Unshare' : 'Share', onclick: async function () { try { await q(sb.from('documents').update({ shared_with_client: !d.shared_with_client }).eq('id', d.id)); reload('notes'); } catch (e) { DS.err(e); } } }), h('button', { class: 'btn ghost sm', text: 'Open', onclick: async function () { try { var r = await sb.storage.from('client-docs').createSignedUrl(d.path, 300); if (r.error) throw r.error; window.open(r.data.signedUrl, '_blank'); } catch (e) { DS.err(e); } } }),
                       h('button', { class: 'btn ghost sm', text: 'Delete', onclick: async function () { if (!window.confirm('Delete ' + d.name + ' permanently?')) return; try { await sb.storage.from('client-docs').remove([d.path]); await q(sb.from('documents').delete().eq('id', d.id)); reload('notes'); } catch (e) { DS.err(e); } } })); }]], docs)))));
           }
         };
@@ -615,7 +621,8 @@
               s.notes ? [h('dt', { text: 'Notes' }), h('dd', { style: 'white-space:pre-wrap', text: s.notes })] : null,
               h('dt', { text: 'Logins' }), h('dd', {}, (function () { var l = creds.filter(function (k) { return k.site_id === s.id || !k.site_id; }); return l.length ? l.map(function (k) { return h('span', { class: 'badge muted', style: 'margin:0 4px 4px 0', text: k.label }); }) : '-'; })()),
               h('dt', { text: 'Integrations' }), h('dd', {}, (function () { var l = ints.filter(function (x) { return x.site_id === s.id || !x.site_id; }); return l.length ? l.map(function (x) { return h('span', { class: 'badge', style: 'margin:0 4px 4px 0', text: x.name }); }) : '-'; })()),
-              h('dt', { text: 'Last published' }), h('dd', { text: DS.when(s.last_published_at) })),
+              h('dt', { text: 'Last published' }), h('dd', { text: DS.when(s.last_published_at) }),
+              h('dt', { text: 'Uptime' }), h('dd', {}, s.last_check_at ? [h('span', { class: 'badge ' + (s.last_check_ok ? 'ok' : 'bad'), text: s.last_check_ok ? 'online' : 'down' + (s.last_check_code ? ' (' + s.last_check_code + ')' : '') }), h('span', { class: 'small muted', text: ' ' + DS.when(s.last_check_at) + (s.checks_total ? ' · ' + (Math.round(s.checks_ok / s.checks_total * 1000) / 10) + '% of ' + s.checks_total + ' checks' : '') + (s.last_check_ms ? ' · ' + (s.last_check_ms / 1000).toFixed(1) + 's' : '') })] : h('span', { class: 'small muted', text: s.status === 'live' && s.live_url ? 'first check within 30 min' : 'checked once live with a live URL' }))),
             h('div', { class: 'row', style: 'margin-top:14px' },
               h('button', { class: 'btn ghost sm', text: 'Edit site', onclick: function () { siteForm(c.id, s, reload); } }),
               h('button', { class: 'btn ghost sm', text: 'Edit content', onclick: function () { adminEdit(s, reload); } }),
@@ -732,7 +739,8 @@
           F('Site', h('select', { name: 'site_id' }, h('option', { value: '', text: 'All sites' }), sites.map(function (s) { return h('option', { value: s.id, text: s.name, selected: s.id === x.site_id }); }))),
           F('Status', h('select', { name: 'status' }, opt(['pending', 'active', 'broken', 'removed'], x.status || 'active'))),
           F('Login for it', h('select', { name: 'credential_id' }, h('option', { value: '', text: 'None' }), creds.map(function (k) { return h('option', { value: k.id, text: k.label, selected: k.id === x.credential_id }); })), '(from Logins)')),
-          F('Notes', notes));
+          F('Notes', notes),
+          h('label', { class: 'f' }, h('input', { type: 'checkbox', name: 'shared_with_client', checked: !!x.shared_with_client }), 'Show this link to the client in their portal ("Your tools")'));
         var actions = [h('button', { class: 'btn', text: 'Save', onclick: async function () {
           if (!form.reportValidity()) return;
           var d = nullify(DS.formData(form)); d.client_id = c.id;
@@ -970,15 +978,25 @@
         } }));
       }
 
-      function requestForm(x, done) {
-        var reply = h('textarea', { placeholder: 'Reply the client will see in their portal' }); reply.value = x.admin_reply || '';
+      async function requestForm(x, done) {
+        var msgs = await q(sb.from('request_messages').select('*').eq('request_id', x.id).order('created_at'));
+        if (x.unread_admin) sb.from('requests').update({ unread_admin: false }).eq('id', x.id).then(function () {});
+        var bubble = function (fromAdmin, text, at) { return h('div', { class: 'msg' + (fromAdmin ? ' me' : ' them') }, h('div', { class: 'small muted', text: (fromAdmin ? 'DataSpark' : ((x.clients || {}).business_name || 'Client')) + ' · ' + DS.when(at) }), h('div', { style: 'white-space:pre-wrap', text: text })); };
+        var thread = h('div', { class: 'thread' }, bubble(false, x.body, x.created_at), x.admin_reply && !msgs.length ? bubble(true, x.admin_reply, x.updated_at) : null, msgs.map(function (m) { return bubble(m.from_admin, m.body, m.created_at); }));
+        var reply = h('textarea', { placeholder: 'Reply - the client sees this in their portal' });
         var st = h('select', {}, opt(['open', 'in_progress', 'done', 'declined'], x.status));
         var em = (x.clients || {}).email;
         var m = DS.modal(x.subject, h('div', {}, h('p', { class: 'small muted' }, (x.clients || {}).business_name || '', em ? [' · ', h('a', { href: 'mailto:' + em, text: em })] : null, x.sites ? ' · ' + x.sites.name : '', ' · ' + DS.when(x.created_at)),
-          h('p', { style: 'white-space:pre-wrap', text: x.body }), F('Status', st), F('Reply', reply)),
-          h('button', { class: 'btn', text: 'Save', onclick: async function () {
-            try { await q(sb.from('requests').update({ status: st.value, admin_reply: reply.value.trim() || null }).eq('id', x.id)); m.remove(); DS.toast('Saved'); counts(); done && done(); } catch (e) { DS.err(e); }
-          } }));
+          thread, F('Reply', reply), F('Status', st)),
+          [h('button', { class: 'btn ghost', text: '+ Task from this', onclick: function () { m.remove(); taskForm(x.client_id, { title: x.subject, notes: x.body, client_id: x.client_id, site_id: x.site_id }, done); } }),
+           h('button', { class: 'btn', text: 'Send / save', onclick: async function () {
+            try {
+              var t = reply.value.trim();
+              if (t) await q(sb.from('request_messages').insert({ request_id: x.id, author: session.user.id, from_admin: true, body: t }));
+              await q(sb.from('requests').update({ status: st.value }).eq('id', x.id));
+              m.remove(); DS.toast(t ? 'Reply sent' : 'Saved'); counts(); done && done();
+            } catch (e) { DS.err(e); }
+          } })]);
       }
 
       async function siteAction(action, s, reason, done) { try { await fn({ action: action, site_id: s.id, reason: reason }); DS.toast(action === 'suspend' ? 'Site suspended' : 'Site restored'); done(); } catch (e) { DS.err(e); } }

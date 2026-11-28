@@ -46,8 +46,10 @@ Deno.serve(async (req) => {
   // find the site: by subscription id first, then by business name in custom_id ("DS-ref | Business")
   let site: any = null;
   if (subId) site = (await db.from("sites").select("*").eq("paypal_subscription_id", subId).maybeSingle()).data;
-  if (!site && customId.includes("|")) {
-    const biz = customId.split("|").slice(1).join("|").trim();
+  const parts = customId.split("|").map((x: string) => x.trim());
+  const invRef = parts[2] || "";
+  if (!site && parts.length > 1) {
+    const biz = parts[1];
     const { data: c } = await db.from("clients").select("id").ilike("business_name", biz).maybeSingle();
     if (c) site = (await db.from("sites").select("*").eq("client_id", c.id).order("created_at").limit(1).maybeSingle()).data;
     if (site && subId && !site.paypal_subscription_id) {
@@ -61,6 +63,15 @@ Deno.serve(async (req) => {
     paypal_id: ev.id, amount, status: r.status || r.state || null, raw: ev,
   }, { onConflict: "source,paypal_id,event_type", ignoreDuplicates: true });
 
+  // website payment for a specific invoice (custom_id "ref | Business | DS-2026-0001") -> mark it paid
+  if (type === "PAYMENT.CAPTURE.COMPLETED" && /^DS-\d{4}-\d+$/i.test(invRef)) {
+    const { data: inv } = await db.from("invoices").select("id,client_id,total,status").ilike("number", invRef).maybeSingle();
+    if (inv && inv.status === "due" && Number(amount) >= Number(inv.total) - 0.01) {
+      await db.from("invoices").update({ status: "paid", paid_at: new Date().toISOString() }).eq("id", inv.id);
+      await db.from("payments").update({ invoice_id: inv.id, client_id: inv.client_id }).eq("paypal_id", ev.id).eq("event_type", type);
+      await db.from("activity").insert({ client_id: inv.client_id, action: "invoice_paid_online", detail: { invoice: invRef, amount } });
+    }
+  }
   if (!site) return json({ ok: true, matched: false });
   const log = (action: string, detail: unknown) =>
     db.from("activity").insert({ client_id: site.client_id, site_id: site.id, action, detail });

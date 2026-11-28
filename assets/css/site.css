@@ -599,3 +599,4 @@ img.broken{opacity:0}
 .pay-trust a{color:var(--violet);font-weight:600}
 @media(max-width:960px){.paygrid,.paygrid.two,.pay-trust{grid-template-columns:1fr}}
 .consent-note{font-size:.8rem;color:var(--muted,#6b6b80);margin:.4rem 0 0}
+.paycard.flash{box-shadow:0 0 0 3px var(--violet),0 30px 70px -20px rgba(91,46,201,.4)}
