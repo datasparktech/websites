@@ -164,11 +164,19 @@
     if (biz && data._subject) data._subject += ' - ' + data[biz];
     btns.forEach(function (b) { b.disabled = true; });
     msg.className = 'form-msg busy'; msg.textContent = 'Sending...';
-    fetch(form.dataset.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(data) })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+    // 1) email copy via FormSubmit, 2) lead saved to the DataSpark CRM. Either one succeeding counts.
+    var raw = function (n) { var el = form.elements[n]; return el && el.value ? String(el.value).trim() : ''; };
+    var SRC = { preview: 'preview_form', contact: 'contact', audit: 'audit', call: 'call', chat: 'chat', referral: 'referral' };
+    var crm = fetch('https://toptsrkvtjckqjeiplfa.supabase.co/functions/v1/intake', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+      kind: 'dataspark', source: SRC[form.dataset.kind] || 'contact', _hp: raw('_hp'),
+      name: raw('name'), business: raw('business'), email: raw('email'), phone: raw('phone'), website: raw('website') || raw('current_site'),
+      industry: raw('industry'), city: raw('city'), message: raw('message') || raw('notes'), referrer_name: raw('referrer_name'), referrer_email: raw('referrer_email'),
+      details: data }) }).then(function (r) { return r.ok; }).catch(function () { return false; });
+    var mail = fetch(form.dataset.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(data) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return r.ok && (j.success === true || j.success === 'true'); }); }).catch(function () { return false; });
+    Promise.all([mail, crm])
       .then(function (res) {
-        var success = res.ok && (res.j.success === true || res.j.success === 'true');
-        if (!success) throw new Error(res.j.message || 'Something went wrong.');
+        if (!res[0] && !res[1]) throw new Error('Something went wrong.');
         msg.textContent = ''; onDone();
       })
       .catch(function () {
@@ -183,6 +191,10 @@
   }
 
   // Contact form
+  document.querySelectorAll('form.lead-form').forEach(function (f) {
+    f.addEventListener('submit', function (e) { e.preventDefault(); if (!validate(f)) return; send(f, function () { f.reset(); showSuccess(f, f.id + '-ok'); }); });
+  });
+  window.DSsend = send; window.DSvalidate = validate; window.DSshowSuccess = showSuccess;
   var cform = document.getElementById('contact-form');
   if (cform) cform.addEventListener('submit', function (e) {
     e.preventDefault();

@@ -12,6 +12,7 @@ def ver(path):
     try: return hashlib.md5(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), path),'rb').read()).hexdigest()[:8]
     except Exception: return '1'
 EMAIL = 'connect@datasparktech.com'
+GA_ID = ''  # Google Analytics 4 measurement ID (G-XXXXXXX). Loads only after visitor consent.
 
 # Free photos under the Unsplash License (commercial use allowed, no attribution required; credited in README).
 IMG = {
@@ -57,7 +58,7 @@ def layout(page, title, desc, body):
     mnav = ''.join(f'<a href="{h}">{t}</a>' for h,t in NAV) + '<a href="preview.html">Free preview</a>'
     canon = DOMAIN + ('/' if page == 'index.html' else '/' + page)
     return f'''<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-ga="{GA_ID}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -104,9 +105,10 @@ def layout(page, title, desc, body):
         <p style="max-width:340px">High-quality websites for local businesses, at a price that makes sense. Built in Dallas, TX.</p>
         <p><a href="mailto:{EMAIL}" style="color:#fff;font-weight:600">{EMAIL}</a></p>
       </div>
-      <div><h4>Explore</h4><ul><li><a href="services.html">Services</a></li><li><a href="work.html">Our work</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="process.html">Process</a></li><li><a href="preview.html">Free preview</a></li></ul></div>
+      <div><h4>Explore</h4><ul><li><a href="services.html">Services</a></li><li><a href="work.html">Our work</a></li><li><a href="demos.html">Demo sites</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="compare.html">Compare</a></li><li><a href="process.html">Process</a></li><li><a href="preview.html">Free preview</a></li></ul></div>
+      <div><h4>Resources</h4><ul><li><a href="audit.html">Free website audit</a></li><li><a href="book-call.html">Book a call</a></li><li><a href="blog.html">Blog</a></li><li><a href="industries.html">Industries</a></li><li><a href="areas.html">Areas we serve</a></li><li><a href="referral.html">Refer &amp; earn $50</a></li></ul></div>
       <div><h4>Company</h4><ul><li><a href="about.html">About</a></li><li><a href="contact.html">Contact</a></li><li><a href="portal/">Client login</a></li><li><a href="portal/admin.html">Admin login</a></li><li><a href="https://datasparktech.com">datasparktech.com</a></li></ul></div>
-      <div><h4>Legal</h4><ul><li><a href="terms.html">Terms &amp; Conditions</a></li><li><a href="terms-of-use.html">Terms of Use</a></li><li><a href="https://datasparktech.com/privacy.html">Privacy Policy</a></li><li><a href="https://datasparktech.com/accessibility.html">Accessibility</a></li></ul></div>
+      <div><h4>Legal</h4><ul><li><a href="terms.html">Terms &amp; Conditions</a></li><li><a href="terms-of-use.html">Terms of Use</a></li><li><a href="privacy.html">Privacy Policy</a></li><li><a href="https://datasparktech.com/accessibility.html">Accessibility</a></li></ul></div>
     </div>
     <div class="foot-big" aria-hidden="true">DataSpark Tech</div>
     <div class="foot-bot"><span>&copy; <span id="yr">2026</span> DataSpark Tech LLC &middot; Dallas, TX</span><span>Websites that get local businesses found.</span></div>
@@ -114,6 +116,7 @@ def layout(page, title, desc, body):
 </footer>
 <div class="mobile-cta"><a href="preview.html" class="btn btn-primary">Get my free preview {ARROW}</a></div>
 <script src="assets/js/site.js?v={ver('assets/js/site.js')}" defer></script>
+<script src="assets/js/growth.js?v={ver('assets/js/growth.js')}" defer></script>
 </body>
 </html>
 '''
@@ -889,6 +892,10 @@ PAGES['payment-thanks.html'] = ('Payment Received | DataSpark Tech LLC', 'Thank 
   <h2>You&rsquo;re all set.</h2><p id="ty-ref">We&rsquo;ll confirm your payment and next steps by email within one business day. If you chose a monthly plan, PayPal will charge the same amount each month automatically.</p>
   <div class="hero-ctas" style="justify-content:center"><a href="index.html" class="btn btn-primary">Back to home {ARROW}</a><a href="mailto:{EMAIL}" class="btn btn-line">Email us</a></div></div>
 </div></section>''')
+exec(open(os.path.join(SRC, 'growth.py')).read())
+for _p in ('index.html', 'work.html'):
+    t, d, b = PAGES[_p]; i = b.rfind(CTA)
+    PAGES[_p] = (t, d, (b[:i] + '''<section class="sec tint" id="reviews-sec" hidden><div class="wrap"><div class="sec-head center"><span class="kicker">Reviews</span><h2>What our clients say</h2></div><div class="grid-3 reviews-grid"></div></div></section>''' + b[i:]) if i > -1 else b + '''<section class="sec tint" id="reviews-sec" hidden><div class="wrap"><div class="sec-head center"><span class="kicker">Reviews</span><h2>What our clients say</h2></div><div class="grid-3 reviews-grid"></div></div></section>''')
 NOINDEX = {'pay.html', 'payment-thanks.html', '404.html'}
 
 # ------------------------------------------------------------------ write
@@ -896,7 +903,7 @@ for name, (title, desc, body) in PAGES.items():
     with open(os.path.join(OUT, name), 'w') as f: f.write(layout(name, title, desc, body))
 with open(os.path.join(OUT, 'sitemap.xml'), 'w') as f:
     f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-            ''.join(f'  <url><loc>{DOMAIN}/{"" if n=="index.html" else n}</loc></url>\n' for n in PAGES if n not in NOINDEX) + '</urlset>\n')
+            ''.join(f'  <url><loc>{DOMAIN}/{"" if n=="index.html" else n}</loc></url>\n' for n in PAGES if n not in NOINDEX and n != 'post.html') + '</urlset>\n')
 with open(os.path.join(OUT, 'robots.txt'), 'w') as f: f.write(f'User-agent: *\nAllow: /\nDisallow: /portal/\nSitemap: {DOMAIN}/sitemap.xml\n')
 with open(os.path.join(OUT, 'CNAME'), 'w') as f: f.write('websites.datasparktech.com\n')
 with open(os.path.join(OUT, '404.html'), 'w') as f:

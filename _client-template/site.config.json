@@ -71,6 +71,7 @@
 
   "contactForm": {
     "web3formsKey": "",
+    "portalKey": "",
     "fields": ["name", "phone", "email", "service", "message"]
   },
 

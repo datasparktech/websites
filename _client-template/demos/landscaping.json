@@ -1,0 +1,144 @@
+{
+  "business": {
+    "name": "GreenEdge Lawn Care",
+    "tagline": "Reliable weekly lawn care and landscaping for DFW homes",
+    "description": "Weekly mowing, seasonal cleanups and landscape upgrades with the same crew every visit.",
+    "phone": "(972) 555-0119",
+    "email": "hello@example.com",
+    "address": {
+      "street": "",
+      "city": "Dallas",
+      "state": "TX",
+      "zip": "75201"
+    },
+    "showAddress": false,
+    "hours": [
+      {
+        "days": "Mon - Fri",
+        "time": "7:00 AM - 6:00 PM"
+      },
+      {
+        "days": "Saturday",
+        "time": "8:00 AM - 2:00 PM"
+      },
+      {
+        "days": "Sunday",
+        "time": "Closed"
+      }
+    ],
+    "yearFounded": 2015,
+    "badges": [
+      "Same crew every visit",
+      "Month-to-month",
+      "Licensed & insured",
+      "Free estimates"
+    ],
+    "social": {
+      "google": "",
+      "facebook": "",
+      "instagram": "",
+      "yelp": ""
+    }
+  },
+  "site": {
+    "domain": "",
+    "primaryCta": "call",
+    "ctaText": "Get a free estimate",
+    "logo": "",
+    "heroImage": "https://images.unsplash.com/photo-1734303023491-db8037a21f09?auto=format&fit=crop&w=1600&q=80",
+    "theme": {
+      "primary": "#166534",
+      "accent": "#A3E635",
+      "dark": "#0B2414",
+      "light": "#F4FAF5",
+      "font": "Outfit"
+    }
+  },
+  "services": [
+    {
+      "name": "Weekly Mowing",
+      "slug": "weekly-mowing",
+      "short": "Mow, edge, trim and blow every week.",
+      "details": "A consistent crew keeps your lawn sharp all season.",
+      "price": "From $45/visit"
+    },
+    {
+      "name": "Seasonal Cleanups",
+      "slug": "seasonal-cleanups",
+      "short": "Spring and fall cleanups.",
+      "details": "Leaf removal, bed cleanup, pruning and haul-away.",
+      "price": "Free estimate"
+    },
+    {
+      "name": "Landscape Design",
+      "slug": "landscape-design",
+      "short": "Beds, shrubs and curb appeal.",
+      "details": "New beds, mulch, plants and stone borders, designed for Texas heat.",
+      "price": "Free estimate"
+    },
+    {
+      "name": "Irrigation Repair",
+      "slug": "irrigation-repair",
+      "short": "Sprinkler checks and fixes.",
+      "details": "Head replacements, leak repair and smart controller setup.",
+      "price": "From $85"
+    }
+  ],
+  "about": {
+    "heading": "The same crew, every visit",
+    "text": "We\u2019re a local team that treats your yard like our own, and we always show up when we say we will.",
+    "image": ""
+  },
+  "serviceAreas": [
+    "Garland",
+    "Richardson",
+    "Plano",
+    "Rowlett",
+    "Mesquite",
+    "Sachse",
+    "Wylie"
+  ],
+  "reviews": [],
+  "reviewSummary": {
+    "rating": 0,
+    "count": 0,
+    "source": "Google"
+  },
+  "gallery": [],
+  "faq": [
+    {
+      "q": "Do I need a contract?",
+      "a": "No long-term contract. Weekly service is month to month."
+    },
+    {
+      "q": "Do you offer one-time cleanups?",
+      "a": "Yes. Request a free estimate and we\u2019ll quote it within a day."
+    }
+  ],
+  "contactForm": {
+    "web3formsKey": "",
+    "portalKey": "",
+    "fields": [
+      "name",
+      "phone",
+      "email",
+      "service",
+      "message"
+    ]
+  },
+  "pro": {
+    "_note": "Pro plan only. Leave empty for Starter/Care sites.",
+    "paymentLink": "",
+    "paymentLabel": "Pay a deposit or invoice",
+    "bookingLink": "",
+    "bookingLabel": "Book an appointment"
+  },
+  "analytics": {
+    "googleAnalyticsId": ""
+  },
+  "credit": {
+    "text": "Demo website by DataSpark Tech LLC",
+    "url": "https://websites.datasparktech.com"
+  },
+  "demo": true
+}

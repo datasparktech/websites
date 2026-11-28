@@ -62,7 +62,7 @@ const head = ({ title, description, canonical, rel }) => `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">${cfg.demo ? '<meta name="robots" content="noindex">' : ''}
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 ${domain ? `<link rel="canonical" href="${esc(domain + canonical)}">` : ''}
@@ -79,7 +79,8 @@ ${s.logo ? `<link rel="icon" href="${rel}${esc(s.logo)}">` : ''}
 ${cfg.analytics && cfg.analytics.googleAnalyticsId ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(cfg.analytics.googleAnalyticsId)}"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${esc(cfg.analytics.googleAnalyticsId)}');</script>` : ''}
 </head>
-<body>`;
+<body>
+${cfg.demo ? `<div style="background:#0B0920;color:#fff;text-align:center;font:600 14px/1.4 system-ui;padding:9px 12px">Demo website by <a href="https://websites.datasparktech.com" style="color:#7FE3EE">DataSpark Tech LLC</a>. The business is fictional. <a href="https://websites.datasparktech.com/preview.html" style="color:#7FE3EE">Get your own free preview &rarr;</a></div>` : ''}`;
 
 const header = (rel) => `
 <header class="top">
@@ -122,15 +123,19 @@ const footer = (rel) => `
   <a class="btn btn-accent" href="${tel(b.phone)}">Call now</a>
   <a class="btn btn-light" href="${rel}index.html#contact">${esc(s.ctaText)}</a>
 </div>
+${formScript()}
 </body>
 </html>`;
 
 const contactForm = (rel, preselect) => {
+  const portalKey = cfg.contactForm.portalKey; // leads go to the client's DataSpark portal inbox
   const key = cfg.contactForm.web3formsKey;
   const action = key ? 'https://api.web3forms.com/submit' : `mailto:${b.email}`;
   const thanks = domain ? `${domain}/thanks.html` : '';
+  const attrs = cfg.demo ? 'data-demo="1"' : portalKey ? `data-portal="${esc(portalKey)}" data-thanks="${rel}thanks.html"` : '';
   return `
-  <form class="form" action="${esc(action)}" method="POST" ${key ? '' : 'enctype="text/plain"'}>
+  <form class="form" action="${esc(action)}" method="POST" ${key ? '' : 'enctype="text/plain"'} ${attrs}>
+    <input type="text" name="_hp" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
     ${key ? `<input type="hidden" name="access_key" value="${esc(key)}">
     <input type="hidden" name="subject" value="New website inquiry - ${esc(b.name)}">
     ${thanks ? `<input type="hidden" name="redirect" value="${esc(thanks)}">` : ''}
@@ -149,8 +154,20 @@ const contactForm = (rel, preselect) => {
     <label>How can we help?<textarea name="message" rows="4"></textarea></label>
     <button class="btn btn-accent wide" type="submit">${esc(s.ctaText)}</button>
     <p class="small">Prefer to talk? Call <a href="${tel(b.phone)}">${esc(b.phone)}</a>.</p>
+    <p class="small form-note" role="status"></p>
   </form>`;
 };
+// Sends portal-connected and demo forms with JavaScript; other forms post normally.
+const formScript = () => `<script>
+document.querySelectorAll('form[data-portal],form[data-demo]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();
+var note=f.querySelector('.form-note'),btn=f.querySelector('button[type=submit]');
+if(f.dataset.demo){note.textContent='This is a demo website, so the form is turned off. Your real site will send inquiries straight to you.';return;}
+var v=function(n){var el=f.elements[n];return el?el.value.trim():''};
+if(!v('phone')&&!v('email')){note.textContent='Please add a phone number or email.';return;}
+btn.disabled=true;note.textContent='Sending...';
+fetch('https://toptsrkvtjckqjeiplfa.supabase.co/functions/v1/intake',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'site',key:f.dataset.portal,_hp:v('_hp'),name:v('name'),phone:v('phone'),email:v('email'),service:v('service'),message:v('message'),page:location.pathname})})
+.then(function(r){if(!r.ok)throw 0;location.href=f.dataset.thanks;}).catch(function(){btn.disabled=false;note.textContent='Sorry, that did not send. Please call us instead.';});});});
+</script>`;
 
 const proBlock = () => (pro.paymentLink || pro.bookingLink) ? `
 <section class="band pro">
@@ -212,7 +229,7 @@ ${proBlock()}
 
 ${cfg.gallery.length ? `<section class="band"><div class="wrap"><h2>Our work</h2><div class="gallery">${cfg.gallery.map((g) => `<img src="${esc(g.src)}" alt="${esc(g.alt)}" loading="lazy">`).join('')}</div></div></section>` : ''}
 
-<section id="reviews" class="band">
+${cfg.reviews.length ? `<section id="reviews" class="band">
   <div class="wrap">
     <h2>What customers say</h2>
     <div class="cards">
@@ -225,7 +242,7 @@ ${cfg.gallery.length ? `<section class="band"><div class="wrap"><h2>Our work</h2
     </div>
     ${b.social.google ? `<p class="center"><a class="btn btn-outline" href="${esc(b.social.google)}" rel="noopener">See all reviews on Google</a></p>` : ''}
   </div>
-</section>
+</section>` : ''}
 
 <section class="band light">
   <div class="wrap split">

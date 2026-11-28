@@ -17,6 +17,10 @@ Deno.serve(async () => {
     ok ? up++ : down++;
     await db.from("sites").update({ last_check_at: new Date().toISOString(), last_check_ok: ok, last_check_code: code || null, last_check_ms: Date.now() - t0,
       checks_total: (s.checks_total || 0) + 1, checks_ok: (s.checks_ok || 0) + (ok ? 1 : 0) }).eq("id", s.id);
+    const day = new Date().toISOString().slice(0, 10);
+    const { data: d } = await db.from("uptime_daily").select("checks,ok,avg_ms").eq("site_id", s.id).eq("day", day).maybeSingle();
+    const ms = Date.now() - t0;
+    await db.from("uptime_daily").upsert({ site_id: s.id, day, checks: (d?.checks || 0) + 1, ok: (d?.ok || 0) + (ok ? 1 : 0), avg_ms: Math.round((((d?.avg_ms || 0) * (d?.checks || 0)) + ms) / ((d?.checks || 0) + 1)) });
     if (s.last_check_ok !== null && s.last_check_ok !== ok) {
       await db.from("activity").insert({ client_id: s.client_id, site_id: s.id, action: ok ? "site_back_online" : "site_down", detail: { code } });
     }

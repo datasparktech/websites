@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex">
+<title>Thank you | Bloom Hair Studio</title>
+<meta name="description" content="Thanks for reaching out.">
+
+<meta property="og:title" content="Thank you | Bloom Hair Studio">
+<meta property="og:description" content="Thanks for reaching out.">
+<meta property="og:type" content="website">
+
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LocalBusiness","name":"Bloom Hair Studio","description":"A friendly neighborhood salon for precision cuts, lived-in color and special-occasion styling.","telephone":"(214) 555-0142","email":"hello@example.com","image":"/https://images.unsplash.com/photo-1634480257305-7f4ca3582e6a?auto=format&fit=crop&w=1600&q=80","address":{"@type":"PostalAddress","addressLocality":"Dallas","addressRegion":"TX","postalCode":"75201","addressCountry":"US"},"areaServed":["Dallas","Uptown","Highland Park","Oak Lawn","Lakewood","Lower Greenville"],"sameAs":[]}</script>
+
+</head>
+<body>
+<div style="background:#0B0920;color:#fff;text-align:center;font:600 14px/1.4 system-ui;padding:9px 12px">Demo website by <a href="https://websites.datasparktech.com" style="color:#7FE3EE">DataSpark Tech LLC</a>. The business is fictional. <a href="https://websites.datasparktech.com/preview.html" style="color:#7FE3EE">Get your own free preview &rarr;</a></div>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="index.html"><span>Bloom Hair Studio</span></a>
+    <nav class="links">
+      <a href="index.html#services">Services</a>
+      <a href="index.html#about">About</a>
+      <a href="index.html#reviews">Reviews</a>
+      <a href="index.html#contact">Contact</a>
+    </nav>
+    <a class="btn btn-accent call" href="tel:+12145550142">Call (214) 555-0142</a>
+  </div>
+</header>
+<main><section class="band"><div class="wrap narrow center">
+  <h1>Thanks! We got your message.</h1>
+  <p class="lead dark-text">We'll get back to you shortly. Need help now? Call <a href="tel:+12145550142">(214) 555-0142</a>.</p>
+  <p><a class="btn btn-accent" href="index.html">Back to home</a></p>
+</div></section></main>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <strong>Bloom Hair Studio</strong>
+      <p>Modern cuts, color and styling in Uptown Dallas</p>
+      <p><a href="tel:+12145550142">(214) 555-0142</a><br><a href="mailto:hello@example.com">hello@example.com</a></p>
+      <p>Serving Dallas, TX and surrounding areas</p>
+    </div>
+    <div>
+      <strong>Services</strong>
+      <ul><li><a href="services/haircuts-and-styling.html">Haircuts &amp; Styling</a></li><li><a href="services/color-and-highlights.html">Color &amp; Highlights</a></li><li><a href="services/blowouts.html">Blowouts</a></li><li><a href="services/bridal-and-events.html">Bridal &amp; Events</a></li></ul>
+    </div>
+    <div>
+      <strong>Hours</strong>
+      <ul><li>Tue - Fri: 10:00 AM - 7:00 PM</li><li>Saturday: 9:00 AM - 5:00 PM</li><li>Sun - Mon: Closed</li></ul>
+    </div>
+  </div>
+  <div class="wrap fine">
+    <span>&copy; 2026 Bloom Hair Studio. All rights reserved.</span>
+    <a href="https://websites.datasparktech.com">Demo website by DataSpark Tech LLC</a>
+  </div>
+</footer>
+<div class="mobile-bar">
+  <a class="btn btn-accent" href="tel:+12145550142">Call now</a>
+  <a class="btn btn-light" href="index.html#contact">Book an appointment</a>
+</div>
+<script>
+document.querySelectorAll('form[data-portal],form[data-demo]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();
+var note=f.querySelector('.form-note'),btn=f.querySelector('button[type=submit]');
+if(f.dataset.demo){note.textContent='This is a demo website, so the form is turned off. Your real site will send inquiries straight to you.';return;}
+var v=function(n){var el=f.elements[n];return el?el.value.trim():''};
+if(!v('phone')&&!v('email')){note.textContent='Please add a phone number or email.';return;}
+btn.disabled=true;note.textContent='Sending...';
+fetch('https://toptsrkvtjckqjeiplfa.supabase.co/functions/v1/intake',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'site',key:f.dataset.portal,_hp:v('_hp'),name:v('name'),phone:v('phone'),email:v('email'),service:v('service'),message:v('message'),page:location.pathname})})
+.then(function(r){if(!r.ok)throw 0;location.href=f.dataset.thanks;}).catch(function(){btn.disabled=false;note.textContent='Sorry, that did not send. Please call us instead.';});});});
+</script>
+</body>
+</html>
