@@ -13,7 +13,7 @@ def ver(path):
     except Exception: return '1'
 EMAIL = 'connect@datasparktech.com'
 PSI_KEY = 'AIzaSyAb5H1gIRpo4oR7h1oKF7LLskrtRudGGTw'  # Google PageSpeed Insights API key (free) for the audit tool. Restrict it to websites.datasparktech.com in Google Cloud.
-GA_ID = ''  # Google Analytics 4 measurement ID (G-XXXXXXX). Loads only after visitor consent.
+GA_ID = 'G-LW0PMXX916'  # Google Analytics 4 measurement ID (G-XXXXXXX). Loads only after visitor consent.
 
 # Free photos under the Unsplash License (commercial use allowed, no attribution required; credited in README).
 IMG = {
