@@ -23,6 +23,22 @@
     }
     return !!ok;
   }
+  // Clickwrap evidence: who accepted what, when, from where. Sent with every payment record.
+  var consentAt = null;
+  document.addEventListener('change', function (e) { if (e.target && e.target.id === 'pay-agree') consentAt = e.target.checked ? new Date() : null; });
+  function consent() {
+    var at = consentAt || new Date();
+    return {
+      'Terms accepted': 'Yes - checkbox (clickwrap)',
+      'Terms version': cfg.terms || '',
+      'Accepted at (UTC)': at.toISOString(),
+      'Accepted at (local)': at.toString(),
+      'Page': location.href,
+      'Browser': navigator.userAgent,
+      'Consent ref': ref(at)
+    };
+  }
+  function ref(at) { return 'DS-' + at.toISOString().replace(/\D/g, '').slice(0, 14); }
   function say(t, err) { msg.className = 'form-msg' + (err ? ' err' : ''); msg.textContent = t || ''; }
 
   function notify(subject, fields) {
@@ -75,7 +91,8 @@
       intent: 'CAPTURE',
       purchase_units: [{
         description: ('DataSpark Tech LLC - ' + o.desc).slice(0, 127),
-        custom_id: d.biz.slice(0, 127),
+        custom_id: (consent()['Consent ref'] + ' | ' + d.biz).slice(0, 127),
+        invoice_id: (consent()['Consent ref'] + '-' + Math.random().toString(36).slice(2, 6)).toUpperCase(),
         soft_descriptor: 'DATASPARK TECH',
         amount: {
           currency_code: 'USD', value: o.total.toFixed(2),
@@ -112,7 +129,7 @@
         say('Finalizing your payment...');
         return actions.order.capture().then(function (res) {
           var o = orderFor(kind), d = details(), cap = (((res.purchase_units || [])[0] || {}).payments || {}).captures || [];
-          notify('Payment received - ' + d.biz + ' - ' + fmt(o.total), { 'Business': d.biz, 'Email': d.email, 'Paid for': o.desc, 'Subtotal': fmt(o.sub), 'Sales tax': fmt(o.tax), 'Total': fmt(o.total), 'PayPal order ID': res.id, 'Capture ID': (cap[0] || {}).id || '', 'Status': res.status });
+          notify('Payment received - ' + d.biz + ' - ' + fmt(o.total), Object.assign({ 'Business': d.biz, 'Email': d.email, 'Paid for': o.desc, 'Subtotal': fmt(o.sub), 'Sales tax': fmt(o.tax), 'Total': fmt(o.total), 'PayPal order ID': res.id, 'Capture ID': (cap[0] || {}).id || '', 'Status': res.status, 'Payer PayPal email': ((res.payer || {}).email_address) || '', 'Payer name': (((res.payer || {}).name || {}).given_name || '') + ' ' + (((res.payer || {}).name || {}).surname || '') }, consent()));
           done(res.id);
         });
       },
@@ -128,12 +145,12 @@
       onClick: function (data, actions) { if (!valid(true)) return actions.reject(); say(''); return actions.resolve(); },
       createSubscription: function (data, actions) {
         var d = details();
-        return actions.subscription.create({ plan_id: planId, custom_id: d.biz.slice(0, 127),
+        return actions.subscription.create({ plan_id: planId, custom_id: (consent()['Consent ref'] + ' | ' + d.biz).slice(0, 127),
           application_context: { brand_name: 'DataSpark Tech LLC', shipping_preference: 'NO_SHIPPING', user_action: 'SUBSCRIBE_NOW' } });
       },
       onApprove: function (data) {
         var d = details();
-        notify('New subscription - ' + d.biz + ' - ' + name, { 'Business': d.biz, 'Email': d.email, 'Plan': name, 'PayPal subscription ID': data.subscriptionID, 'Order ID': data.orderID || '' });
+        notify('New subscription - ' + d.biz + ' - ' + name, Object.assign({ 'Business': d.biz, 'Email': d.email, 'Plan': name, 'PayPal subscription ID': data.subscriptionID, 'Order ID': data.orderID || '', 'Minimum term': '12 months' }, consent()));
         done(data.subscriptionID);
       },
       onError: function () { say('Your subscription could not be started. No money was taken. Please try again or email connect@datasparktech.com.', true); }

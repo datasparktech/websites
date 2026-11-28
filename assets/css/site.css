@@ -597,3 +597,4 @@ img.broken{opacity:0}
 .pay-trust b{color:var(--ink)}
 .pay-trust a{color:var(--violet);font-weight:600}
 @media(max-width:960px){.paygrid,.paygrid.two,.pay-trust{grid-template-columns:1fr}}
+.consent-note{font-size:.8rem;color:var(--muted,#6b6b80);margin:.4rem 0 0}

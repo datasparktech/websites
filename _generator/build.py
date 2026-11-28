@@ -582,6 +582,7 @@ page_hero('About', 'Big-agency craft for <span class="grad-text">Main Street bus
 
 # ------------------------------------------------------------------ legal pages
 EFFECTIVE = 'November 27, 2026'
+TERMS_VERSION = 'T&C ' + EFFECTIVE
 def legal_page(sections):
     toc = ''.join(f'<a href="#{sid}">{t}</a>' for sid, t, _ in sections)
     body = ''.join(f'<section id="{sid}"><h2>{t}</h2>{c}</section>' for sid, t, c in sections)
@@ -798,7 +799,7 @@ PAGES['contact.html'] = ('Contact Us | DataSpark Tech LLC',
 
 
 # ------------------------------------------------------------------ payments (PayPal) — unlisted pages for approved clients
-PAYPAL_CLIENT_ID = 'BAAYng7EFfIGLGZs3stQ5XA_l9zgl5hPyVuyMYQ-5gcv7M8-x_BuDtjeLA8dB7l4tVqHHc9Ut3H7wjZPjo'
+PAYPAL_CLIENT_ID = 'BAAkMbWyb55BOF1aZVyKmg-UzThlG2z4oXbynnFE8I3Nv8kIrOktmudjQtUCPS-1alrFNoOhV7dGWownvI'  # DataSpark Tech app (Live)
 PLAN_CARE = 'P-8EX61997VU772680CNMFGBNQ'
 PLAN_PRO = 'P-8U941535L5075350SNMFGCNQ'
 TAX = 0.066
@@ -832,7 +833,7 @@ PAY_BODY = f'''<section class="dark page-hero pay-hero">
       <div class="fgrid">
         {fld('Business name','pay_business',req=True,auto='organization')}
         {fld('Email for your receipt','pay_email','email',req=True,auto='email')}
-        <label class="agree full"><input type="checkbox" id="pay-agree" required><span>I approved my website preview and agree to the <a href="terms.html" target="_blank">Terms &amp; Conditions</a>, including the no-refund policy and, for monthly plans, the 12-month minimum term. <em>*</em></span></label>
+        <label class="agree full"><input type="checkbox" id="pay-agree" required><span>I approved my website preview and agree to the <a href="terms.html" target="_blank">Terms &amp; Conditions</a> and my Client Service Agreement, including the no-refund policy and, for monthly plans, the 12-month minimum term and automatic monthly charges. I understand my website goes live on my domain, and ownership transfers to me, only after payment clears, and that disputing an authorized payment instead of contacting DataSpark Tech LLC first is a breach of the Terms. <em>*</em></span></label><p class="consent-note">For your protection and ours, we keep a record of this acceptance (date, time, terms version and the details above) with your payment.</p>
       </div>
     </div>
 
@@ -873,7 +874,7 @@ PAY_BODY = f'''<section class="dark page-hero pay-hero">
     <div class="form-msg" id="pay-msg" role="status" aria-live="polite"></div>
   </div>
 </section>
-<script>window.DS_PAY={{tax:{TAX},care:"{PLAN_CARE}",pro:"{PLAN_PRO}",notify:"{FORM_ENDPOINT}"}};</script>
+<script>window.DS_PAY={{tax:{TAX},care:"{PLAN_CARE}",pro:"{PLAN_PRO}",notify:"{FORM_ENDPOINT}",terms:"{TERMS_VERSION}"}};</script>
 <script src="https://www.paypal.com/sdk/js?client-id={PAYPAL_CLIENT_ID}&currency=USD&components=buttons&enable-funding=venmo&disable-funding=paylater" data-namespace="paypal_pay" defer></script>
 <script src="https://www.paypal.com/sdk/js?client-id={PAYPAL_CLIENT_ID}&vault=true&intent=subscription&components=buttons&disable-funding=credit,paylater" data-namespace="paypal_sub" defer></script>
 <script src="assets/js/pay.js?v={ver('assets/js/pay.js')}" defer></script>'''
