@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" class="s-aurora">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Page not found | Lone Star Plumbing Co.</title>
+<meta name="description" content="It may have moved. Head back to the home page or give us a call.">
+<meta name="robots" content="noindex">
+
+
+<meta name="theme-color" content="#0F1626">
+<meta property="og:site_name" content="Lone Star Plumbing Co.">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Page not found | Lone Star Plumbing Co.">
+<meta property="og:description" content="It may have moved. Head back to the home page or give us a call.">
+<meta property="og:type" content="website">
+
+<meta property="og:image" content="https://images.unsplash.com/photo-1749532125405-70950966b0e5?auto=format&amp;fit=crop&amp;w=1600&amp;q=80"><meta name="twitter:card" content="summary_large_image">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Plumber","@id":"/#business","name":"Lone Star Plumbing Co.","description":"Family-owned plumbing company serving Dallas and nearby cities. Licensed, insured, and upfront about pricing.","telephone":"(214) 555-0100","email":"hello@example.com","image":"https://images.unsplash.com/photo-1749532125405-70950966b0e5?auto=format&fit=crop&w=1600&q=80","foundingDate":"2015","address":{"@type":"PostalAddress","addressLocality":"Dallas","addressRegion":"TX","postalCode":"75201","addressCountry":"US"},"areaServed":[{"@type":"City","name":"Dallas"},{"@type":"City","name":"Irving"},{"@type":"City","name":"Garland"},{"@type":"City","name":"Mesquite"},{"@type":"City","name":"Richardson"},{"@type":"City","name":"Plano"},{"@type":"City","name":"Carrollton"},{"@type":"City","name":"Grand Prairie"}],"sameAs":[],"hasOfferCatalog":{"@type":"OfferCatalog","name":"Services","itemListElement":[{"@type":"Offer","itemOffered":{"@type":"Service","name":"Leak Repair"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Drain Cleaning"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Water Heaters"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Fixture Installation"}}]}}]}</script>
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="demo-bar">Demo website by <a href="https://websites.datasparktech.com">DataSpark Tech LLC</a>. The business is fictional. <a href="https://websites.datasparktech.com/preview.html">Get your own free preview</a></div>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="index.html"><span>Lone Star Plumbing Co.</span></a>
+    <nav class="links" aria-label="Main">
+      <a href="index.html#services">Services</a>
+      <a href="index.html#about">About</a>
+      
+      <a href="index.html#contact">Contact</a>
+    </nav>
+    <a class="btn btn-main call" href="tel:+12145550100">(214) 555-0100</a>
+  </div>
+</header>
+<main id="main"><section class="page-hero"><div class="wrap narrow">
+  <h1>That page isn&rsquo;t here.</h1>
+  <p class="lead">It may have moved. Head back to the home page or give us a call.</p>
+  <div class="ctas"><a class="btn btn-main" href="index.html">Back to home</a><a class="btn btn-alt" href="tel:+12145550100">Call (214) 555-0100</a></div>
+</div></section></main>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <p class="foot-name">Lone Star Plumbing Co.</p>
+      <p>Fast, honest plumbing for Dallas homes and businesses</p>
+      <p><a href="tel:+12145550100">(214) 555-0100</a><br><a href="mailto:hello@example.com">hello@example.com</a></p>
+      <p>Serving Dallas, TX and nearby</p>
+    </div>
+    <div>
+      <p class="foot-h">Services</p>
+      <ul><li><a href="services/leak-repair.html">Leak Repair</a></li><li><a href="services/drain-cleaning.html">Drain Cleaning</a></li><li><a href="services/water-heaters.html">Water Heaters</a></li><li><a href="services/fixture-installation.html">Fixture Installation</a></li></ul>
+    </div>
+    <div><p class="foot-h">Hours</p><ul><li>Mon - Fri: 7:00 AM - 6:00 PM</li><li>Saturday: 8:00 AM - 2:00 PM</li><li>Sunday: Emergency calls only</li></ul></div>
+  </div>
+  <div class="wrap fine">
+    <span>&copy; 2026 Lone Star Plumbing Co</span>
+    <a href="https://websites.datasparktech.com">Demo website by DataSpark Tech LLC</a>
+  </div>
+</footer>
+<div class="mobile-bar">
+  <a class="btn btn-main" href="tel:+12145550100">Call now</a>
+  <a class="btn btn-alt" href="index.html#contact">Get a free quote</a>
+</div>
+<script src="site.js" defer></script>
+<script>
+document.querySelectorAll('form[data-portal],form[data-demo]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();
+var note=f.querySelector('.form-note'),btn=f.querySelector('button[type=submit]');
+if(f.dataset.demo){note.textContent='This is a demo website, so the form is turned off. Your real site sends inquiries straight to you.';return;}
+var v=function(n){var el=f.elements[n];return el?el.value.trim():''};
+if(!v('phone')&&!v('email')){note.textContent='Add a phone number or email so we can reach you.';return;}
+btn.disabled=true;note.textContent='Sending...';
+fetch('https://toptsrkvtjckqjeiplfa.supabase.co/functions/v1/intake',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'site',key:f.dataset.portal,_hp:v('_hp'),name:v('name'),phone:v('phone'),email:v('email'),service:v('service'),message:v('message'),page:location.pathname})})
+.then(function(r){if(!r.ok)throw 0;location.href=f.dataset.thanks;}).catch(function(){btn.disabled=false;note.textContent='That did not send. Please call us instead.';});});});
+</script>
+
+</body>
+</html>

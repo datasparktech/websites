@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 /*
- * DataSpark Tech LLC - client site builder
+ * DataSpark Tech LLC - client site builder (v2: four design styles)
  * Reads site.config.json and writes a complete static site to dist/.
  * No dependencies: run `node build.js` (Node 18+).
  *
- * Output:
- *   dist/index.html            home page (hero, services, about, reviews, areas, FAQ, contact)
- *   dist/services/<slug>.html  one page per service (better local SEO)
- *   dist/thanks.html           form confirmation page
- *   dist/styles.css, sitemap.xml, robots.txt, assets/*
+ * Styles (site.style): "aurora" | "motion" | "luxe" | "fresh"
+ *   aurora  dark night-navy, cursor-lit hero and service tiles      (tech, auto, fitness, HVAC)
+ *   motion  concrete + bold condensed type, headline moves on scroll (contractors, roofing, landscaping)
+ *   luxe    sage-white + serif, arched photo reveal, slow parallax   (salons, spas, restaurants)
+ *   fresh   bright + rounded, spinning offer sticker, springy cards  (cleaning, pets, cafes, wellness)
+ *
+ * Output: dist/index.html, dist/services/<slug>.html, dist/thanks.html, dist/404.html,
+ *         dist/styles.css, dist/site.js, sitemap.xml, robots.txt, assets/*
  */
 const fs = require('fs');
 const path = require('path');
@@ -17,85 +20,108 @@ const ROOT = __dirname;
 const OUT = path.join(ROOT, 'dist');
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'site.config.json'), 'utf8'));
 
-const b = cfg.business, s = cfg.site, t = s.theme;
+const b = cfg.business, s = cfg.site, t = s.theme || {};
+cfg.services = cfg.services || []; cfg.reviews = cfg.reviews || []; cfg.gallery = cfg.gallery || []; cfg.faq = cfg.faq || []; cfg.serviceAreas = cfg.serviceAreas || [];
+b.hours = b.hours || []; b.badges = b.badges || []; b.social = b.social || {}; b.address = b.address || {};
+cfg.about = cfg.about || { heading: `About ${b.name}`, text: b.description || '' };
+cfg.contactForm = cfg.contactForm || {};
+const seo = cfg.seo || {};
+const STYLE = ['aurora', 'motion', 'luxe', 'fresh'].includes(s.style) ? s.style : 'motion';
+
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const tel = (p) => 'tel:+1' + String(p).replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+const tel = (p) => 'tel:+1' + String(p || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
 const domain = (s.domain || '').replace(/\/$/, '');
 const cityState = [b.address.city, b.address.state].filter(Boolean).join(', ');
+const city = b.address.city || '';
 const year = new Date().getFullYear();
+const today = new Date().toISOString().slice(0, 10);
 const pro = cfg.pro || {};
-
-/* ---------- shared pieces ---------- */
+const abs = (u) => !u ? '' : /^https?:/.test(u) ? u : domain ? `${domain}/${u.replace(/^\//, '')}` : u;
+const heroMobile = (u) => (u && /[?&]w=\d+/.test(u)) ? u.replace(/([?&])w=\d+/, '$1w=900').replace(/([?&])q=\d+/, '$1q=70') : '';
 const stars = (n) => '★★★★★'.slice(0, Math.round(n)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(n));
+const hasReviews = cfg.reviews.length > 0 && !JSON.stringify(cfg.reviews).includes('Sample review');
+const reviews = hasReviews ? cfg.reviews : [];
+const summary = cfg.reviewSummary && cfg.reviewSummary.count ? cfg.reviewSummary : null;
+const yearsIn = b.yearFounded ? year - b.yearFounded : 0;
 
-const schema = () => JSON.stringify({
-  '@context': 'https://schema.org',
-  '@type': 'LocalBusiness',
-  name: b.name,
-  description: b.description,
-  telephone: b.phone,
-  email: b.email,
-  url: domain || undefined,
-  image: s.heroImage ? `${domain}/${s.heroImage}` : undefined,
-  address: {
-    '@type': 'PostalAddress',
-    streetAddress: b.showAddress ? b.address.street : undefined,
-    addressLocality: b.address.city,
-    addressRegion: b.address.state,
-    postalCode: b.address.zip,
-    addressCountry: 'US'
-  },
-  areaServed: cfg.serviceAreas,
-  aggregateRating: cfg.reviewSummary && cfg.reviewSummary.count ? {
-    '@type': 'AggregateRating', ratingValue: cfg.reviewSummary.rating, reviewCount: cfg.reviewSummary.count
-  } : undefined,
-  sameAs: Object.values(b.social || {}).filter(Boolean)
-}).replace(/</g, '\\u003c');
+/* ---------- fonts per style ---------- */
+const FONTS = {
+  aurora: { url: 'family=Sora:wght@600;700&family=Manrope:wght@400;500;700', display: "'Sora'", body: "'Manrope'" },
+  motion: { url: 'family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600', display: "'Barlow Condensed'", body: "'Barlow'" },
+  luxe: { url: 'family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500', display: "'Cormorant Garamond'", body: "'Jost'" },
+  fresh: { url: 'family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;700', display: "'Bricolage Grotesque'", body: "'Figtree'" },
+}[STYLE];
+
+/* ---------- structured data (SEO) ---------- */
+const bizType = seo.businessType || 'LocalBusiness';
+const orgId = (domain || '') + '/#business';
+const businessLd = () => ({
+  '@type': bizType, '@id': orgId, name: b.name, description: b.description, telephone: b.phone, email: b.email || undefined,
+  url: domain ? domain + '/' : undefined, logo: s.logo ? abs(s.logo) : undefined, image: s.heroImage ? abs(s.heroImage) : undefined,
+  priceRange: seo.priceRange || undefined, foundingDate: b.yearFounded ? String(b.yearFounded) : undefined,
+  address: { '@type': 'PostalAddress', streetAddress: b.showAddress ? b.address.street : undefined, addressLocality: b.address.city, addressRegion: b.address.state, postalCode: b.address.zip, addressCountry: 'US' },
+  areaServed: cfg.serviceAreas.map((a) => ({ '@type': 'City', name: a })),
+  aggregateRating: summary ? { '@type': 'AggregateRating', ratingValue: summary.rating, reviewCount: summary.count } : undefined,
+  sameAs: Object.values(b.social).filter(Boolean),
+  hasOfferCatalog: cfg.services.length ? { '@type': 'OfferCatalog', name: 'Services', itemListElement: cfg.services.map((x) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: x.name, url: domain ? `${domain}/services/${x.slug}.html` : undefined } })) } : undefined,
+});
+const ld = (graph) => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>`;
+const crumbsLd = (items) => ({ '@type': 'BreadcrumbList', itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it[0], item: domain ? domain + it[1] : undefined })) });
+const faqLd = () => cfg.faq.length ? { '@type': 'FAQPage', mainEntity: cfg.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) } : null;
 
 const ctaHref = (rel) => {
   if (s.primaryCta === 'book' && pro.bookingLink) return pro.bookingLink;
   if (s.primaryCta === 'quote') return `${rel}index.html#contact`;
   return tel(b.phone);
 };
+const primaryLabel = () => s.primaryCta === 'call' ? `Call ${b.phone}` : s.ctaText;
 
-const head = ({ title, description, canonical, rel }) => `<!DOCTYPE html>
-<html lang="en">
+/* ---------- head / header / footer ---------- */
+const head = ({ title, description, canonical, rel, graph, robots }) => `<!DOCTYPE html>
+<html lang="en" class="s-${STYLE}">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">${cfg.demo ? '<meta name="robots" content="noindex">' : ''}
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${esc(title)}</title>
-<meta name="description" content="${esc(description)}">
+<meta name="description" content="${esc(String(description || '').slice(0, 300))}">
+${cfg.demo || robots === 'noindex' ? '<meta name="robots" content="noindex">' : '<meta name="robots" content="index, follow, max-image-preview:large">'}
 ${domain ? `<link rel="canonical" href="${esc(domain + canonical)}">` : ''}
+${seo.googleVerification ? `<meta name="google-site-verification" content="${esc(seo.googleVerification)}">` : ''}
+<meta name="theme-color" content="${esc(STYLE === 'aurora' ? '#0F1626' : t.primary || '#222')}">
+<meta property="og:site_name" content="${esc(b.name)}">
+<meta property="og:locale" content="en_US">
 <meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(description)}">
+<meta property="og:description" content="${esc(String(description || '').slice(0, 200))}">
 <meta property="og:type" content="website">
-${s.heroImage && domain ? `<meta property="og:image" content="${esc(domain + '/' + s.heroImage)}">` : ''}
+${domain ? `<meta property="og:url" content="${esc(domain + canonical)}">` : ''}
+${s.heroImage ? `<meta property="og:image" content="${esc(abs(s.heroImage))}"><meta name="twitter:card" content="summary_large_image">` : '<meta name="twitter:card" content="summary">'}
 ${s.logo ? `<link rel="icon" href="${rel}${esc(s.logo)}">` : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=${encodeURIComponent(t.font || 'Outfit')}:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?${FONTS.url}&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="${rel}styles.css">
 ${canonical === '/' && s.heroImage && /^https:/.test(s.heroImage) ? (heroMobile(s.heroImage)
   ? `<link rel="preload" as="image" href="${esc(heroMobile(s.heroImage))}" media="(max-width:700px)" fetchpriority="high"><link rel="preload" as="image" href="${esc(s.heroImage)}" media="(min-width:701px)" fetchpriority="high">`
   : `<link rel="preload" as="image" href="${esc(s.heroImage)}" fetchpriority="high">`) : ''}
-<script type="application/ld+json">${schema()}</script>
+${ld(graph || [businessLd()])}
 ${cfg.analytics && cfg.analytics.googleAnalyticsId ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(cfg.analytics.googleAnalyticsId)}"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${esc(cfg.analytics.googleAnalyticsId)}');</script>` : ''}
 </head>
 <body>
-${cfg.demo ? `<div style="background:#0B0920;color:#fff;text-align:center;font:600 14px/1.4 system-ui;padding:9px 12px">Demo website by <a href="https://websites.datasparktech.com" style="color:#7FE3EE">DataSpark Tech LLC</a>. The business is fictional. <a href="https://websites.datasparktech.com/preview.html" style="color:#7FE3EE">Get your own free preview &rarr;</a></div>` : ''}`;
+<a class="skip" href="#main">Skip to content</a>
+${cfg.demo ? `<div class="demo-bar">Demo website by <a href="https://websites.datasparktech.com">DataSpark Tech LLC</a>. The business is fictional. <a href="https://websites.datasparktech.com/preview.html">Get your own free preview</a></div>` : ''}`;
 
 const header = (rel) => `
 <header class="top">
   <div class="wrap bar">
-    <a class="brand" href="${rel}index.html">${s.logo ? `<img src="${rel}${esc(s.logo)}" alt="${esc(b.name)} logo">` : ''}<span>${esc(b.name)}</span></a>
-    <nav class="links">
+    <a class="brand" href="${rel}index.html">${s.logo ? `<img src="${rel}${esc(s.logo)}" alt="${esc(b.name)} logo" width="40" height="40">` : ''}<span>${esc(b.name)}</span></a>
+    <nav class="links" aria-label="Main">
       <a href="${rel}index.html#services">Services</a>
       <a href="${rel}index.html#about">About</a>
-      ${cfg.reviews.length ? `<a href="${rel}index.html#reviews">Reviews</a>` : ''}
+      ${reviews.length ? `<a href="${rel}index.html#reviews">Reviews</a>` : ''}
       <a href="${rel}index.html#contact">Contact</a>
     </nav>
-    <a class="btn btn-accent call" href="${tel(b.phone)}">Call ${esc(b.phone)}</a>
+    <a class="btn btn-main call" href="${tel(b.phone)}">${esc(b.phone)}</a>
   </div>
 </header>`;
 
@@ -103,29 +129,27 @@ const footer = (rel) => `
 <footer class="foot">
   <div class="wrap foot-grid">
     <div>
-      <strong>${esc(b.name)}</strong>
+      <p class="foot-name">${esc(b.name)}</p>
       <p>${esc(b.tagline)}</p>
-      <p><a href="${tel(b.phone)}">${esc(b.phone)}</a><br><a href="mailto:${esc(b.email)}">${esc(b.email)}</a></p>
-      ${b.showAddress && b.address.street ? `<p>${esc(b.address.street)}<br>${esc(cityState)} ${esc(b.address.zip)}</p>` : `<p>Serving ${esc(cityState)} and surrounding areas</p>`}
+      <p><a href="${tel(b.phone)}">${esc(b.phone)}</a>${b.email ? `<br><a href="mailto:${esc(b.email)}">${esc(b.email)}</a>` : ''}</p>
+      ${b.showAddress && b.address.street ? `<p>${esc(b.address.street)}<br>${esc(cityState)} ${esc(b.address.zip)}</p>` : cityState ? `<p>Serving ${esc(cityState)} and nearby</p>` : ''}
     </div>
     <div>
-      <strong>Services</strong>
+      <p class="foot-h">Services</p>
       <ul>${cfg.services.map((x) => `<li><a href="${rel}services/${esc(x.slug)}.html">${esc(x.name)}</a></li>`).join('')}</ul>
     </div>
-    <div>
-      <strong>Hours</strong>
-      <ul>${b.hours.map((h) => `<li>${esc(h.days)}: ${esc(h.time)}</li>`).join('')}</ul>
-    </div>
+    ${b.hours.length ? `<div><p class="foot-h">Hours</p><ul>${b.hours.map((h) => `<li>${esc(h.days)}${h.time ? ': ' + esc(h.time) : ''}</li>`).join('')}</ul></div>` : ''}
   </div>
   <div class="wrap fine">
-    <span>&copy; ${year} ${esc(b.name.replace(/\.$/, ''))}. All rights reserved.</span>
+    <span>&copy; ${year} ${esc(b.name.replace(/\.$/, ''))}</span>
     ${cfg.credit && cfg.credit.text ? `<a href="${esc(cfg.credit.url)}">${esc(cfg.credit.text)}</a>` : ''}
   </div>
 </footer>
 <div class="mobile-bar">
-  <a class="btn btn-accent" href="${tel(b.phone)}">Call now</a>
-  <a class="btn btn-light" href="${rel}index.html#contact">${esc(s.ctaText)}</a>
+  <a class="btn btn-main" href="${tel(b.phone)}">Call now</a>
+  <a class="btn btn-alt" href="${rel}index.html#contact">${esc(s.ctaText)}</a>
 </div>
+<script src="${rel}site.js" defer></script>
 ${formScript()}
 ${trackScript()}
 </body>
@@ -133,13 +157,10 @@ ${trackScript()}
 
 // Built-in, cookie-free visitor counter (DataSpark portal). Off for demos, or set "analytics": { "visitorStats": false }.
 const trackScript = () => {
-  const key = cfg.contactForm && cfg.contactForm.portalKey;
+  const key = cfg.contactForm.portalKey;
   if (!key || cfg.demo || (cfg.analytics && cfg.analytics.visitorStats === false)) return '';
   return `<script>(function(){try{if(navigator.webdriver)return;var u=new URLSearchParams(location.search).get('utm_source')||'';var d=JSON.stringify({k:${JSON.stringify(key)},p:location.pathname,r:document.referrer,u:u});var e='https://toptsrkvtjckqjeiplfa.supabase.co/functions/v1/track';if(navigator.sendBeacon){navigator.sendBeacon(e,new Blob([d],{type:'text/plain'}))}else{fetch(e,{method:'POST',body:d,keepalive:true,headers:{'Content-Type':'text/plain'}})}}catch(_){}})();</script>`;
 };
-
-// smaller hero image for phones when the URL supports a width parameter (Unsplash etc.)
-const heroMobile = (u) => (u && /[?&]w=\d+/.test(u)) ? u.replace(/([?&])w=\d+/, '$1w=900').replace(/([?&])q=\d+/, '$1q=70') : '';
 
 const contactForm = (rel, preselect) => {
   const portalKey = cfg.contactForm.portalKey; // leads go to the client's DataSpark portal inbox
@@ -159,125 +180,181 @@ const contactForm = (rel, preselect) => {
       <label>Phone<input name="phone" type="tel" required autocomplete="tel"></label>
     </div>
     <label>Email<input name="email" type="email" autocomplete="email"></label>
-    <label>Service needed
+    <label>What do you need?
       <select name="service">
         ${cfg.services.map((x) => `<option${preselect === x.slug ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}
         <option>Something else</option>
       </select>
     </label>
-    <label>How can we help?<textarea name="message" rows="4"></textarea></label>
-    <button class="btn btn-accent wide" type="submit">${esc(s.ctaText)}</button>
-    <p class="small">Prefer to talk? Call <a href="${tel(b.phone)}">${esc(b.phone)}</a>.</p>
+    <label>Details<textarea name="message" rows="4" placeholder="A few words about the job, timing, address area..."></textarea></label>
+    <button class="btn btn-main wide" type="submit">${esc(s.ctaText)}</button>
+    <p class="small">Rather talk? Call <a href="${tel(b.phone)}">${esc(b.phone)}</a>.</p>
     <p class="small form-note" role="status"></p>
   </form>`;
 };
-// Sends portal-connected and demo forms with JavaScript; other forms post normally.
 const formScript = () => `<script>
 document.querySelectorAll('form[data-portal],form[data-demo]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();
 var note=f.querySelector('.form-note'),btn=f.querySelector('button[type=submit]');
-if(f.dataset.demo){note.textContent='This is a demo website, so the form is turned off. Your real site will send inquiries straight to you.';return;}
+if(f.dataset.demo){note.textContent='This is a demo website, so the form is turned off. Your real site sends inquiries straight to you.';return;}
 var v=function(n){var el=f.elements[n];return el?el.value.trim():''};
-if(!v('phone')&&!v('email')){note.textContent='Please add a phone number or email.';return;}
+if(!v('phone')&&!v('email')){note.textContent='Add a phone number or email so we can reach you.';return;}
 btn.disabled=true;note.textContent='Sending...';
 fetch('https://toptsrkvtjckqjeiplfa.supabase.co/functions/v1/intake',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'site',key:f.dataset.portal,_hp:v('_hp'),name:v('name'),phone:v('phone'),email:v('email'),service:v('service'),message:v('message'),page:location.pathname})})
-.then(function(r){if(!r.ok)throw 0;location.href=f.dataset.thanks;}).catch(function(){btn.disabled=false;note.textContent='Sorry, that did not send. Please call us instead.';});});});
+.then(function(r){if(!r.ok)throw 0;location.href=f.dataset.thanks;}).catch(function(){btn.disabled=false;note.textContent='That did not send. Please call us instead.';});});});
 </script>`;
 
 const proBlock = () => (pro.paymentLink || pro.bookingLink) ? `
-<section class="band pro">
+<section class="pro">
   <div class="wrap pro-row">
     <h2>Book or pay online</h2>
     <div class="pro-btns">
-      ${pro.bookingLink ? `<a class="btn btn-accent" href="${esc(pro.bookingLink)}" rel="noopener">${esc(pro.bookingLabel)}</a>` : ''}
-      ${pro.paymentLink ? `<a class="btn btn-light" href="${esc(pro.paymentLink)}" rel="noopener">${esc(pro.paymentLabel)}</a>` : ''}
+      ${pro.bookingLink ? `<a class="btn btn-main" href="${esc(pro.bookingLink)}" rel="noopener">${esc(pro.bookingLabel || 'Book an appointment')}</a>` : ''}
+      ${pro.paymentLink ? `<a class="btn btn-alt" href="${esc(pro.paymentLink)}" rel="noopener">${esc(pro.paymentLabel || 'Make a payment')}</a>` : ''}
     </div>
   </div>
 </section>` : '';
 
-/* ---------- home page ---------- */
-const home = () => {
-  const rel = '';
-  const title = `${b.name} | ${cfg.services[0] ? cfg.services.slice(0, 2).map((x) => x.name).join(' & ') + ' in ' : ''}${cityState}`;
-  return head({ title, description: b.description, canonical: '/', rel }) + header(rel) + `
-<main>
-<section class="hero"${s.heroImage ? ` style="--hero:url('${esc(s.heroImage)}')${heroMobile(s.heroImage) ? `;--hero-m:url('${esc(heroMobile(s.heroImage))}')` : ''}"` : ''}>
-  <div class="wrap hero-in">
-    <div>
-      ${cfg.reviewSummary && cfg.reviewSummary.count ? `<p class="rating"><span class="stars">${stars(cfg.reviewSummary.rating)}</span> ${esc(cfg.reviewSummary.rating)} from ${esc(cfg.reviewSummary.count)}+ ${esc(cfg.reviewSummary.source)} reviews</p>` : ''}
+/* ---------- hero per style ---------- */
+const heroImg = (cls, eager = true) => s.heroImage
+  ? `<img class="${cls}" src="${esc(s.heroImage)}" ${heroMobile(s.heroImage) ? `srcset="${esc(heroMobile(s.heroImage))} 900w, ${esc(s.heroImage)} 1600w" sizes="(max-width:700px) 100vw, 60vw"` : ''} alt="${esc(seo.heroAlt || `${b.name} in ${cityState}`)}" width="1600" height="1067" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
+  : `<div class="${cls} art" role="img" aria-label="${esc(b.name)}"></div>`;
+const proof = () => {
+  const items = [];
+  if (summary) items.push(`<li><b>${esc(summary.rating)}</b><span>${esc(summary.count)}+ ${esc(summary.source || 'Google')} reviews</span></li>`);
+  if (yearsIn > 1) items.push(`<li><b data-count="${yearsIn}">${yearsIn}</b><span>years in ${esc(city || 'business')}</span></li>`);
+  if (cfg.serviceAreas.length > 2) items.push(`<li><b data-count="${cfg.serviceAreas.length}">${cfg.serviceAreas.length}</b><span>areas served</span></li>`);
+  return items.length ? `<ul class="proof">${items.join('')}</ul>` : '';
+};
+const ctas = (rel) => `<div class="ctas"><a class="btn btn-main" href="${esc(ctaHref(rel))}">${esc(primaryLabel())}</a><a class="btn btn-alt" href="#contact">${s.primaryCta === 'call' ? esc(s.ctaText) : 'Ask a question'}</a></div>`;
+
+const HERO = {
+  aurora: (rel) => `
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      ${summary ? `<p class="rating"><span class="stars" aria-hidden="true">${stars(summary.rating)}</span> Rated ${esc(summary.rating)} by ${esc(summary.count)}+ customers</p>` : ''}
       <h1>${esc(b.tagline)}</h1>
       <p class="lead">${esc(b.description)}</p>
-      <div class="ctas">
-        <a class="btn btn-accent" href="${esc(ctaHref(rel))}">${s.primaryCta === 'call' ? `Call ${esc(b.phone)}` : esc(s.ctaText)}</a>
-        <a class="btn btn-ghost" href="#contact">${s.primaryCta === 'call' ? esc(s.ctaText) : 'Contact us'}</a>
-      </div>
-      <ul class="badges">${b.badges.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      ${ctas(rel)}
+      ${proof()}
+    </div>
+    <div class="hero-media">${heroImg('hero-img')}<ul class="chips">${b.badges.slice(0, 3).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
+  </div>
+</section>`,
+  motion: (rel) => `
+<section class="hero">
+  <div class="hero-photo">${heroImg('hero-img')}</div>
+  <div class="hero-band">
+    <p class="mega" aria-hidden="true"><span>${esc(b.tagline)}</span></p>
+    <div class="wrap hero-grid">
+      <h1>${esc(b.tagline)}</h1>
+      <div><p class="lead">${esc(b.description)}</p>${ctas(rel)}</div>
     </div>
   </div>
 </section>
+${cfg.services.length ? `<div class="ticker" aria-hidden="true"><div>${[...cfg.services, ...cfg.services, ...cfg.services].map((x) => `<span>${esc(x.name)}</span>`).join('')}</div></div>` : ''}`,
+  luxe: (rel) => `
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <h1>${esc(b.tagline)}</h1>
+      <p class="lead">${esc(b.description)}</p>
+      ${ctas(rel)}
+      ${b.hours.length ? `<dl class="hero-hours">${b.hours.slice(0, 3).map((h) => `<div><dt>${esc(h.days)}</dt><dd>${esc(h.time)}</dd></div>`).join('')}</dl>` : ''}
+    </div>
+    <div class="arch">${heroImg('hero-img')}</div>
+  </div>
+</section>`,
+  fresh: (rel) => `
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <h1>${esc(b.tagline)}</h1>
+      <p class="lead">${esc(b.description)}</p>
+      ${ctas(rel)}
+      ${proof()}
+    </div>
+    <div class="hero-media">
+      <div class="blob" aria-hidden="true"></div>
+      ${heroImg('hero-img')}
+      ${b.badges[0] ? `<p class="sticker" title="${esc(b.badges[0])}"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><path id="c" d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0"/></defs><text><textPath href="#c">${esc((b.badges[0] + ' · ').repeat(3).slice(0, 60))}</textPath></text></svg><span aria-hidden="true">&#9733;</span></p>` : ''}
+    </div>
+  </div>
+</section>`,
+};
 
-<section id="services" class="band">
+/* ---------- home page ---------- */
+const home = () => {
+  const rel = '';
+  const title = seo.title || `${b.name} | ${cfg.services[0] ? cfg.services.slice(0, 2).map((x) => x.name).join(' & ') + (cityState ? ' in ' + cityState : '') : cityState}`;
+  const graph = [businessLd(), { '@type': 'WebSite', '@id': domain + '/#website', url: domain ? domain + '/' : undefined, name: b.name, publisher: { '@id': orgId } }, faqLd()].filter(Boolean);
+  return head({ title, description: seo.description || b.description, canonical: '/', rel, graph }) + header(rel) + `
+<main id="main">
+${HERO[STYLE](rel)}
+
+<section id="services" class="band services">
   <div class="wrap">
-    <h2>Our services</h2>
-    <div class="cards">
+    <div class="sec-head"><h2>${esc(seo.servicesHeading || (city ? `What we do in ${city}` : 'What we do'))}</h2>${cfg.serviceAreas.length ? `<p>Serving ${esc(cfg.serviceAreas.slice(0, 4).join(', '))}${cfg.serviceAreas.length > 4 ? ' and nearby' : ''}.</p>` : ''}</div>
+    <div class="svc">
       ${cfg.services.map((x) => `
-      <a class="card" href="services/${esc(x.slug)}.html">
+      <a class="svc-item" href="services/${esc(x.slug)}.html">
         <h3>${esc(x.name)}</h3>
         <p>${esc(x.short)}</p>
-        <span class="meta">${esc(x.price || '')}</span>
-        <span class="more">Learn more &rarr;</span>
+        ${x.price ? `<span class="price">${esc(x.price)}</span>` : ''}
+        <span class="go">Details</span>
       </a>`).join('')}
     </div>
   </div>
 </section>
 ${proBlock()}
-<section id="about" class="band light">
+<section id="about" class="band about">
   <div class="wrap split">
     <div>
       <h2>${esc(cfg.about.heading)}</h2>
-      <p>${esc(cfg.about.text)}</p>
-      ${b.yearFounded ? `<p class="stat"><strong>${year - b.yearFounded}+</strong> years serving ${esc(b.address.city)}</p>` : ''}
+      ${String(cfg.about.text || '').split(/\n\n+/).map((p) => `<p>${esc(p)}</p>`).join('')}
+      ${b.badges.length ? `<ul class="checks">${b.badges.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     </div>
-    ${cfg.about.image ? `<img class="rounded" src="${esc(cfg.about.image)}" alt="${esc(b.name)} team" loading="lazy">` : `<ul class="checks">${b.badges.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`}
+    ${cfg.about.image ? `<img class="about-img" data-parallax src="${esc(cfg.about.image)}" alt="${esc(cfg.about.imageAlt || `The ${b.name} team`)}" width="900" height="1100" loading="lazy" decoding="async">` : `<div class="about-card">${yearsIn > 1 ? `<p class="about-num"><b>${yearsIn}</b> years</p><p>serving ${esc(city || 'our neighbors')}</p>` : `<p class="about-num"><b>${esc(city || 'Local')}</b></p><p>owned and operated</p>`}</div>`}
   </div>
 </section>
 
-${cfg.gallery.length ? `<section class="band"><div class="wrap"><h2>Our work</h2><div class="gallery">${cfg.gallery.map((g) => `<img src="${esc(g.src)}" alt="${esc(g.alt)}" loading="lazy">`).join('')}</div></div></section>` : ''}
+${cfg.gallery.length ? `<section class="band gallery-band"><div class="wrap"><h2>Recent work</h2><div class="gallery">${cfg.gallery.map((g, i) => `<figure class="${i === 0 ? 'wide' : ''}"><img src="${esc(g.src)}" alt="${esc(g.alt)}" width="800" height="600" loading="lazy" decoding="async"></figure>`).join('')}</div></div></section>` : ''}
 
-${cfg.reviews.length ? `<section id="reviews" class="band">
+${reviews.length ? `<section id="reviews" class="band reviews">
   <div class="wrap">
     <h2>What customers say</h2>
-    <div class="cards">
-      ${cfg.reviews.map((r) => `
-      <figure class="card review">
-        <span class="stars">${stars(r.rating)}</span>
-        <blockquote>&ldquo;${esc(r.text)}&rdquo;</blockquote>
+    <div class="rev">
+      ${reviews.map((r) => `
+      <figure class="rev-item">
+        <span class="stars" aria-label="${esc(r.rating)} out of 5">${stars(r.rating)}</span>
+        <blockquote>${esc(r.text)}</blockquote>
         <figcaption>${esc(r.name)}</figcaption>
       </figure>`).join('')}
     </div>
-    ${b.social.google ? `<p class="center"><a class="btn btn-outline" href="${esc(b.social.google)}" rel="noopener">See all reviews on Google</a></p>` : ''}
+    ${b.social.google ? `<p><a class="btn btn-alt" href="${esc(b.social.google)}" rel="noopener">Read more reviews on Google</a></p>` : ''}
   </div>
 </section>` : ''}
 
-<section class="band light">
+${cfg.serviceAreas.length ? `<section class="band areas-band">
   <div class="wrap split">
     <div>
-      <h2>Areas we serve</h2>
+      <h2>Where we work</h2>
       <ul class="areas">${cfg.serviceAreas.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>
     </div>
     <iframe class="map" title="Map of ${esc(cityState)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
       src="https://maps.google.com/maps?q=${encodeURIComponent(b.showAddress && b.address.street ? `${b.address.street}, ${cityState}` : cityState)}&z=10&output=embed"></iframe>
   </div>
-</section>
+</section>` : ''}
 
-${cfg.faq.length ? `<section class="band"><div class="wrap narrow"><h2>Frequently asked questions</h2>${cfg.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}</div></section>` : ''}
+${cfg.faq.length ? `<section class="band faq"><div class="wrap narrow"><h2>Questions people ask</h2>${cfg.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}</div></section>` : ''}
 
-<section id="contact" class="band dark">
+<section id="contact" class="band contact">
   <div class="wrap split">
     <div>
       <h2>${esc(s.ctaText)}</h2>
-      <p>Tell us what you need and we'll get back to you quickly. For urgent jobs, call us directly.</p>
+      <p>Tell us what you need and we'll get back to you quickly. For anything urgent, call.</p>
       <p class="big"><a href="${tel(b.phone)}">${esc(b.phone)}</a></p>
-      <ul class="hours">${b.hours.map((h) => `<li><span>${esc(h.days)}</span><span>${esc(h.time)}</span></li>`).join('')}</ul>
+      ${b.hours.length ? `<ul class="hours">${b.hours.map((h) => `<li><span>${esc(h.days)}</span><span>${esc(h.time)}</span></li>`).join('')}</ul>` : ''}
     </div>
     ${contactForm(rel)}
   </div>
@@ -288,89 +365,217 @@ ${cfg.faq.length ? `<section class="band"><div class="wrap narrow"><h2>Frequentl
 /* ---------- service pages ---------- */
 const servicePage = (x) => {
   const rel = '../';
-  const title = `${x.name} in ${cityState} | ${b.name}`;
+  const title = `${x.name}${cityState ? ' in ' + cityState : ''} | ${b.name}`;
+  const desc = `${x.short} ${cfg.serviceAreas.length ? 'Serving ' + cfg.serviceAreas.slice(0, 4).join(', ') + '.' : ''} Call ${b.phone}.`;
   const others = cfg.services.filter((o) => o.slug !== x.slug);
-  return head({ title, description: `${x.short} Serving ${cfg.serviceAreas.slice(0, 4).join(', ')} and nearby. Call ${b.phone}.`, canonical: `/services/${x.slug}.html`, rel }) + header(rel) + `
-<main>
-<section class="hero compact">
-  <div class="wrap hero-in">
-    <div>
-      <p class="crumbs"><a href="../index.html">Home</a> / ${esc(x.name)}</p>
-      <h1>${esc(x.name)} in ${esc(cityState)}</h1>
-      <p class="lead">${esc(x.short)}</p>
-      <div class="ctas"><a class="btn btn-accent" href="${tel(b.phone)}">Call ${esc(b.phone)}</a><a class="btn btn-ghost" href="#quote">${esc(s.ctaText)}</a></div>
-    </div>
+  const url = `/services/${x.slug}.html`;
+  const graph = [businessLd(), { '@type': 'Service', name: x.name, serviceType: x.name, description: x.details || x.short, provider: { '@id': orgId }, areaServed: cfg.serviceAreas.map((a) => ({ '@type': 'City', name: a })), url: domain ? domain + url : undefined },
+    crumbsLd([['Home', '/'], [x.name, url]])];
+  return head({ title, description: desc, canonical: url, rel, graph }) + header(rel) + `
+<main id="main">
+<section class="page-hero">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Home</a> <span aria-hidden="true">/</span> ${esc(x.name)}</nav>
+    <h1>${esc(x.name)}${city ? ` in ${esc(city)}` : ''}</h1>
+    <p class="lead">${esc(x.short)}</p>
+    <div class="ctas"><a class="btn btn-main" href="${tel(b.phone)}">Call ${esc(b.phone)}</a><a class="btn btn-alt" href="#quote">${esc(s.ctaText)}</a></div>
   </div>
 </section>
 <section class="band">
   <div class="wrap split">
-    <div>
-      <h2>About our ${esc(x.name.toLowerCase())} service</h2>
-      <p>${esc(x.details)}</p>
-      ${x.price ? `<p class="stat"><strong>${esc(x.price)}</strong></p>` : ''}
-      <ul class="checks">${b.badges.map((y) => `<li>${esc(y)}</li>`).join('')}</ul>
-      <h3>Areas we serve</h3>
-      <p>${cfg.serviceAreas.map(esc).join(' &middot; ')}</p>
+    <div class="prose">
+      <h2>How we handle ${esc(x.name.toLowerCase())}</h2>
+      ${String(x.details || x.short).split(/\n\n+/).map((p) => `<p>${esc(p)}</p>`).join('')}
+      ${x.price ? `<p class="price big-price">${esc(x.price)}</p>` : ''}
+      ${b.badges.length ? `<ul class="checks">${b.badges.map((y) => `<li>${esc(y)}</li>`).join('')}</ul>` : ''}
+      ${cfg.serviceAreas.length ? `<h3>Areas we cover</h3><p>${cfg.serviceAreas.map(esc).join(', ')}</p>` : ''}
     </div>
     <div id="quote">${contactForm(rel, x.slug)}</div>
   </div>
 </section>
-${others.length ? `<section class="band light"><div class="wrap"><h2>Other services</h2><div class="cards">${others.map((o) => `<a class="card" href="${esc(o.slug)}.html"><h3>${esc(o.name)}</h3><p>${esc(o.short)}</p><span class="more">Learn more &rarr;</span></a>`).join('')}</div></div></section>` : ''}
+${others.length ? `<section class="band services"><div class="wrap"><h2>Other services</h2><div class="svc">${others.map((o) => `<a class="svc-item" href="${esc(o.slug)}.html"><h3>${esc(o.name)}</h3><p>${esc(o.short)}</p><span class="go">Details</span></a>`).join('')}</div></div></section>` : ''}
 </main>` + footer(rel);
 };
 
-const thanksPage = () => head({ title: `Thank you | ${b.name}`, description: 'Thanks for reaching out.', canonical: '/thanks.html', rel: '' }) + header('') + `
-<main><section class="band"><div class="wrap narrow center">
-  <h1>Thanks! We got your message.</h1>
-  <p class="lead dark-text">We'll get back to you shortly. Need help now? Call <a href="${tel(b.phone)}">${esc(b.phone)}</a>.</p>
-  <p><a class="btn btn-accent" href="index.html">Back to home</a></p>
+const simplePage = (title, h1, body, canon, robots) => head({ title: `${title} | ${b.name}`, description: body.replace(/<[^>]+>/g, ''), canonical: canon, rel: '', robots }) + header('') + `
+<main id="main"><section class="page-hero"><div class="wrap narrow">
+  <h1>${h1}</h1>
+  <p class="lead">${body}</p>
+  <div class="ctas"><a class="btn btn-main" href="index.html">Back to home</a><a class="btn btn-alt" href="${tel(b.phone)}">Call ${esc(b.phone)}</a></div>
 </div></section></main>` + footer('');
 
-/* ---------- styles ---------- */
-const css = `:root{--p:${t.primary};--a:${t.accent};--d:${t.dark};--l:${t.light};--ink:#14202b;--muted:#5b6876;--line:#e3e8ee;--f:'${t.font || 'Outfit'}',system-ui,sans-serif}
-*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:80px}
-body{margin:0;font:17px/1.6 var(--f);color:var(--ink);background:#fff;overflow-x:clip}
-img{max-width:100%;display:block}a{color:inherit}
-h1,h2,h3{line-height:1.12;margin:0 0 .5em;text-wrap:balance}h1{font-size:clamp(34px,5.2vw,56px);font-weight:800}h2{font-size:clamp(28px,3.6vw,40px);font-weight:700}h3{font-size:20px}
-.wrap{max-width:1160px;margin:0 auto;padding:0 20px}.narrow{max-width:780px}.center{text-align:center}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 24px;border-radius:10px;font-weight:700;text-decoration:none;border:2px solid transparent;cursor:pointer;font:inherit;font-weight:700;transition:transform .15s}
-.btn:hover{transform:translateY(-1px)}.btn-accent{background:var(--a);color:#111}.btn-ghost{border-color:rgba(255,255,255,.6);color:#fff}.btn-outline{border-color:var(--p);color:var(--p);background:transparent}.btn-light{background:#fff;color:var(--d);border-color:var(--line)}.wide{width:100%}
-.top{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line)}
-.bar{display:flex;align-items:center;gap:24px;min-height:70px}.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;text-decoration:none;color:var(--d);margin-right:auto}.brand img{height:42px;width:auto}
-.links{display:flex;gap:22px}.links a{text-decoration:none;font-weight:500;color:var(--muted)}.links a:hover{color:var(--p)}
-.hero{background:linear-gradient(120deg,rgba(0,0,0,.55),rgba(0,0,0,.15)),var(--hero,linear-gradient(135deg,var(--d),var(--p)));background-size:cover;background-position:center;color:#fff;padding:clamp(56px,9vw,120px) 0}
-@media(max-width:700px){.hero{background-image:linear-gradient(120deg,rgba(0,0,0,.55),rgba(0,0,0,.15)),var(--hero-m,var(--hero,linear-gradient(135deg,var(--d),var(--p))))}}
-.hero.compact{padding:clamp(44px,6vw,80px) 0}.hero-in{max-width:760px}.lead{font-size:19px;opacity:.92;max-width:620px}.dark-text{color:var(--muted)}
-.ctas{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0}.rating{font-weight:600}.stars{color:var(--a);letter-spacing:2px}
-.badges{display:flex;flex-wrap:wrap;gap:10px;list-style:none;padding:0;margin:0}.badges li{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:6px 14px;border-radius:999px;font-size:15px}
-.crumbs{opacity:.85;font-size:15px}.crumbs a{color:#fff}
-.band{padding:clamp(56px,7vw,96px) 0}.light{background:var(--l)}.dark{background:var(--d);color:#fff}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;margin-top:28px}
-.card{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:14px;padding:26px;text-decoration:none;box-shadow:0 2px 0 rgba(0,0,0,.02);transition:box-shadow .15s,transform .15s}
-a.card:hover{box-shadow:0 12px 30px rgba(0,0,0,.08);transform:translateY(-2px)}.card p{color:var(--muted);margin:0 0 14px;flex:1}.meta{font-weight:700;color:var(--p)}.more{margin-top:8px;color:var(--p);font-weight:600}
-.review blockquote{margin:10px 0 14px;font-size:17px;flex:1}.review figcaption{font-weight:700}
-.split{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}
-.checks{list-style:none;padding:0}.checks li{padding:8px 0 8px 32px;position:relative}.checks li::before{content:"✓";position:absolute;left:0;top:7px;width:22px;height:22px;border-radius:50%;background:var(--p);color:#fff;font-size:13px;display:grid;place-items:center}
-.stat strong{font-size:34px;color:var(--p)}.rounded{border-radius:16px}
-.areas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px;list-style:none;padding:0}.areas li::before{content:"📍 "}
-.map{width:100%;height:340px;border:0;border-radius:16px}
-.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}.gallery img{aspect-ratio:4/3;object-fit:cover;border-radius:12px;width:100%}
-details{border-bottom:1px solid var(--line);padding:16px 0}summary{cursor:pointer;font-weight:700;font-size:18px}details p{color:var(--muted);margin:10px 0 0}
-.big{font-size:30px;font-weight:800}.big a{text-decoration:none;color:var(--a)}
-.hours{list-style:none;padding:0;max-width:380px}.hours li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.15)}
-.form{background:#fff;color:var(--ink);border-radius:16px;padding:26px;box-shadow:0 20px 50px rgba(0,0,0,.15);border:1px solid var(--line)}
-.form label{display:block;font-weight:600;font-size:15px;margin-bottom:14px}.form input,.form select,.form textarea{display:block;width:100%;margin-top:6px;padding:12px 14px;font:inherit;font-size:16px;border:1px solid #cfd7df;border-radius:10px;background:#fff}
-.form input:focus,.form select:focus,.form textarea:focus{outline:3px solid color-mix(in srgb,var(--p) 35%,transparent);border-color:var(--p)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.small{font-size:14px;color:var(--muted);text-align:center;margin:12px 0 0}.hp{display:none}
-.pro{background:var(--p);color:#fff;padding:40px 0}.pro-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px}.pro h2{margin:0}.pro-btns{display:flex;gap:12px;flex-wrap:wrap}
-.foot{background:#0d1620;color:#b9c4cf;padding:52px 0 0;font-size:15px}.foot strong{color:#fff;display:block;margin-bottom:10px}.foot ul{list-style:none;padding:0;margin:0}.foot li{padding:3px 0}.foot a{color:#dfe7ee}
-.foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:32px}.fine{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;border-top:1px solid rgba(255,255,255,.1);margin-top:36px;padding:18px 20px;font-size:13px}
+/* ---------- styles: shared base + one block per style ---------- */
+const P = t.primary || '#1f4d7a', A = t.accent || '#f5b301', D = t.dark || '#0f1b2a';
+const base = `:root{--p:${P};--a:${A};--d:${D};--fd:${FONTS.display},system-ui,sans-serif;--fb:${FONTS.body},system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:90px;-webkit-text-size-adjust:100%}
+body{margin:0;font:17px/1.65 var(--fb);color:var(--ink);background:var(--bg);overflow-x:clip;-webkit-font-smoothing:antialiased}
+img{max-width:100%;height:auto;display:block}a{color:inherit}
+h1,h2,h3{font-family:var(--fd);line-height:1.08;margin:0 0 .45em;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:clamp(30px,4vw,48px)}h3{font-size:21px}p{margin:0 0 1em}
+.wrap{max-width:1180px;margin:0 auto;padding:0 clamp(18px,4vw,32px)}.narrow{max-width:760px}
+.skip{position:absolute;left:-999px;top:8px;z-index:99;background:#000;color:#fff;padding:8px 14px;border-radius:6px}.skip:focus{left:8px}
+:focus-visible{outline:3px solid var(--a);outline-offset:3px}
+.demo-bar{background:#0B0920;color:#fff;text-align:center;font:600 14px/1.4 system-ui;padding:9px 12px}.demo-bar a{color:#7FE3EE}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:12px 24px;font:600 16px/1.1 var(--fb);text-decoration:none;border:2px solid transparent;cursor:pointer;transition:transform .2s,background .2s,color .2s,border-color .2s}
+.btn:active{transform:scale(.98)}.wide{width:100%}
+.top{position:sticky;top:0;z-index:40}.bar{display:flex;align-items:center;gap:26px;min-height:72px}
+.brand{display:flex;align-items:center;gap:10px;font:700 21px/1 var(--fd);text-decoration:none;margin-right:auto}.brand img{height:40px;width:auto}
+.links{display:flex;gap:24px}.links a{text-decoration:none;font-weight:500}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 0}
+.band{padding:clamp(64px,8vw,112px) 0}.sec-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 40px;margin-bottom:36px}.sec-head h2{margin:0}.sec-head p{margin:0;max-width:420px}
+.split{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(32px,5vw,72px);align-items:start}
+.svc{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.svc-item{position:relative;display:flex;flex-direction:column;text-decoration:none;padding:28px}.svc-item p{flex:1;margin:0 0 16px}
+.price{font-weight:600}.go{font-weight:600}
+.checks{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:10px}.checks li{position:relative;padding-left:30px}.checks li::before{content:"";position:absolute;left:0;top:.45em;width:16px;height:9px;border-left:2.5px solid var(--a);border-bottom:2.5px solid var(--a);transform:rotate(-45deg)}
+.areas{list-style:none;padding:0;margin:0;columns:2;column-gap:28px}.areas li{padding:7px 0;break-inside:avoid}
+.map{width:100%;height:360px;border:0}
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.gallery figure{margin:0;overflow:hidden}.gallery .wide{grid-column:span 2;grid-row:span 2}.gallery img{width:100%;height:100%;object-fit:cover;aspect-ratio:4/3}
+.rev{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin:8px 0 28px}.rev-item{margin:0;padding:28px;display:flex;flex-direction:column}.rev-item blockquote{margin:12px 0 16px;flex:1}.rev-item figcaption{font-weight:600}.stars{letter-spacing:2px;color:var(--a)}
+details{border-bottom:1px solid var(--line);padding:18px 0}summary{cursor:pointer;font-weight:600;font-size:18px;list-style:none;display:flex;justify-content:space-between;gap:16px}summary::-webkit-details-marker{display:none}summary::after{content:"+";font-size:24px;line-height:1;transition:transform .25s}details[open] summary::after{transform:rotate(45deg)}details p{margin:12px 0 0}
+.big{font:700 clamp(28px,3.4vw,40px)/1.1 var(--fd)}.big a{text-decoration:none}
+.hours{list-style:none;padding:0;max-width:400px;margin:20px 0 0}.hours li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.form{padding:28px}.form label{display:block;font-weight:600;font-size:15px;margin-bottom:14px}
+.form input,.form select,.form textarea{display:block;width:100%;margin-top:6px;padding:13px 14px;font:inherit;font-size:16px;color:inherit;background:var(--field);border:1px solid var(--line)}
+.form input:focus,.form select:focus,.form textarea:focus{outline:2px solid var(--a);outline-offset:1px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.small{font-size:14px;text-align:center;margin:12px 0 0;opacity:.8}.hp{display:none}
+.pro{padding:40px 0}.pro-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px}.pro h2{margin:0;font-size:clamp(24px,3vw,34px)}.pro-btns{display:flex;gap:12px;flex-wrap:wrap}
+.page-hero{padding:clamp(56px,8vw,104px) 0 clamp(40px,5vw,64px)}.page-hero h1{font-size:clamp(36px,5.4vw,64px);max-width:16ch}.crumbs{font-size:15px;margin-bottom:18px;opacity:.8}.crumbs a{text-decoration:none}
+.prose p{max-width:62ch}.big-price{font:700 30px var(--fd)}
+.foot{padding:64px 0 0;font-size:15px}.foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:36px}.foot ul{list-style:none;padding:0;margin:0}.foot li{padding:4px 0}.foot a{text-decoration:none}.foot a:hover{text-decoration:underline}
+.foot-name{font:700 22px var(--fd);margin-bottom:10px}.foot-h{font-weight:600;margin-bottom:10px}
+.fine{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:44px;padding:20px clamp(18px,4vw,32px);font-size:13px;border-top:1px solid var(--line)}
 .mobile-bar{display:none}
-@media(max-width:860px){.links{display:none}.split,.foot-grid{grid-template-columns:1fr}.call{display:none}
-.mobile-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:fixed;left:0;right:0;bottom:0;padding:10px;background:#fff;border-top:1px solid var(--line);z-index:30}.foot{padding-bottom:80px}}
-@media(max-width:520px){.two{grid-template-columns:1fr}.areas{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.art{background:linear-gradient(135deg,var(--d),var(--p));min-height:360px}
+[data-reveal]{opacity:0;transform:translateY(24px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}[data-reveal].in{opacity:1;transform:none}
+@media(max-width:900px){.links,.call{display:none}.split,.foot-grid{grid-template-columns:1fr}
+.mobile-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:fixed;left:0;right:0;bottom:0;padding:10px;z-index:50;background:var(--bg);border-top:1px solid var(--line)}.foot{padding-bottom:90px}.gallery{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.two{grid-template-columns:1fr}.areas{columns:1}.gallery .wide{grid-column:span 2;grid-row:auto}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}[data-reveal]{opacity:1;transform:none}}
 `;
+
+const STYLES = {
+/* AURORA: night navy, cursor-lit */
+aurora: `:root{--bg:#0F1626;--panel:#162036;--panel2:#1C2843;--ink:#E7ECF5;--muted:#9EABC2;--line:rgba(231,236,245,.1);--field:#0F1626;--glow:color-mix(in srgb,var(--p) 55%,#7dd3fc)}
+body{color:var(--ink)}p{color:var(--muted)}h1,h2,h3{color:#fff;font-weight:700;letter-spacing:-.025em}
+.btn{border-radius:12px}.btn-main{background:var(--a);color:#0F1626}.btn-main:hover{background:#fff}.btn-alt{background:transparent;color:#fff;border-color:rgba(255,255,255,.22)}.btn-alt:hover{border-color:#fff}
+.top{background:rgba(15,22,38,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}.brand{color:#fff}.links a{color:var(--muted)}.links a:hover{color:#fff}
+.hero{position:relative;padding:clamp(56px,8vw,110px) 0 clamp(70px,9vw,120px);overflow:hidden;--mx:70%;--my:30%;background:radial-gradient(600px circle at var(--mx) var(--my),color-mix(in srgb,var(--glow) 22%,transparent),transparent 60%),var(--bg)}
+.hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:28px 28px;mask-image:radial-gradient(500px circle at var(--mx) var(--my),#000,transparent 70%);-webkit-mask-image:radial-gradient(500px circle at var(--mx) var(--my),#000,transparent 70%);pointer-events:none}
+.hero-grid{position:relative;display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(30px,5vw,64px);align-items:center}
+.hero h1{font-size:clamp(40px,5.6vw,72px)}.lead{font-size:19px;max-width:560px}.rating{color:#fff;font-weight:500;font-size:15px}
+.hero-media{position:relative}.hero-img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:28px;box-shadow:0 40px 90px -30px rgba(0,0,0,.7)}
+.chips{position:absolute;left:-18px;bottom:24px;list-style:none;margin:0;padding:0;display:grid;gap:8px}.chips li{background:rgba(15,22,38,.85);backdrop-filter:blur(8px);border:1px solid var(--line);color:#fff;font-size:14px;padding:9px 14px;border-radius:12px;width:max-content}
+.proof{display:flex;gap:36px;list-style:none;padding:0;margin:40px 0 0}.proof b{display:block;font:700 34px/1 var(--fd);color:#fff}.proof span{font-size:14px;color:var(--muted)}
+.services{background:linear-gradient(var(--bg),#121b2f)}
+.svc-item{border-radius:20px;background:var(--panel);border:1px solid var(--line);overflow:hidden;--x:50%;--y:50%;transition:transform .25s,border-color .25s}
+.svc-item::before{content:"";position:absolute;inset:0;background:radial-gradient(320px circle at var(--x) var(--y),color-mix(in srgb,var(--glow) 18%,transparent),transparent 65%);opacity:0;transition:opacity .3s;pointer-events:none}
+.svc-item:hover{border-color:color-mix(in srgb,var(--glow) 50%,transparent)}.svc-item:hover::before{opacity:1}.svc-item h3,.svc-item p,.svc-item span{position:relative}.price{color:var(--a)}.go{color:#fff}.go::after{content:"";display:inline-block;width:7px;height:7px;border-top:2px solid;border-right:2px solid;transform:rotate(45deg);margin-left:8px;vertical-align:1px}
+.about-card{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:40px}.about-num b{font:700 64px/1 var(--fd);color:#fff}.about-img{border-radius:24px;width:100%;aspect-ratio:4/5;object-fit:cover}
+.rev-item{background:var(--panel);border:1px solid var(--line);border-radius:20px}.rev-item blockquote{color:var(--ink)}
+.map{border-radius:20px;filter:invert(.9) hue-rotate(180deg) saturate(.6)}
+.areas li{border-bottom:1px solid var(--line);color:var(--ink)}
+.contact{background:var(--panel)}.form{background:var(--bg);border:1px solid var(--line);border-radius:20px}.form input,.form select,.form textarea{border-radius:10px}.big a{color:var(--a)}
+.pro{background:var(--panel2)}.page-hero{background:radial-gradient(500px circle at 80% 0,color-mix(in srgb,var(--glow) 20%,transparent),transparent 60%)}
+.foot{background:#0A101C;color:var(--muted)}.foot-name,.foot-h{color:#fff}.gallery figure{border-radius:16px}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr}.hero-img{aspect-ratio:4/3}.chips{left:12px}}`,
+
+/* MOTION: concrete + condensed, headline slides on scroll */
+motion: `:root{--bg:#EDEFF1;--panel:#FFFFFF;--ink:#16191D;--muted:#575E66;--line:#D5D9DE;--field:#F6F7F8}
+h1,h2,h3{font-weight:800;text-transform:none;letter-spacing:-.005em}h2{font-size:clamp(38px,5.2vw,64px);line-height:.98}p{color:var(--muted)}
+.btn{border-radius:4px;text-transform:none;font-weight:600}.btn-main{background:var(--a);color:#111}.btn-main:hover{background:var(--ink);color:#fff}.btn-alt{border-color:var(--ink);color:var(--ink);background:transparent}.btn-alt:hover{background:var(--ink);color:#fff}
+.top{background:var(--bg);border-bottom:2px solid var(--ink)}.brand{font-size:26px;text-transform:uppercase;letter-spacing:.01em}.links a{color:var(--ink)}.links a:hover{color:var(--p)}
+.hero{position:relative;background:var(--ink);color:#fff;overflow:hidden}
+.hero-photo{position:relative;height:clamp(300px,52vw,620px);overflow:hidden;clip-path:polygon(0 0,100% 0,100% 86%,0 100%)}
+.hero-img{width:100%;height:100%;object-fit:cover;transform:scale(1.08);will-change:transform}
+.hero-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.45))}
+.hero-band{position:relative;padding:0 0 clamp(48px,6vw,80px);margin-top:calc(-1 * clamp(70px,9vw,130px))}
+.mega{position:relative;z-index:2;margin:0 0 18px;white-space:nowrap;font:800 clamp(64px,13vw,190px)/.85 var(--fd);color:var(--a);will-change:transform;transform:translateX(var(--shift,0px))}
+.hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,60px);align-items:end}
+.hero h1{font-size:clamp(28px,3.2vw,40px);color:#fff;font-weight:700;margin:0}.hero .lead{color:rgba(255,255,255,.78);font-size:18px}.hero .btn-alt{border-color:#fff;color:#fff}.hero .btn-alt:hover{background:#fff;color:var(--ink)}
+.ticker{background:var(--a);color:#111;overflow:hidden;border-block:2px solid var(--ink)}.ticker div{display:flex;width:max-content;animation:tick 38s linear infinite}.ticker span{font:700 22px/1 var(--fd);text-transform:uppercase;padding:16px 28px;white-space:nowrap}.ticker span::after{content:"/";margin-left:56px;opacity:.5}
+@keyframes tick{to{transform:translateX(-33.333%)}}
+.svc{grid-template-columns:1fr;gap:0;border-top:2px solid var(--ink)}
+.svc-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto auto;align-items:center;gap:20px 40px;padding:28px 6px;border-bottom:1px solid var(--line);transition:background .25s,padding .25s}
+.svc-item h3{font-size:clamp(26px,2.6vw,34px);margin:0}.svc-item p{margin:0}.svc-item:hover{background:var(--panel);padding-left:20px}.price{color:var(--p)}
+.go{font-size:0;width:52px;height:52px;border-radius:50%;border:2px solid var(--ink);position:relative;transition:background .25s}.go::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;border-top:2.5px solid;border-right:2.5px solid;transform:translate(-65%,-50%) rotate(45deg)}.svc-item:hover .go{background:var(--a);border-color:var(--a)}
+.about{background:var(--panel)}.about-card{background:var(--ink);color:#fff;padding:44px;clip-path:polygon(0 0,100% 0,100% 88%,88% 100%,0 100%)}.about-card p{color:rgba(255,255,255,.75)}.about-num b{font:800 96px/.9 var(--fd);color:var(--a)}
+.about-img{width:100%;aspect-ratio:4/5;object-fit:cover;clip-path:polygon(0 0,100% 0,100% 90%,0 100%)}
+.rev-item{background:var(--panel);border-left:6px solid var(--a)}
+.areas li{font:600 20px var(--fd);border-bottom:1px solid var(--line)}
+.contact{background:var(--ink);color:#fff}.contact p{color:rgba(255,255,255,.75)}.contact h2{color:#fff}.contact .big a{color:var(--a)}.contact .hours li{border-color:rgba(255,255,255,.15)}
+.form{background:var(--panel);color:var(--ink);border-top:6px solid var(--a)}.form input,.form select,.form textarea{border-radius:3px}
+.pro{background:var(--a);color:#111}.page-hero{background:var(--ink);color:#fff}.page-hero h1{color:#fff}.page-hero .lead{color:rgba(255,255,255,.78)}.page-hero .btn-alt{border-color:#fff;color:#fff}.crumbs a{color:#fff}
+.foot{background:var(--ink);color:#B6BCC4}.foot-name{color:#fff;font-size:28px;text-transform:uppercase}.foot-h{color:#fff}.fine{border-color:rgba(255,255,255,.12)}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr}.svc-item{grid-template-columns:1fr auto auto}.svc-item p{grid-column:1/-1;grid-row:2}}`,
+
+/* LUXE: sage-white, serif, arched reveal */
+luxe: `:root{--bg:#EEF0EA;--panel:#F8F9F5;--ink:#25201E;--muted:#6B6460;--line:#D9DCD2;--field:#F8F9F5}
+h1,h2,h3{font-weight:500;letter-spacing:-.01em}h1{font-style:normal}h2{font-size:clamp(36px,4.8vw,60px)}h3{font-size:26px;font-weight:600}
+body{font-size:17px;line-height:1.75}p{color:var(--muted)}
+.btn{border-radius:999px;font-weight:500;letter-spacing:.01em}.btn-main{background:var(--ink);color:var(--bg)}.btn-main:hover{background:var(--p);color:#fff}.btn-alt{border-color:var(--ink);color:var(--ink);background:transparent}.btn-alt:hover{background:var(--ink);color:var(--bg)}
+.top{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px)}.brand{font-size:28px;font-weight:600}.links a{color:var(--ink)}.links a:hover{color:var(--p)}
+.hero{padding:clamp(40px,6vw,80px) 0 clamp(64px,8vw,110px)}
+.hero-grid{display:grid;grid-template-columns:1fr .85fr;gap:clamp(30px,6vw,90px);align-items:center}
+.hero h1{font-size:clamp(46px,6.6vw,92px);line-height:.98}.hero .lead{font-size:19px;max-width:30em}
+.arch{position:relative;border-radius:999px 999px 18px 18px;overflow:hidden;aspect-ratio:3/4;animation:archIn 1.4s cubic-bezier(.65,0,.2,1) both}
+.arch .hero-img{width:100%;height:100%;object-fit:cover;transform:scale(1.12);animation:archImg 2.2s cubic-bezier(.2,.7,.2,1) both}
+@keyframes archIn{from{clip-path:inset(100% 0 0 0 round 999px 999px 18px 18px)}to{clip-path:inset(0 0 0 0 round 999px 999px 18px 18px)}}@keyframes archImg{to{transform:scale(1)}}
+.hero-hours{display:flex;flex-wrap:wrap;gap:12px 36px;margin:40px 0 0;padding-top:24px;border-top:1px solid var(--line)}.hero-hours dt{font-size:14px;color:var(--muted)}.hero-hours dd{margin:2px 0 0;font:500 21px var(--fd)}
+.services{background:var(--panel)}.svc{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 56px}
+.svc-item{padding:26px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:4px 20px}.svc-item h3{margin:0}.svc-item p{grid-column:1/-1;margin:6px 0 0}.price{font:500 22px var(--fd);color:var(--p);align-self:center}.go{display:none}
+.svc-item h3{background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;transition:background-size .5s;width:max-content;max-width:100%}.svc-item:hover h3{background-size:100% 1px}
+.about-img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:999px 999px 18px 18px}
+.about-card{border:1px solid var(--line);border-radius:999px 999px 18px 18px;padding:80px 40px 50px;text-align:center}.about-num b{font:500 72px/1 var(--fd);color:var(--p)}
+.rev-item{background:transparent;border-top:1px solid var(--ink);padding:28px 0}.rev-item blockquote{font:italic 500 24px/1.4 var(--fd);color:var(--ink)}
+.areas li{font:500 22px var(--fd)}
+.map{border-radius:18px;filter:grayscale(.6) sepia(.15)}
+.contact{background:var(--ink);color:var(--bg)}.contact h2,.contact .big a{color:var(--bg)}.contact p{color:rgba(238,240,234,.7)}.contact .hours li{border-color:rgba(238,240,234,.15)}
+.form{background:var(--bg);color:var(--ink);border-radius:18px}.form input,.form select,.form textarea{border-radius:10px}
+.pro{background:var(--p);color:#fff}.pro .btn-main{background:#fff;color:var(--ink)}.page-hero h1{font-size:clamp(44px,6vw,80px)}
+.foot{background:var(--bg);border-top:1px solid var(--line);color:var(--muted)}.foot-name{font-size:30px;font-weight:600;color:var(--ink)}.foot-h{color:var(--ink)}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr}.arch{max-width:420px;aspect-ratio:4/5}}`,
+
+/* FRESH: bright, rounded, springy */
+fresh: `:root{--bg:#FFFFFF;--tint:color-mix(in srgb,var(--p) 9%,#fff);--tint2:color-mix(in srgb,var(--a) 22%,#fff);--ink:#1D2230;--muted:#5A6172;--line:#E6E8EE;--field:#F7F8FB}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em}h2{font-size:clamp(34px,4.4vw,54px)}p{color:var(--muted)}
+.btn{border-radius:999px;font-weight:700;transition:transform .35s cubic-bezier(.34,1.56,.64,1),background .2s}.btn:hover{transform:translateY(-3px)}.btn-main{background:var(--p);color:#fff}.btn-alt{background:var(--tint);color:var(--ink)}
+.top{background:rgba(255,255,255,.9);backdrop-filter:blur(10px)}.brand{color:var(--ink)}.brand span{position:relative}.links a{color:var(--ink);font-weight:500}.links a:hover{color:var(--p)}
+.hero{padding:clamp(40px,6vw,84px) 0 clamp(64px,8vw,110px);background:linear-gradient(180deg,var(--tint),#fff 70%)}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(30px,5vw,70px);align-items:center}
+.hero h1{font-size:clamp(42px,6vw,80px);line-height:1}.hero .lead{font-size:19px;max-width:30em}
+.hero-media{position:relative;padding:24px}.blob{position:absolute;inset:0;background:var(--tint2);border-radius:42% 58% 63% 37% / 41% 44% 56% 59%;animation:morph 14s ease-in-out infinite alternate}
+@keyframes morph{to{border-radius:58% 42% 38% 62% / 55% 38% 62% 45%}}
+.hero-img{position:relative;width:100%;aspect-ratio:1;object-fit:cover;border-radius:40% 40% 40% 40% / 36% 36% 44% 44%}
+.sticker{position:absolute;right:0;top:0;width:128px;height:128px;margin:0;display:grid;place-items:center;background:var(--a);color:var(--ink);border-radius:50%;box-shadow:0 14px 30px -10px rgba(0,0,0,.25)}
+.sticker svg{position:absolute;inset:0;width:100%;height:100%;animation:spin 22s linear infinite}.sticker text{font:700 11.5px var(--fb);letter-spacing:.12em;fill:currentColor}.sticker span{font-size:30px;line-height:1;position:relative}
+@keyframes spin{to{transform:rotate(360deg)}}
+.proof{display:flex;flex-wrap:wrap;gap:12px;list-style:none;padding:0;margin:34px 0 0}.proof li{background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 18px;display:flex;align-items:baseline;gap:8px}.proof b{font:800 26px var(--fd);color:var(--p)}.proof span{font-size:14px}
+.svc-item{background:var(--field);border-radius:26px;transition:transform .45s cubic-bezier(.34,1.56,.64,1),background .25s}.svc-item:hover{transform:translateY(-6px) rotate(-.6deg);background:var(--tint)}.svc-item:nth-child(even):hover{transform:translateY(-6px) rotate(.6deg)}
+.price{display:inline-block;background:#fff;border-radius:999px;padding:4px 12px;color:var(--p);font-size:14px;width:max-content;margin-bottom:12px}.go{color:var(--p)}
+.about{background:var(--tint)}.about-card{background:#fff;border-radius:32px;padding:44px;text-align:center}.about-num b{font:800 72px/1 var(--fd);color:var(--p)}.about-img{border-radius:32px;width:100%;aspect-ratio:4/5;object-fit:cover}
+.checks li::before{border-color:var(--p)}
+.rev-item{background:var(--field);border-radius:26px}.rev-item:nth-child(3n+2){background:var(--tint2)}
+.areas li::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--a);margin-right:10px;vertical-align:2px}
+.map{border-radius:26px}
+.contact{background:var(--ink);color:#fff}.contact h2{color:#fff}.contact p{color:rgba(255,255,255,.72)}.contact .big a{color:var(--a)}.contact .hours li{border-color:rgba(255,255,255,.15)}
+.form{background:#fff;color:var(--ink);border-radius:28px}.form input,.form select,.form textarea{border-radius:14px}
+.pro{background:var(--p);color:#fff}.pro .btn-main{background:#fff;color:var(--p)}.page-hero{background:var(--tint)}
+.foot{background:var(--field);color:var(--muted)}.foot-name,.foot-h{color:var(--ink)}.gallery figure{border-radius:22px}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr}.hero-media{max-width:460px}.sticker{width:104px;height:104px}}`,
+};
+
+/* ---------- behaviour (small, one signature moment per style) ---------- */
+const js = `(function(){var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;var S=document.documentElement.className;
+${STYLE === 'aurora' ? `var h=document.querySelector('.hero');if(h&&!RM){h.addEventListener('pointermove',function(e){var r=h.getBoundingClientRect();h.style.setProperty('--mx',(e.clientX-r.left)+'px');h.style.setProperty('--my',(e.clientY-r.top)+'px');});}
+document.querySelectorAll('.svc-item').forEach(function(c){c.addEventListener('pointermove',function(e){var r=c.getBoundingClientRect();c.style.setProperty('--x',(e.clientX-r.left)+'px');c.style.setProperty('--y',(e.clientY-r.top)+'px');});});` : ''}
+${STYLE === 'motion' ? `var m=document.querySelector('.mega'),im=document.querySelector('.hero-img'),tk=false;function mv(){tk=false;var y=window.scrollY;if(m)m.style.setProperty('--shift',(-y*0.6)+'px');if(im)im.style.transform='scale(1.08) translateY('+(y*0.18)+'px)';}
+if(!RM&&m){addEventListener('scroll',function(){if(!tk){tk=true;requestAnimationFrame(mv);}},{passive:true});}` : ''}
+${STYLE === 'luxe' ? `var ps=[].slice.call(document.querySelectorAll('[data-parallax]')),tk=false;function px(){tk=false;ps.forEach(function(p){var r=p.getBoundingClientRect(),c=(r.top+r.height/2-innerHeight/2)/innerHeight;p.style.transform='translateY('+(c*-30)+'px)';});}
+if(!RM&&ps.length){addEventListener('scroll',function(){if(!tk){tk=true;requestAnimationFrame(px);}},{passive:true});px();}` : ''}
+// count up the proof numbers once
+if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;io.unobserve(e.target);var el=e.target,to=+el.getAttribute('data-count'),t0=null;if(RM||!to)return;function st(t){t0=t0||t;var k=Math.min(1,(t-t0)/1200);el.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(st);}requestAnimationFrame(st);});},{threshold:.6});document.querySelectorAll('[data-count]').forEach(function(n){io.observe(n);});}
+})();`;
 
 /* ---------- write everything ---------- */
 fs.rmSync(OUT, { recursive: true, force: true });
@@ -389,19 +594,21 @@ if (cfg.suspended) {
 }
 fs.mkdirSync(path.join(OUT, 'services'), { recursive: true });
 fs.writeFileSync(path.join(OUT, 'index.html'), home());
-fs.writeFileSync(path.join(OUT, 'thanks.html'), thanksPage());
-fs.writeFileSync(path.join(OUT, 'styles.css'), css);
+fs.writeFileSync(path.join(OUT, 'thanks.html'), simplePage('Thank you', 'Thanks, we got your message.', `We'll get back to you shortly. Need help now? Call <a href="${tel(b.phone)}">${esc(b.phone)}</a>.`, '/thanks.html', 'noindex'));
+fs.writeFileSync(path.join(OUT, '404.html'), simplePage('Page not found', 'That page isn&rsquo;t here.', 'It may have moved. Head back to the home page or give us a call.', '/404.html', 'noindex'));
+fs.writeFileSync(path.join(OUT, 'styles.css'), base + STYLES[STYLE]);
+fs.writeFileSync(path.join(OUT, 'site.js'), js);
 cfg.services.forEach((x) => fs.writeFileSync(path.join(OUT, 'services', `${x.slug}.html`), servicePage(x)));
 
-const urls = ['/', ...cfg.services.map((x) => `/services/${x.slug}.html`)];
-if (domain) {
-  fs.writeFileSync(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${esc(domain + u)}</loc></url>`).join('\n')}\n</urlset>\n`);
+const urls = [['/', '1.0'], ...cfg.services.map((x) => [`/services/${x.slug}.html`, '0.8'])];
+if (domain && !cfg.demo) {
+  fs.writeFileSync(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, pr]) => `  <url><loc>${esc(domain + u)}</loc><lastmod>${today}</lastmod><priority>${pr}</priority></url>`).join('\n')}\n</urlset>\n`);
 }
-fs.writeFileSync(path.join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n${domain ? `Sitemap: ${domain}/sitemap.xml\n` : ''}`);
+fs.writeFileSync(path.join(OUT, 'robots.txt'), cfg.demo ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\nDisallow: /thanks.html\n${domain ? `Sitemap: ${domain}/sitemap.xml\n` : ''}`);
 
 const assets = path.join(ROOT, 'assets');
 if (fs.existsSync(assets)) fs.cpSync(assets, path.join(OUT, 'assets'), { recursive: true });
 
-console.log(`Built ${urls.length + 1} pages for "${b.name}" -> dist/`);
-if (!cfg.contactForm.web3formsKey) console.log('Note: no Web3Forms key set; the contact form falls back to opening the visitor\'s email app.');
-if (JSON.stringify(cfg.reviews).includes('Sample review')) console.log('Warning: sample reviews are still in site.config.json. Replace them before launch.');
+console.log(`Built ${urls.length + 2} pages for "${b.name}" in the ${STYLE} style -> dist/`);
+if (!domain) console.log('Note: set site.domain to enable canonical URLs and sitemap.xml (important for Google).');
+if (JSON.stringify(cfg.reviews).includes('Sample review')) console.log('Note: sample reviews are hidden. Add real reviews to show the reviews section.');

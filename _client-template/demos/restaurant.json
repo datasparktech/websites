@@ -45,14 +45,15 @@
     "primaryCta": "call",
     "ctaText": "Order or request catering",
     "logo": "",
-    "heroImage": "",
+    "heroImage": "https://images.unsplash.com/photo-1741265805852-32186a6d0dd3?auto=format&fit=crop&w=1600&q=80",
     "theme": {
       "primary": "#9A3412",
       "accent": "#F59E0B",
       "dark": "#2A1206",
       "light": "#FFF8F1",
       "font": "Outfit"
-    }
+    },
+    "style": "fresh"
   },
   "services": [
     {
@@ -111,7 +112,7 @@
     },
     {
       "q": "Can you cater large events?",
-      "a": "Yes, from office lunches to weddings. Request a quote and we\u2019ll reply within a day."
+      "a": "Yes, from office lunches to weddings. Request a quote and we’ll reply within a day."
     }
   ],
   "contactForm": {
@@ -139,5 +140,8 @@
     "text": "Demo website by DataSpark Tech LLC",
     "url": "https://websites.datasparktech.com"
   },
-  "demo": true
+  "demo": true,
+  "seo": {
+    "businessType": "Restaurant"
+  }
 }

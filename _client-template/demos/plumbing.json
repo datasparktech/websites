@@ -45,14 +45,15 @@
     "primaryCta": "call",
     "ctaText": "Get a free quote",
     "logo": "",
-    "heroImage": "",
+    "heroImage": "https://images.unsplash.com/photo-1749532125405-70950966b0e5?auto=format&fit=crop&w=1600&q=80",
     "theme": {
       "primary": "#123C69",
       "accent": "#FFB703",
       "dark": "#0B1F33",
       "light": "#F5F8FB",
       "font": "Outfit"
-    }
+    },
+    "style": "aurora"
   },
   "services": [
     {
@@ -145,5 +146,8 @@
     "text": "Demo website by DataSpark Tech LLC",
     "url": "https://websites.datasparktech.com"
   },
-  "demo": true
+  "demo": true,
+  "seo": {
+    "businessType": "Plumber"
+  }
 }

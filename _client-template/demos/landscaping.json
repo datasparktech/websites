@@ -52,7 +52,8 @@
       "dark": "#0B2414",
       "light": "#F4FAF5",
       "font": "Outfit"
-    }
+    },
+    "style": "motion"
   },
   "services": [
     {
@@ -86,7 +87,7 @@
   ],
   "about": {
     "heading": "The same crew, every visit",
-    "text": "We\u2019re a local team that treats your yard like our own, and we always show up when we say we will.",
+    "text": "We’re a local team that treats your yard like our own, and we always show up when we say we will.",
     "image": ""
   },
   "serviceAreas": [
@@ -112,7 +113,7 @@
     },
     {
       "q": "Do you offer one-time cleanups?",
-      "a": "Yes. Request a free estimate and we\u2019ll quote it within a day."
+      "a": "Yes. Request a free estimate and we’ll quote it within a day."
     }
   ],
   "contactForm": {
@@ -140,5 +141,8 @@
     "text": "Demo website by DataSpark Tech LLC",
     "url": "https://websites.datasparktech.com"
   },
-  "demo": true
+  "demo": true,
+  "seo": {
+    "businessType": "HomeAndConstructionBusiness"
+  }
 }
