@@ -400,7 +400,8 @@
               li('Ownership', 'Repos and domains stay in DataSpark accounts until "paid in full" is checked. Then use Handover on the client page.'))),
             h('div', { class: 'card' }, h('h2', { text: 'New client checklist' }), h('ol', { class: 'small' },
               h('li', { text: 'Add the client with the email on their agreement (status: Lead until they approve).' }), h('li', { text: 'Add a site: copy the client template to a private repo (datasparktech/client-name), connect it to Cloudflare Pages, paste the preview URL and repo.' }),
-              h('li', { text: 'Save every login you create (hosting, domain, Google, email) under Credentials.' }), h('li', { text: 'Click "Portal invite" to email them their sign-in instructions.' }),
+              h('li', { text: 'Save every login you create (hosting, domain, Google, email) under Logins.' }), h('li', { text: 'Click "Portal invite" to email them their sign-in instructions.' }),
+              h('li', { text: 'When the preview is ready, paste the Preview URL on the site (status: preview). The client sees an "Approve & sign" card, picks a plan and e-signs; the site moves to "awaiting payment" and you get an email.' }),
               h('li', { text: 'After payment: set the client Active, the site Live, add the PayPal subscription ID and 12-month term dates, connect the domain.' }))));
         }
       };
