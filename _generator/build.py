@@ -47,11 +47,11 @@ ICON = {
 }
 def icon(k): return f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{ICON[k]}</svg>'
 
-NAV = [('index.html','Home'),('services.html','Services'),('work.html','Work'),('pricing.html','Pricing'),('process.html','Process'),('about.html','About')]
+NAV = [('index.html','Home'),('services.html','Services'),('work.html','Work'),('pricing.html','Pricing'),('process.html','Process'),('about.html','About'),('contact.html','Contact')]
 
 def layout(page, title, desc, body):
     nav = ''.join(f'<a href="{h}"{" class=\"active\" aria-current=\"page\"" if h==page else ""}>{t}</a>' for h,t in NAV)
-    mnav = ''.join(f'<a href="{h}">{t}</a>' for h,t in NAV) + '<a href="contact.html">Contact</a>'
+    mnav = ''.join(f'<a href="{h}">{t}</a>' for h,t in NAV) + '<a href="preview.html">Free preview</a>'
     canon = DOMAIN + ('/' if page == 'index.html' else '/' + page)
     return f'''<!DOCTYPE html>
 <html lang="en">
@@ -84,11 +84,11 @@ def layout(page, title, desc, body):
       <span><span class="w">Data<span>Spark</span></span><span class="s">TECH LLC</span></span>
     </a>
     <nav class="nav" aria-label="Main">{nav}</nav>
-    <div class="header-cta"><a href="contact.html" class="btn btn-primary">Free preview {ARROW}</a></div>
+    <div class="header-cta"><a href="preview.html" class="btn btn-primary">Free preview {ARROW}</a></div>
     <button class="menu-btn" aria-label="Open menu" aria-expanded="false"><span></span></button>
   </div>
 </header>
-<nav class="mobile-nav" aria-label="Mobile">{mnav}<a href="contact.html" class="btn btn-primary">Get my free preview {ARROW}</a></nav>
+<nav class="mobile-nav" aria-label="Mobile">{mnav}<a href="preview.html" class="btn btn-primary">Get my free preview {ARROW}</a></nav>
 <main>
 {body}
 </main>
@@ -101,7 +101,7 @@ def layout(page, title, desc, body):
         <p style="max-width:340px">High-quality websites for local businesses, at a price that makes sense. Built in Dallas, TX.</p>
         <p><a href="mailto:{EMAIL}" style="color:#fff;font-weight:600">{EMAIL}</a></p>
       </div>
-      <div><h4>Explore</h4><ul><li><a href="services.html">Services</a></li><li><a href="work.html">Our work</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="process.html">Process</a></li></ul></div>
+      <div><h4>Explore</h4><ul><li><a href="services.html">Services</a></li><li><a href="work.html">Our work</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="process.html">Process</a></li><li><a href="preview.html">Free preview</a></li></ul></div>
       <div><h4>Company</h4><ul><li><a href="about.html">About</a></li><li><a href="contact.html">Contact</a></li><li><a href="https://datasparktech.com">datasparktech.com</a></li></ul></div>
       <div><h4>Legal</h4><ul><li><a href="terms.html">Terms &amp; Conditions</a></li><li><a href="terms-of-use.html">Terms of Use</a></li><li><a href="https://datasparktech.com/privacy.html">Privacy Policy</a></li><li><a href="https://datasparktech.com/accessibility.html">Accessibility</a></li></ul></div>
     </div>
@@ -109,7 +109,7 @@ def layout(page, title, desc, body):
     <div class="foot-bot"><span>&copy; <span id="yr">2026</span> DataSpark Tech LLC &middot; Dallas, TX</span><span>Websites that get local businesses found.</span></div>
   </div>
 </footer>
-<div class="mobile-cta"><a href="contact.html" class="btn btn-primary">Get my free preview {ARROW}</a></div>
+<div class="mobile-cta"><a href="preview.html" class="btn btn-primary">Get my free preview {ARROW}</a></div>
 <script src="assets/js/site.js" defer></script>
 </body>
 </html>
@@ -133,7 +133,7 @@ CTA = f'''<section class="sec" style="padding-top:0">
       <div style="position:relative;z-index:2">
         <h2>See your new website <span class="grad-text">before you pay a cent.</span></h2>
         <p>Tell us about your business. We'll design your site and send you a private preview. Love it, or walk away.</p>
-        <div class="hero-ctas"><a href="contact.html" class="btn btn-primary">Get my free preview {ARROW}</a><a href="pricing.html" class="btn btn-glass">View pricing</a></div>
+        <div class="hero-ctas"><a href="preview.html" class="btn btn-primary">Get my free preview {ARROW}</a><a href="pricing.html" class="btn btn-glass">View pricing</a></div>
       </div>
     </div>
   </div>
@@ -172,20 +172,20 @@ PLANS = f'''<div class="plans" data-stagger>
     <h3>Starter</h3><div class="for">Pay once. Own it.</div>
     <div class="price">$350<small>one-time</small></div><div class="price-note">Free hosting included</div>
     <ul><li>Up to 5 custom pages</li><li>Mobile-first, fast design</li><li>Click-to-call, quote form &amp; map</li><li>Local SEO foundations</li><li>2 rounds of revisions</li><li>Later edits $40/hr</li></ul>
-    <a href="contact.html?plan=starter" class="btn btn-line btn-block">Start with a free preview</a>
+    <a href="preview.html?plan=starter" class="btn btn-line btn-block">Start with a free preview</a>
   </div>
   <div class="plan hot reveal">
     <span class="tag">Most popular</span>
     <h3>Care</h3><div class="for">$0 down. We handle everything.</div>
     <div class="price">$39<small>/month</small></div><div class="price-note">12-month minimum, then month-to-month</div>
     <ul><li>Everything in Starter</li><li>Managed hosting &amp; SSL</li><li>30 min of edits every month</li><li>Uptime monitoring</li><li>Yearly design refresh</li><li>Priority support</li></ul>
-    <a href="contact.html?plan=care" class="btn btn-primary btn-block">Start with a free preview</a>
+    <a href="preview.html?plan=care" class="btn btn-primary btn-block">Start with a free preview</a>
   </div>
   <div class="plan reveal">
     <h3>Pro</h3><div class="for">For payments &amp; bookings.</div>
     <div class="price">$59<small>/month</small></div><div class="price-note">12-month minimum, then month-to-month</div>
     <ul><li>Everything in Care</li><li>Online payments &amp; deposits (Stripe)</li><li>Online booking calendar</li><li>Pro-grade hosting</li><li>Payouts go straight to you</li></ul>
-    <a href="contact.html?plan=pro" class="btn btn-line btn-block">Start with a free preview</a>
+    <a href="preview.html?plan=pro" class="btn btn-line btn-block">Start with a free preview</a>
   </div>
 </div>'''
 
@@ -213,7 +213,7 @@ f'''<section class="dark hero">
       <span class="pill reveal"><b>New</b> We build it first. You pay only if you love it.</span>
       <h1 class="split-words">Websites that make local businesses look <span class="grad-text">big-league.</span></h1>
       <p class="lead reveal" style="--d:.35s">Agency-quality design, built to win calls and quote requests, from <strong style="color:#fff">$350 one-time</strong> or <strong style="color:#fff">$39/month</strong>. See your finished site before you spend a cent.</p>
-      <div class="hero-ctas reveal" style="--d:.5s"><a href="contact.html" class="btn btn-primary">Get my free preview {ARROW}</a><a href="work.html" class="btn btn-glass">See our work</a></div>
+      <div class="hero-ctas reveal" style="--d:.5s"><a href="preview.html" class="btn btn-primary">Get my free preview {ARROW}</a><a href="work.html" class="btn btn-glass">See our work</a></div>
       <div class="hero-meta reveal" style="--d:.65s">
         <div><strong>$0</strong>to see your site</div>
         <div><strong>~7 days</strong>to launch</div>
@@ -389,7 +389,7 @@ page_hero('Work', 'Real sites. <span class="grad-text">Real businesses.</span>',
         <span class="kicker reveal">Your business here</span>
         <h2 class="split-words">Your site could be our next showcase.</h2>
         <p class="reveal">We&rsquo;re growing our portfolio of local service businesses. Get a free preview of your new site with zero commitment.</p>
-        <a href="contact.html" class="btn btn-primary reveal">Get my free preview {ARROW}</a>
+        <a href="preview.html" class="btn btn-primary reveal">Get my free preview {ARROW}</a>
       </div>
     </div>
   </div>
@@ -513,44 +513,6 @@ page_hero('About', 'Big-agency craft for <span class="grad-text">Main Street bus
 </section>
 {CTA}''')
 
-PAGES['contact.html'] = ('Get a Free Website Preview | DataSpark Tech LLC',
- 'Request a free website preview from DataSpark Tech LLC. We design your site first; you pay only if you love it.',
-page_hero('Contact', 'Let&rsquo;s build your <span class="grad-text">free preview.</span>',
- 'Tell us a little about your business. We&rsquo;ll reply within one business day with next steps and a short intake form.') + f'''
-<section class="sec">
-  <div class="wrap contact-grid">
-    <div>
-      <div class="info-card reveal"><h3>Email us</h3><p><a href="mailto:{EMAIL}">{EMAIL}</a></p></div>
-      <div class="info-card reveal"><h3>Where we are</h3><p>Dallas, Texas. Serving local businesses across the US.</p></div>
-      <div class="info-card reveal"><h3>What happens next</h3><p>1. We reply within one business day.<br>2. You fill out a 10-minute intake form.<br>3. Your free preview arrives in about 3 days.</p></div>
-      <div class="media clip reveal" style="aspect-ratio:4/3;margin-top:8px">{img('monitor', 1000)}</div>
-    </div>
-    <form id="lead-form" class="form reveal right">
-      <div class="row">
-        <label>Your name<input name="name" required autocomplete="name"></label>
-        <label>Business name<input name="business" required autocomplete="organization"></label>
-      </div>
-      <div class="row">
-        <label>Email<input name="email" type="email" required autocomplete="email"></label>
-        <label>Phone (optional)<input name="phone" type="tel" autocomplete="tel"></label>
-      </div>
-      <div class="row">
-        <label>Type of business<input name="type" placeholder="e.g. Plumbing, salon, restaurant"></label>
-        <label>Plan you&rsquo;re interested in
-          <select name="plan" id="f-plan"><option>Not sure yet</option><option>Starter ($350 one-time)</option><option>Care ($39/month)</option><option>Pro ($59/month)</option></select>
-        </label>
-      </div>
-      <label>Current website or Google listing (optional)<input name="site" placeholder="https://"></label>
-      <label>Anything else we should know?<textarea name="message" placeholder="Services, service area, what you want your site to do..."></textarea></label>
-      <button class="btn btn-primary btn-block" type="submit">Request my free preview {ARROW}</button>
-      <p class="note">By submitting, you agree to our <a href="terms-of-use.html" style="color:var(--violet)">Terms of Use</a>. Plans are subject to our <a href="terms.html" style="color:var(--violet)">Terms &amp; Conditions</a>.<br>This opens your email app with your details filled in. Or email <a href="mailto:{EMAIL}" style="color:var(--violet)">{EMAIL}</a> directly. No payment info needed.</p>
-      <div class="done" role="status">Thanks! Your email app should open with your request. If it doesn&rsquo;t, email {EMAIL}.</div>
-    </form>
-  </div>
-</section>
-<section class="sec tint"><div class="wrap"><div class="sec-head center"><span class="kicker reveal">FAQ</span><h2 class="split-words">Before you reach out.</h2></div>{faq(FAQ_PRICING)}</div></section>''')
-
-
 # ------------------------------------------------------------------ legal pages
 EFFECTIVE = 'November 27, 2026'
 def legal_page(sections):
@@ -645,6 +607,127 @@ PAGES['terms.html'] = ('Terms and Conditions | DataSpark Tech LLC',
 PAGES['terms-of-use.html'] = ('Terms of Use | DataSpark Tech LLC',
  'Terms of Use for websites.datasparktech.com, operated by DataSpark Tech LLC.',
  page_hero('Terms of Use', 'Terms of <span class="grad-text">Use</span>', 'The rules for using websites.datasparktech.com. By using this site, you agree to these terms.') + legal_page(USE))
+
+
+# ------------------------------------------------------------------ forms (FormSubmit: emails connect@datasparktech.com directly)
+FORM_ENDPOINT = 'https://formsubmit.co/ajax/' + EMAIL
+def A(x): return html.escape(html.unescape(x))
+def fld(label, name, typ='text', req=False, ph='', help='', full=False, auto=''):
+    r = ' required' if req else ''
+    a = f' autocomplete="{auto}"' if auto else ''
+    h = f'<small>{help}</small>' if help else ''
+    return f'<label class="f{" full" if full else ""}"><span>{label}{" <em>*</em>" if req else ""}</span><input type="{typ}" name="{name}" data-label="{A(label)}" placeholder="{html.escape(ph)}"{r}{a}>{h}</label>'
+def area(label, name, req=False, ph='', help='', rows=4):
+    r = ' required' if req else ''
+    h = f'<small>{help}</small>' if help else ''
+    return f'<label class="f full"><span>{label}{" <em>*</em>" if req else ""}</span><textarea name="{name}" rows="{rows}" data-label="{A(label)}" placeholder="{html.escape(ph)}"{r}></textarea>{h}</label>'
+def sel(label, name, opts, req=False, full=False):
+    r = ' required' if req else ''
+    o = '<option value="">Choose one</option>' + ''.join(f'<option>{x}</option>' for x in opts)
+    return f'<label class="f{" full" if full else ""}"><span>{label}{" <em>*</em>" if req else ""}</span><select name="{name}" data-label="{A(label)}"{r}>{o}</select></label>'
+def chips(label, name, opts, kind='checkbox', req=False, help=''):
+    h = f'<small>{help}</small>' if help else ''
+    items = ''.join(f'<label class="chip"><input type="{kind}" name="{name}" value="{A(x)}" data-label="{A(label)}"{" required" if (req and kind=="radio" and i==0) else ""}><span>{x}</span></label>' for i,x in enumerate(opts))
+    return f'<fieldset class="f full chips-f"{" data-req" if req else ""}><legend>{label}{" <em>*</em>" if req else ""}</legend><div class="chipset">{items}</div>{h}</fieldset>'
+def step(n, title, intro, body):
+    return f'<fieldset class="step-panel" data-step="{n}"{" hidden" if n>1 else ""}><legend class="sr">{title}</legend><div class="step-head"><span class="step-no">Step {n} of 5</span><h2>{title}</h2><p>{intro}</p></div><div class="fgrid">{body}</div></fieldset>'
+
+HIDDEN = lambda subject: f'''<input type="hidden" name="_subject" value="{subject}"><input type="hidden" name="_template" value="table"><input type="hidden" name="_captcha" value="false"><input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">'''
+
+PREVIEW_FORM = f'''<form id="preview-form" class="wizard" data-endpoint="{FORM_ENDPOINT}" data-kind="preview" novalidate>
+{HIDDEN("New free preview request")}
+<div class="wiz-progress"><div class="wiz-bar"><span></span></div><ol class="wiz-steps"><li class="on">Business</li><li>Services</li><li>Goals</li><li>Brand</li><li>Domain</li></ol></div>
+{step(1, 'Your business', 'The basics we need to build your site and reach you.',
+  fld('Your name','name',req=True,auto='name') + fld('Your role','role',ph='Owner, manager...') +
+  fld('Email','email','email',req=True,auto='email') + fld('Phone','phone','tel',req=True,auto='tel') +
+  fld('Business name (exactly as on Google)','business',req=True,full=True,auto='organization') +
+  fld('Type of business','industry',req=True,ph='e.g. Plumbing, hair salon, home bakery') + fld('Year founded','founded','number',ph='e.g. 2015') +
+  chips('Where do you serve customers?','location_type',['At my location (storefront/office)','At customers&rsquo; locations (service area)','Both','Online only'],'radio',req=True) +
+  fld('Business address','address',full=True,help='Leave blank if you don&rsquo;t want your address shown.',auto='street-address') +
+  area('Cities, neighborhoods or zip codes you serve','areas',req=True,ph='e.g. Dallas, Plano, Frisco, Richardson',rows=2) +
+  area('Business hours','hours',ph='Mon-Fri 8am-6pm, Sat 9am-2pm, emergency calls 24/7',rows=2) +
+  fld('Phone number to show on the website','public_phone','tel',help='If different from yours above.') + fld('Email to receive website inquiries','public_email','email') +
+  fld('Current website (if any)','current_site','url',ph='https://') + fld('Google Business Profile link','google_profile','url',ph='https://g.page/...') +
+  area('Social media links','socials',ph='Facebook, Instagram, Yelp, Nextdoor, TikTok...',rows=2))}
+{step(2, 'Services &amp; customers', 'Help us explain what you do and why customers should choose you.',
+  area('List your main services','services',req=True,ph='One per line, with a short description if you like',rows=5) +
+  area('Which 1&ndash;3 services matter most to you (most profitable or most requested)?','top_services',rows=2) +
+  chips('Show prices on the website?','show_prices',['Yes, exact prices','&ldquo;Starting at&rdquo; prices','No prices, call for a quote'],'radio') +
+  area('Prices or price ranges (if showing)','prices',rows=2) +
+  area('Who is your ideal customer?','ideal_customer',ph='e.g. homeowners in North Dallas, busy families, small offices',rows=2) +
+  area('What makes you different from competitors?','different',req=True,ph='Speed, experience, family-owned, guarantees, specialties...',rows=3) +
+  chips('Do you offer any of these?','offers',['Free estimates','Same-day service','24/7 emergency service','Warranty or guarantee','Financing','Senior or military discounts','Online ordering','Delivery','Gift cards','Memberships or plans']) +
+  area('Licenses, certifications, insurance, awards or memberships to show','credentials',ph='License numbers, BBB, associations, awards...',rows=2) +
+  chips('Languages you serve customers in','languages',['English','Spanish','Hindi','Gujarati','Vietnamese','Other']))}
+{step(3, 'Website goals', 'Tell us what your website needs to do for your business.',
+  chips('Main thing visitors should do','main_goal',['Call us','Request a quote','Book an appointment','Buy or pay online','Visit our location','Order food or products'],'radio',req=True) +
+  chips('Pages you want','pages',['Home','Services','About','Reviews','Gallery / our work','Contact','FAQ','Service areas','Pricing','Menu','Careers','Blog'],help='Starter, Care and Pro include up to 5 pages; extra pages are $50 each.') +
+  chips('Features you want','features',['Quote request form','Online booking','Online payments or deposits','Before &amp; after gallery','Google reviews','Google map','Click-to-call button','Coupons or specials','Newsletter signup','Spanish version','Live chat or WhatsApp button','Job application form']) +
+  fld('Booking tool you already use (if any)','booking_tool',ph='Calendly, Square, Vagaro, Booksy...') + fld('Payment tool you already use (if any)','payment_tool',ph='Stripe, Square, PayPal...') +
+  area('2&ndash;3 competitors&rsquo; websites','competitors',ph='https://...',rows=2) +
+  area('Websites you like the look of, and what you like about them','inspiration',ph='https://... I like the big photos and simple layout',rows=3) +
+  chips('Plan you&rsquo;re interested in','plan',['Starter ($350 one-time)','Care ($39/month)','Pro ($59/month)','Not sure yet'],'radio',req=True))}
+{step(4, 'Brand, photos &amp; content', 'The look and feel of your site, and the content we&rsquo;ll use.',
+  chips('Do you have a logo?','has_logo',['Yes','No, please make a simple one ($75)','No, use my business name as text'],'radio',req=True) +
+  fld('Brand colors (if any)','colors',ph='e.g. navy and gold, or hex codes') + fld('Tagline or slogan (if any)','tagline') +
+  chips('Style you want','style',['Modern &amp; clean','Bold &amp; energetic','Warm &amp; friendly','Luxury &amp; elegant','Rustic &amp; traditional','Fun &amp; playful','Professional &amp; corporate']) +
+  area('Your story: how and why you started','story',ph='A few sentences is perfect. We&rsquo;ll polish the writing.',rows=3) +
+  area('Team members to feature (names and roles)','team',rows=2) +
+  chips('Photos you have','photos',['Professional photos','Good phone photos','A few photos','No photos, use quality stock images'],'radio',req=True) +
+  fld('Link to your logo and photos','photo_link','url',full=True,ph='Google Drive, Dropbox, Google Photos or OneDrive link',help='Share a folder link, or email files to connect@datasparktech.com with your business name in the subject.') +
+  chips('Reviews','reviews',['Use my Google reviews','I&rsquo;ll send reviews to feature','I don&rsquo;t have reviews yet'],'radio') +
+  chips('Website text','copy',['Write it for me','I&rsquo;ll provide the text','A mix of both'],'radio',req=True))}
+{step(5, 'Domain, timeline &amp; final details', 'Last step. Then we start building your free preview.',
+  chips('Do you own a domain name?','has_domain',['Yes','No, help me pick and register one','Not sure'],'radio',req=True) +
+  fld('Your domain (or names you&rsquo;d like)','domain',ph='yourbusiness.com') + fld('Where is it registered?','registrar',ph='GoDaddy, Namecheap, Google/Squarespace...') +
+  chips('Do you have email at your domain?','domain_email',['Yes','No','I&rsquo;d like help setting it up']) +
+  fld('Who manages your current website?','current_manager',ph='Myself, Wix, a past developer...',full=True) +
+  sel('When do you want to launch?','timeline',['As soon as possible','Within 2 weeks','Within a month','In 1&ndash;3 months','Just exploring']) +
+  sel('How did you hear about us?','referral',['Google search','Facebook or Instagram','Referral from a friend or client','Saw a website we built','We contacted you','Other']) +
+  area('Anything else we should know?','notes',rows=3) +
+  f'<label class="agree full"><input type="checkbox" name="agree" value="Yes" data-label="Agreed to terms" required><span>I agree to the <a href="terms.html" target="_blank">Terms &amp; Conditions</a> and <a href="terms-of-use.html" target="_blank">Terms of Use</a>, and understand the preview is free with no obligation. <em>*</em></span></label>')}
+<div class="wiz-nav"><button type="button" class="btn btn-line" data-prev hidden>Back</button><span class="wiz-save">Your answers save automatically on this device.</span><button type="button" class="btn btn-primary" data-next>Continue {ARROW}</button><button type="submit" class="btn btn-primary" data-submit hidden>Send my preview request {ARROW}</button></div>
+<div class="form-msg" role="status" aria-live="polite"></div>
+</form>
+<div class="form-success" id="preview-success" hidden><div class="ok-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg></div><h2>Request received!</h2><p>Thank you. Your answers were sent to our team. We&rsquo;ll review them and email you within one business day, and your free preview usually arrives in about 3 days.</p><a href="work.html" class="btn btn-line">See our work while you wait</a></div>'''
+
+CONTACT_FORM = f'''<form id="contact-form" class="form" data-endpoint="{FORM_ENDPOINT}" data-kind="contact" novalidate>
+{HIDDEN("New message from the website contact form")}
+<div class="fgrid">
+{fld('Your name','name',req=True,auto='name')}{fld('Business name','business',auto='organization')}
+{fld('Email','email','email',req=True,auto='email')}{fld('Phone','phone','tel',auto='tel')}
+{sel('What is this about?','topic',['A question about pricing or plans','Help with my existing website','Partnership or referral','Billing or my account','Something else'],req=True,full=True)}
+{area('Message','message',req=True,rows=5)}
+<label class="agree full"><input type="checkbox" name="agree" value="Yes" data-label="Agreed to terms" required><span>I agree to the <a href="terms-of-use.html" target="_blank">Terms of Use</a>. <em>*</em></span></label>
+</div>
+<button class="btn btn-primary btn-block" type="submit">Send message {ARROW}</button>
+<div class="form-msg" role="status" aria-live="polite"></div>
+</form>
+<div class="form-success" id="contact-success" hidden><div class="ok-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg></div><h2>Message sent!</h2><p>Thanks for reaching out. We&rsquo;ll reply within one business day.</p></div>'''
+
+PAGES['preview.html'] = ('Get Your Free Website Preview | DataSpark Tech LLC',
+ 'Tell us about your business and we will design a free preview of your new website. No payment, no obligation.',
+ page_hero('Free preview', 'Let&rsquo;s design your <span class="grad-text">free preview.</span>',
+ 'Answer a few questions about your business. It takes about 10 minutes, and the more you share, the closer your first preview will be to perfect.',
+ '<div class="hero-chips reveal" style="--d:.45s"><span>No payment info</span><span>No obligation</span><span>Preview in ~3 days</span></div>') + f'''
+<section class="sec tint"><div class="wrap wiz-wrap">{PREVIEW_FORM}</div></section>''')
+
+PAGES['contact.html'] = ('Contact Us | DataSpark Tech LLC',
+ 'Questions about our website services? Contact DataSpark Tech LLC in Dallas, Texas.',
+ page_hero('Contact', 'Get in <span class="grad-text">touch.</span>',
+ 'Questions about plans, your current website, or anything else? Send us a message and we&rsquo;ll reply within one business day.') + f'''
+<section class="sec">
+  <div class="wrap contact-grid">
+    <div>
+      <div class="info-card reveal" style="background:var(--ink);color:#fff;border:0"><h3 style="color:#fff">Ready for a new website?</h3><p style="color:rgba(255,255,255,.75);margin-bottom:16px">Skip the back-and-forth. Our questionnaire gives us everything we need to build your free preview.</p><a href="preview.html" class="btn btn-primary">Start my free preview {ARROW}</a></div>
+      <div class="info-card reveal"><h3>Email</h3><p><a href="mailto:{EMAIL}">{EMAIL}</a></p></div>
+      <div class="info-card reveal"><h3>Location</h3><p>Dallas, Texas. Serving local businesses across the US.</p></div>
+      <div class="info-card reveal"><h3>Response time</h3><p>We reply within one business day, Monday to Friday.</p></div>
+    </div>
+    <div class="reveal right">{CONTACT_FORM}</div>
+  </div>
+</section>
+<section class="sec tint"><div class="wrap"><div class="sec-head center"><span class="kicker reveal">FAQ</span><h2 class="split-words">Common questions.</h2></div>{faq(FAQ_PRICING)}</div></section>''')
 
 # ------------------------------------------------------------------ write
 for name, (title, desc, body) in PAGES.items():

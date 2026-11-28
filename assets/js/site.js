@@ -117,25 +117,126 @@
     });
   }
 
-  // Pre-select a plan from ?plan= or plan buttons
-  var planSel = document.getElementById('f-plan');
-  if (planSel) {
-    var m = location.search.match(/plan=([a-z]+)/i);
-    if (m) Array.from(planSel.options).forEach(function (o) { if (o.value.toLowerCase().indexOf(m[1].toLowerCase()) === 0) planSel.value = o.value; });
+  // ---------- Forms: send directly to connect@datasparktech.com via FormSubmit (no email app) ----------
+  function collect(form) {
+    var data = {}, order = [];
+    Array.from(form.elements).forEach(function (el) {
+      if (!el.name || el.disabled || el.type === 'button' || el.type === 'submit') return;
+      if ((el.type === 'checkbox' || el.type === 'radio') && !el.checked) return;
+      var key = el.name.charAt(0) === '_' ? el.name : (el.dataset.label || el.name);
+      var val = (el.value || '').trim();
+      if (!val) return;
+      if (data[key] !== undefined && el.type === 'checkbox') data[key] += ', ' + val;
+      else { data[key] = val; order.push(key); }
+    });
+    return data;
+  }
+  function fieldValid(el) {
+    if (el.type === 'radio' || el.type === 'checkbox') return true;
+    return el.checkValidity();
+  }
+  function validate(scope) {
+    var ok = true, first = null;
+    scope.querySelectorAll('input,select,textarea').forEach(function (el) {
+      if (el.type === 'radio' || el.type === 'hidden' || el.classList.contains('hp')) return;
+      var good = el.type === 'checkbox' ? (!el.required || el.checked) : fieldValid(el);
+      var holder = el.type === 'checkbox' && el.closest('.agree') ? el.closest('.agree') : el;
+      holder.classList.toggle('invalid', !good);
+      if (!good) { ok = false; first = first || el; }
+    });
+    scope.querySelectorAll('.chips-f[data-req]').forEach(function (fs) {
+      var good = !!fs.querySelector('input:checked');
+      fs.classList.toggle('invalid', !good);
+      if (!good) { ok = false; first = first || fs.querySelector('input'); }
+    });
+    if (first) { first.focus({ preventScroll: true }); (first.closest('.f,.agree') || first).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); }
+    return ok;
+  }
+  document.addEventListener('input', function (e) { if (e.target.classList) e.target.classList.remove('invalid'); var fs = e.target.closest && e.target.closest('.chips-f,.agree'); if (fs) fs.classList.remove('invalid'); });
+  document.addEventListener('change', function (e) { var fs = e.target.closest && e.target.closest('.chips-f,.agree'); if (fs) fs.classList.remove('invalid'); });
+
+  function send(form, onDone) {
+    var msg = form.querySelector('.form-msg'), btns = form.querySelectorAll('[type=submit]');
+    if (form.elements._honey && form.elements._honey.value) return; // bot
+    var data = collect(form);
+    if (data.Email) data._replyto = data.Email;
+    var biz = Object.keys(data).filter(function (k) { return k.indexOf('Business name') === 0; })[0];
+    if (biz && data._subject) data._subject += ' - ' + data[biz];
+    btns.forEach(function (b) { b.disabled = true; });
+    msg.className = 'form-msg busy'; msg.textContent = 'Sending...';
+    fetch(form.dataset.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(data) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        var success = res.ok && (res.j.success === true || res.j.success === 'true');
+        if (!success) throw new Error(res.j.message || 'Something went wrong.');
+        msg.textContent = ''; onDone();
+      })
+      .catch(function () {
+        msg.className = 'form-msg err';
+        msg.innerHTML = 'Sorry, your message could not be sent right now. Please try again, or email us at <a href="mailto:connect@datasparktech.com">connect@datasparktech.com</a>.';
+        btns.forEach(function (b) { b.disabled = false; });
+      });
+  }
+  function showSuccess(form, id) {
+    var ok = document.getElementById(id);
+    form.hidden = true; if (ok) { ok.hidden = false; ok.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); }
   }
 
-  // Lead form: opens the visitor's email app with details filled in (no backend needed).
-  var form = document.getElementById('lead-form');
-  if (form) form.addEventListener('submit', function (e) {
+  // Contact form
+  var cform = document.getElementById('contact-form');
+  if (cform) cform.addEventListener('submit', function (e) {
     e.preventDefault();
-    var v = function (n) { return (form.elements[n] && form.elements[n].value || '').trim(); };
-    var body = ['Name: ' + v('name'), 'Business: ' + v('business'), 'Email: ' + v('email'), 'Phone: ' + v('phone'),
-      'Type of business: ' + v('type'), 'Plan: ' + v('plan'), 'Current site / Google listing: ' + v('site'), '', v('message')].join('\n');
-    var done = form.querySelector('.done');
-    if (done) done.style.display = 'block';
-    window.location.href = 'mailto:connect@datasparktech.com?subject=' +
-      encodeURIComponent('Free website preview request - ' + v('business')) + '&body=' + encodeURIComponent(body);
+    if (!validate(cform)) return;
+    send(cform, function () { cform.reset(); showSuccess(cform, 'contact-success'); });
   });
+
+  // Free preview wizard
+  var wiz = document.getElementById('preview-form');
+  if (wiz) {
+    var panels = Array.from(wiz.querySelectorAll('.step-panel')), cur = 0, KEY = 'ds_preview_draft';
+    var prev = wiz.querySelector('[data-prev]'), next = wiz.querySelector('[data-next]'), sub = wiz.querySelector('[data-submit]');
+    var bar = wiz.querySelector('.wiz-bar span'), labels = wiz.querySelectorAll('.wiz-steps li');
+    function show(i) {
+      cur = i;
+      panels.forEach(function (p, k) { p.hidden = k !== i; });
+      labels.forEach(function (l, k) { l.classList.toggle('on', k <= i); });
+      bar.style.width = ((i + 1) / panels.length * 100) + '%';
+      prev.hidden = i === 0; next.hidden = i === panels.length - 1; sub.hidden = i !== panels.length - 1;
+      wiz.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    }
+    next.addEventListener('click', function () { if (validate(panels[cur])) show(cur + 1); });
+    prev.addEventListener('click', function () { show(cur - 1); });
+    // Save and restore a draft on this device
+    function save() {
+      try {
+        var d = {};
+        Array.from(wiz.elements).forEach(function (el) {
+          if (!el.name || el.name.charAt(0) === '_') return;
+          if (el.type === 'checkbox' || el.type === 'radio') { if (el.checked) (d[el.name] = d[el.name] || []).push(el.value); }
+          else if (el.value) d[el.name] = el.value;
+        });
+        localStorage.setItem(KEY, JSON.stringify(d));
+      } catch (err) {}
+    }
+    try {
+      var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (saved) Array.from(wiz.elements).forEach(function (el) {
+        if (!el.name || saved[el.name] === undefined) return;
+        if (el.type === 'checkbox' || el.type === 'radio') el.checked = saved[el.name].indexOf(el.value) > -1;
+        else el.value = saved[el.name];
+      });
+    } catch (err) {}
+    var m = location.search.match(/plan=([a-z]+)/i);
+    if (m) wiz.querySelectorAll('input[name=plan]').forEach(function (r) { if (r.value.toLowerCase().indexOf(m[1].toLowerCase()) === 0) r.checked = true; });
+    wiz.addEventListener('input', save); wiz.addEventListener('change', save);
+    wiz.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!validate(panels[cur])) return;
+      for (var i = 0; i < panels.length; i++) { if (!validate(panels[i])) { show(i); validate(panels[i]); return; } }
+      send(wiz, function () { try { localStorage.removeItem(KEY); } catch (err) {} showSuccess(wiz, 'preview-success'); });
+    });
+    show(0); window.scrollTo(0, 0);
+  }
 
   var yr = document.getElementById('yr'); if (yr) yr.textContent = new Date().getFullYear();
 })();
