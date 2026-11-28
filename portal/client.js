@@ -18,7 +18,7 @@
       var clients = await q(sb.from('clients').select('*'));
       if (!clients.length) {
         root.replaceChildren(h('div', { class: 'login' }, h('div', { class: 'box' },
-          h('img', { src: '../assets/img/logo-lockup-dark.png', alt: 'DataSpark Tech LLC' }), h('h1', { text: 'No website found yet' }),
+          h('img', { src: '../assets/img/logo-lockup-light.png', alt: 'DataSpark Tech LLC' }), h('h1', { text: 'No website found yet' }),
           h('p', { class: 'muted' }, 'We couldn’t find a website for ', h('b', { text: prof.email }), '. If you’re a client, sign in with the email on your agreement, or email ',
             h('a', { href: 'mailto:connect@datasparktech.com', text: 'connect@datasparktech.com' }), '.'),
           h('div', { class: 'row' }, h('a', { class: 'btn', href: '../preview.html', text: 'Get a free preview' }), h('button', { class: 'btn ghost', text: 'Sign out', onclick: function () { sb.auth.signOut(); } })))));

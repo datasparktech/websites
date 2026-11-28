@@ -63,7 +63,7 @@ window.DS = (function () {
       });
     } }, field('Email address', email), btn);
     root.replaceChildren(h('div', { class: 'login' }, h('div', { class: 'box' },
-      h('img', { src: '../assets/img/logo-lockup-dark.png', alt: 'DataSpark Tech LLC' }),
+      h('img', { src: '../assets/img/logo-lockup-light.png', alt: 'DataSpark Tech LLC' }),
       h('h1', { text: title }), h('p', { class: 'muted', text: note }), form, msg,
       h('p', { class: 'small muted', style: 'margin-top:18px' }, 'No password needed. Trouble signing in? Email ', h('a', { href: 'mailto:connect@datasparktech.com', text: 'connect@datasparktech.com' }), '.'))));
   }
