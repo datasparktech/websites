@@ -1,4 +1,13 @@
 /* DataSpark Tech LLC — portal shared code (auth, helpers) */
+/* Let replaceChildren accept arrays and skip null/false, like h() does */
+(function () {
+  var rc = Element.prototype.replaceChildren;
+  Element.prototype.replaceChildren = function () {
+    var out = [];
+    (function flat(list) { for (var i = 0; i < list.length; i++) { var x = list[i]; if (x === null || x === undefined || x === false) continue; if (Array.isArray(x)) flat(x); else out.push(x); } })(arguments);
+    return rc.apply(this, out);
+  };
+})();
 window.DS = (function () {
   var SUPABASE_URL = 'https://toptsrkvtjckqjeiplfa.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_lBhvNR5RXAWnSq1cJAeiFQ_TJJDtO-u'; // publishable (safe in browser; data protected by row-level security)
