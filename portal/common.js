@@ -86,9 +86,14 @@ window.DS = (function () {
       });
     }
     var started = false;
+    // Never call Supabase inside the auth callback itself (it holds the auth lock); defer to the next tick.
     sb.auth.onAuthStateChange(function (ev, session) {
-      if (ev === 'SIGNED_OUT') { started = false; return go(null); }
-      if ((ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION') && !started) { started = !!session; if (location.search.indexOf('code=') > -1) history.replaceState(null, '', location.pathname); go(session); }
+      if (ev === 'SIGNED_OUT') { started = false; return setTimeout(function () { go(null); }, 0); }
+      if ((ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION') && !started) {
+        started = !!session;
+        if (location.search.indexOf('code=') > -1) history.replaceState(null, '', location.pathname + location.hash);
+        setTimeout(function () { go(session); }, 0);
+      }
     });
   }
   function shell(root, prof, nav, onNav, extraTop) {
