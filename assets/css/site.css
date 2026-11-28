@@ -58,7 +58,7 @@ p{margin:0 0 1em}
 .nav a{color:rgba(255,255,255,.78);font-weight:500;font-size:15px;padding:8px 14px;border-radius:999px;transition:color .2s,background .2s}
 .nav a:hover,.nav a.active{color:#fff;background:rgba(255,255,255,.09)}
 .header-cta .btn{min-height:44px;padding:10px 20px;font-size:15px}
-.header-cta{display:flex;align-items:center;gap:18px}.client-login{font-size:15px;font-weight:600;opacity:.85}.client-login:hover{opacity:1}
+.header-cta{display:flex;align-items:center;gap:18px}.client-login{font-size:15px;font-weight:600;color:rgba(255,255,255,.78)}.client-login:hover{color:#fff}
 .menu-btn{display:none;width:46px;height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;cursor:pointer}
 .menu-btn span,.menu-btn span::before,.menu-btn span::after{display:block;width:20px;height:2px;background:#fff;margin:auto;position:relative;transition:transform .3s,background .3s}
 .menu-btn span::before,.menu-btn span::after{content:"";position:absolute;left:0}
