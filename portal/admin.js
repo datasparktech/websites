@@ -29,14 +29,22 @@
     return j;
   }
   // one-click: repo + prefilled site + Cloudflare preview
+  var STYLES = [['', 'Auto (match their industry)'], ['aurora', 'Aurora: dark glow, spotlight hover'], ['motion', 'Motion: full photo, big moving type'], ['luxe', 'Luxe: elegant serif, arch photo'], ['fresh', 'Fresh: playful shapes, spinning sticker']];
   function launchPreview(body, after) {
+    if (body.style === undefined) {
+      var sel = h('select', {}, STYLES.map(function (o) { return h('option', { value: o[0], text: o[1] }); }));
+      var pm = DS.modal('Build preview', h('div', {}, h('p', { class: 'muted', text: 'Pick a design style. You can switch it later from the Sites tab.' }), F('Design style', sel),
+        h('p', { class: 'small' }, 'See them: ', ['aurora', 'motion', 'luxe', 'fresh'].map(function (k, i) { return [i ? ' · ' : '', h('a', { href: 'https://websites.datasparktech.com/demos/' + ({ aurora: 'plumbing', motion: 'landscaping', luxe: 'salon', fresh: 'restaurant' })[k] + '/', target: '_blank', rel: 'noopener', text: k }) ]; }))),
+        h('button', { class: 'btn', text: '⚡ Build it', onclick: function () { pm.remove(); launchPreview(Object.assign({}, body, { style: sel.value }), after); } }));
+      return;
+    }
     var status = h('div', {}, h('p', { class: 'muted', text: 'Creating the repo, prefilling the site from their answers and publishing it on Cloudflare. This takes about 30 seconds...' }), h('div', { class: 'ob-bar' }, h('i', { style: 'width:15%' })));
     var m = DS.modal('Building preview', status);
     var bar = status.querySelector('.ob-bar i'), w = 15, iv = setInterval(function () { w = Math.min(92, w + 4); bar.style.width = w + '%'; }, 1200);
     callFn('launch-preview', body).then(function (j) {
       clearInterval(iv); bar.style.width = '100%';
       status.replaceChildren(h('p', {}, h('b', { text: 'Preview created. ' }), 'The first build finishes in about 1-2 minutes.'),
-        h('dl', { class: 'kv' }, h('dt', { text: 'Preview link' }), h('dd', {}, h('a', { href: j.staging_url, target: '_blank', rel: 'noopener', text: j.staging_url })), h('dt', { text: 'Repo' }), h('dd', {}, h('a', { href: 'https://github.com/' + j.repo, target: '_blank', text: j.repo })), h('dt', { text: 'Style preset' }), h('dd', { text: j.preset })),
+        h('dl', { class: 'kv' }, h('dt', { text: 'Preview link' }), h('dd', {}, h('a', { href: j.staging_url, target: '_blank', rel: 'noopener', text: j.staging_url })), h('dt', { text: 'Repo' }), h('dd', {}, h('a', { href: 'https://github.com/' + j.repo, target: '_blank', text: j.repo })), h('dt', { text: 'Design' }), h('dd', { text: (j.style || '') + ' style · ' + j.preset + ' preset' })),
         h('p', { class: 'small muted', text: 'The client has NOT been notified. Review it, polish it with Edit content, then click "Send preview to client" on their Sites tab.' }),
         h('button', { class: 'btn', text: 'Open client', onclick: function () { m.remove(); if (window.DSA) window.DSA.open(j.client_id, 'sites'); } }));
       if (after) after(j);
@@ -955,6 +963,8 @@
               h('dt', { text: 'Domain' }), h('dd', { text: s.domain || '-' }),
               s.staging_url ? [h('dt', { text: 'Staging preview' }), h('dd', {}, h('a', { href: s.staging_url, target: '_blank', rel: 'noopener', text: s.staging_url }), s.preview_url === s.staging_url ? h('span', { class: 'badge ok', style: 'margin-left:6px', text: 'sent to client' }) : h('span', { class: 'badge warn', style: 'margin-left:6px', text: 'not sent yet' }))] : null,
               h('dt', { text: 'Links' }), h('dd', {}, s.preview_url ? h('a', { href: s.preview_url, target: '_blank', text: 'Preview' }) : null, s.preview_url && s.live_url ? ' · ' : '', s.live_url ? h('a', { href: s.live_url, target: '_blank', text: 'Live' }) : null, !s.preview_url && !s.live_url ? '-' : null),
+              s.repo ? [h('dt', { text: 'Design style' }), h('dd', { text: ((s.content && s.content.site && s.content.site.style) || 'motion') })] : null,
+              s.repo ? [h('dt', { text: 'Search engines' }), h('dd', {}, s.content && s.content.noindex === false ? h('span', { class: 'badge ok', text: 'indexing on' }) : h('span', { class: 'badge warn', text: 'hidden (preview)' }), s.content && s.content.seo && s.content.seo.googleVerification ? h('span', { class: 'badge', style: 'margin-left:6px', text: 'Search Console tag' }) : null)] : null,
               h('dt', { text: 'Repo / host' }), h('dd', {}, s.repo ? h('a', { href: 'https://github.com/' + s.repo, target: '_blank', text: s.repo }) : '-', ' \u00b7 ' + s.host + (s.hosting_project ? ' (' + s.hosting_project + ')' : '')),
               h('dt', { text: 'Site admin / CMS' }), h('dd', {}, s.admin_url ? h('a', { href: s.admin_url, target: '_blank', rel: 'noopener', text: s.admin_url }) : '-'),
               h('dt', { text: 'DNS' }), h('dd', { text: s.dns_provider || '-' }),
@@ -969,6 +979,8 @@
             h('div', { class: 'row', style: 'margin-top:14px' },
               h('button', { class: 'btn ghost sm', text: 'Edit site', onclick: function () { siteForm(c.id, s, reload); } }),
               h('button', { class: 'btn ghost sm', text: 'Edit content', onclick: function () { adminEdit(s, reload); } }),
+              s.repo ? h('button', { class: 'btn ghost sm', text: 'Design style', onclick: function () { styleForm(s, reload); } }) : null,
+              s.repo ? h('button', { class: 'btn ghost sm', text: 'Launch SEO', title: 'Set the real domain, allow Google to index it and add the Search Console tag', onclick: function () { seoForm(s, reload); } }) : null,
               s.staging_url && s.status === 'preview' && s.preview_url !== s.staging_url ? h('button', { class: 'btn sm', text: 'Send preview to client', onclick: async function () {
                 if (!window.confirm('Send this preview to ' + c.business_name + '? They get an email and an "Approve & sign" card in their portal.')) return;
                 try { await q(sb.from('sites').update({ preview_url: s.staging_url }).eq('id', s.id)); await q(sb.from('leads').update({ stage: 'preview_sent' }).eq('client_id', c.id).in('stage', ['new', 'contacted', 'preview_building'])); DS.toast('Preview sent'); reload(); } catch (e) { DS.err(e); }
@@ -1534,6 +1546,28 @@
       }
 
       async function siteAction(action, s, reason, done) { try { await fn({ action: action, site_id: s.id, reason: reason }); DS.toast(action === 'suspend' ? 'Site suspended' : 'Site restored'); done(); } catch (e) { DS.err(e); } }
+      function styleForm(s, done) {
+        var cur = (s.content && s.content.site && s.content.site.style) || 'motion';
+        var sel = h('select', {}, STYLES.slice(1).map(function (o) { return h('option', { value: o[0], text: o[1], selected: o[0] === cur }); }));
+        var m = DS.modal('Design style: ' + s.name, h('div', {}, h('p', { class: 'muted', text: 'Changes the look of the whole site. Content stays the same. The site rebuilds in about a minute.' }), F('Style', sel)),
+          h('button', { class: 'btn', text: 'Switch style', onclick: async function () { try { await fn({ action: 'style', site_id: s.id, style: sel.value }); m.remove(); DS.toast('Style switched. Rebuilding...'); done(); } catch (e) { DS.err(e); } } }));
+      }
+      function seoForm(s, done) {
+        var d = h('input', { type: 'text', placeholder: 'https://www.theirbusiness.com', value: s.live_url || (s.domain ? 'https://' + s.domain : '') });
+        var v = h('input', { type: 'text', placeholder: 'Paste the HTML tag or just the code (optional)' });
+        var m = DS.modal('Launch SEO: ' + s.name, h('div', {},
+          h('p', { class: 'muted', text: 'Do this once the custom domain points at the site. It sets the real address for canonical links and the sitemap, and lets Google index the site (previews stay hidden).' }),
+          F('Live domain', d),
+          F('Google Search Console tag', v),
+          h('ol', { class: 'small muted', style: 'padding-left:18px;line-height:1.6' },
+            h('li', {}, 'In ', h('a', { href: 'https://search.google.com/search-console/welcome', target: '_blank', rel: 'noopener', text: 'Search Console' }), ', add a URL-prefix property for the live domain.'),
+            h('li', { text: 'Choose "HTML tag", copy it and paste it above, then click Launch.' }),
+            h('li', { text: 'After the rebuild (about a minute), click Verify in Search Console.' }),
+            h('li', { text: 'Under Sitemaps, submit sitemap.xml. Then use URL inspection, Request indexing on the home page.' }))),
+          h('button', { class: 'btn', text: 'Launch', onclick: async function () {
+            try { var j = await fn({ action: 'launch_seo', site_id: s.id, domain: d.value, google_verification: v.value }); m.remove(); DS.toast('Indexing on. Sitemap: ' + j.sitemap); done(); } catch (e) { DS.err(e); }
+          } }));
+      }
       function suspendForm(s, done) {
         var r = h('select', {}, opt(['payment', 'dispute', 'terms', 'manual'], 'payment'));
         var m = DS.modal('Suspend ' + s.name + '?', h('div', {}, h('p', { class: 'muted', text: 'The website is replaced with a holding page until you restore it. The client sees it as paused in their portal.' }), F('Reason', r)),

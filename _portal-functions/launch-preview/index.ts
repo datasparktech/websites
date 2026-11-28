@@ -16,6 +16,8 @@ const unb64 = (s: string) => new TextDecoder().decode(Uint8Array.from(atob(s.rep
 const lines = (v: unknown) => String(v || "").split(/\r?\n|;/).map((x) => x.trim()).filter(Boolean);
 const list = (v: unknown) => String(v || "").split(/,|\r?\n|;/).map((x) => x.trim()).filter(Boolean);
 
+const STYLE_OF: Record<string, [string, string]> = { plumbing: ["aurora", "Plumber"], hvac: ["aurora", "HVACBusiness"], electric: ["aurora", "Electrician"], auto: ["aurora", "AutoRepair"], fitness: ["aurora", "ExerciseGym"],
+  roofing: ["motion", "RoofingContractor"], landscaping: ["motion", "HomeAndConstructionBusiness"], salon: ["luxe", "BeautySalon"], restaurant: ["luxe", "Restaurant"], cleaning: ["fresh", "LocalBusiness"], generic: ["motion", "LocalBusiness"] };
 const PRESETS: Record<string, { kw: RegExp; theme: [string, string, string]; cta: string; primaryCta: string; services: [string, string][] }> = {
   plumbing: { kw: /plumb|drain|water heater/i, theme: ["#123C69", "#FFB703", "#0B1F33"], cta: "Get a free quote", primaryCta: "call", services: [["Leak repair", "Find and fix leaks fast, before they cause damage."], ["Drain cleaning", "Clogged sinks, tubs and main lines cleared."], ["Water heaters", "Repair and replacement for tank and tankless heaters."]] },
   hvac: { kw: /hvac|air cond|\bac\b|heating|furnace/i, theme: ["#0E4C92", "#38BDF8", "#0B1F33"], cta: "Schedule service", primaryCta: "call", services: [["AC repair", "Fast, honest AC repair when it matters most."], ["Heating", "Furnace and heat pump repair and installation."], ["Maintenance plans", "Tune-ups that prevent breakdowns."]] },
@@ -32,7 +34,7 @@ const PRESETS: Record<string, { kw: RegExp; theme: [string, string, string]; cta
 
 function hexes(v: unknown) { return (String(v || "").match(/#[0-9a-f]{6}\b/gi) || []); }
 
-function buildConfig(lead: any, client: any, site: any, tpl: any) {
+function buildConfig(lead: any, client: any, site: any, tpl: any, styleOverride?: string) {
   const d = lead?.details || {};
   const text = [lead?.industry, d.industry, client.business_name].join(" ");
   const key = Object.keys(PRESETS).find((k) => k !== "generic" && PRESETS[k].kw.test(text)) || "generic";
@@ -62,8 +64,12 @@ function buildConfig(lead: any, client: any, site: any, tpl: any) {
   cfg.faq = (tpl.faq || []).slice(0, 0);
   cfg.contactForm = { ...tpl.contactForm, portalKey: site.public_key };
   cfg.demo = false;
+  cfg.noindex = true; // hidden from Google until "Launch SEO" in admin sets the real domain
   cfg.analytics = { googleAnalyticsId: "" };
-  return { cfg, preset: key };
+  const [style, bizType] = STYLE_OF[key] || STYLE_OF.generic;
+  cfg.site.style = ["aurora", "motion", "luxe", "fresh"].includes(String(styleOverride)) ? styleOverride : style;
+  cfg.seo = { ...(tpl.seo || {}), businessType: bizType };
+  return { cfg, preset: key, style: cfg.site.style };
 }
 
 async function gh(path: string, init: RequestInit = {}) {
@@ -124,7 +130,7 @@ Deno.serve(async (req) => {
     let file: any = null;
     for (let i = 0; i < 15 && !file; i++) { await sleep(1500); const f = await gh(`/repos/${repo}/contents/site.config.json`); if (f.ok) file = f.j; }
     if (!file) return json({ error: "GitHub is still copying the template. Try again in a minute.", repo, site_id: site.id }, 504);
-    const { cfg, preset } = buildConfig(lead, client, site, JSON.parse(unb64(file.content)));
+    const { cfg, preset, style } = buildConfig(lead, client, site, JSON.parse(unb64(file.content)), b.style);
 
     // 5) Cloudflare Pages project connected to the repo
     let project = slug(repoName).slice(0, 55), pages: any = null;
@@ -150,8 +156,8 @@ Deno.serve(async (req) => {
     await db.from("sites").update({ staging_url: staging, pages_project: project, hosting_project: project, content: cfg }).eq("id", site.id);
     if (lead) await db.from("leads").update({ stage: "preview_building" }).eq("id", lead.id);
     await db.from("tasks").insert({ client_id: client.id, site_id: site.id, title: `Review & polish preview for ${client.business_name}, then send it`, due_date: new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10), priority: "high" });
-    await db.from("activity").insert({ client_id: client.id, site_id: site.id, actor: u.user.id, action: "preview_launched", detail: { repo, staging, preset } });
-    return json({ ok: true, client_id: client.id, site_id: site.id, repo, staging_url: staging, preset, note: "The first build takes about 1-2 minutes." });
+    await db.from("activity").insert({ client_id: client.id, site_id: site.id, actor: u.user.id, action: "preview_launched", detail: { repo, staging, preset, style } });
+    return json({ ok: true, client_id: client.id, site_id: site.id, repo, staging_url: staging, preset, style, note: "The first build takes about 1-2 minutes." });
   } catch (e) {
     return json({ error: String((e as Error).message || e) }, 500);
   }

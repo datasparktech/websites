@@ -84,7 +84,7 @@ const head = ({ title, description, canonical, rel, graph, robots }) => `<!DOCTY
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(String(description || '').slice(0, 300))}">
-${cfg.demo || robots === 'noindex' ? '<meta name="robots" content="noindex">' : '<meta name="robots" content="index, follow, max-image-preview:large">'}
+${cfg.demo || cfg.noindex || robots === 'noindex' ? '<meta name="robots" content="noindex">' : '<meta name="robots" content="index, follow, max-image-preview:large">'}
 ${domain ? `<link rel="canonical" href="${esc(domain + canonical)}">` : ''}
 ${seo.googleVerification ? `<meta name="google-site-verification" content="${esc(seo.googleVerification)}">` : ''}
 <meta name="theme-color" content="${esc(STYLE === 'aurora' ? '#0F1626' : t.primary || '#222')}">
@@ -277,7 +277,7 @@ ${cfg.services.length ? `<div class="ticker" aria-hidden="true"><div>${[...cfg.s
     <div class="hero-media">
       <div class="blob" aria-hidden="true"></div>
       ${heroImg('hero-img')}
-      ${b.badges[0] ? `<p class="sticker" title="${esc(b.badges[0])}"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><path id="c" d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0"/></defs><text><textPath href="#c">${esc((b.badges[0] + ' · ').repeat(3).slice(0, 60))}</textPath></text></svg><span aria-hidden="true">&#9733;</span></p>` : ''}
+      ${b.badges[0] ? `<p class="sticker" title="${esc(b.badges[0])}"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><path id="c" d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0"/></defs><text><textPath href="#c" textLength="272" lengthAdjust="spacing">${esc((b.badges[0].slice(0, 22) + ' \u2022 ').repeat(2))}</textPath></text></svg><span aria-hidden="true">&#9733;</span></p>` : ''}
     </div>
   </div>
 </section>`,
@@ -548,7 +548,7 @@ h1,h2,h3{font-weight:800;letter-spacing:-.02em}h2{font-size:clamp(34px,4.4vw,54p
 @keyframes morph{to{border-radius:58% 42% 38% 62% / 55% 38% 62% 45%}}
 .hero-img{position:relative;width:100%;aspect-ratio:1;object-fit:cover;border-radius:40% 40% 40% 40% / 36% 36% 44% 44%}
 .sticker{position:absolute;right:0;top:0;width:128px;height:128px;margin:0;display:grid;place-items:center;background:var(--a);color:var(--ink);border-radius:50%;box-shadow:0 14px 30px -10px rgba(0,0,0,.25)}
-.sticker svg{position:absolute;inset:0;width:100%;height:100%;animation:spin 22s linear infinite}.sticker text{font:700 11.5px var(--fb);letter-spacing:.12em;fill:currentColor}.sticker span{font-size:30px;line-height:1;position:relative}
+.sticker svg{position:absolute;inset:0;width:100%;height:100%;animation:spin 22s linear infinite}.sticker text{font:700 11px var(--fb);fill:currentColor}.sticker span{font-size:30px;line-height:1;position:relative}
 @keyframes spin{to{transform:rotate(360deg)}}
 .proof{display:flex;flex-wrap:wrap;gap:12px;list-style:none;padding:0;margin:34px 0 0}.proof li{background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 18px;display:flex;align-items:baseline;gap:8px}.proof b{font:800 26px var(--fd);color:var(--p)}.proof span{font-size:14px}
 .svc-item{background:var(--field);border-radius:26px;transition:transform .45s cubic-bezier(.34,1.56,.64,1),background .25s}.svc-item:hover{transform:translateY(-6px) rotate(-.6deg);background:var(--tint)}.svc-item:nth-child(even):hover{transform:translateY(-6px) rotate(.6deg)}
@@ -601,14 +601,15 @@ fs.writeFileSync(path.join(OUT, 'site.js'), js);
 cfg.services.forEach((x) => fs.writeFileSync(path.join(OUT, 'services', `${x.slug}.html`), servicePage(x)));
 
 const urls = [['/', '1.0'], ...cfg.services.map((x) => [`/services/${x.slug}.html`, '0.8'])];
-if (domain && !cfg.demo) {
+if (domain && !cfg.demo && !cfg.noindex) {
   fs.writeFileSync(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, pr]) => `  <url><loc>${esc(domain + u)}</loc><lastmod>${today}</lastmod><priority>${pr}</priority></url>`).join('\n')}\n</urlset>\n`);
 }
-fs.writeFileSync(path.join(OUT, 'robots.txt'), cfg.demo ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\nDisallow: /thanks.html\n${domain ? `Sitemap: ${domain}/sitemap.xml\n` : ''}`);
+fs.writeFileSync(path.join(OUT, 'robots.txt'), cfg.demo || cfg.noindex ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\nDisallow: /thanks.html\n${domain ? `Sitemap: ${domain}/sitemap.xml\n` : ''}`);
 
 const assets = path.join(ROOT, 'assets');
 if (fs.existsSync(assets)) fs.cpSync(assets, path.join(OUT, 'assets'), { recursive: true });
 
 console.log(`Built ${urls.length + 2} pages for "${b.name}" in the ${STYLE} style -> dist/`);
-if (!domain) console.log('Note: set site.domain to enable canonical URLs and sitemap.xml (important for Google).');
+if (cfg.noindex) console.log('Preview mode: hidden from search engines until launch (noindex).');
+else if (!domain) console.log('Note: set site.domain to enable canonical URLs and sitemap.xml (important for Google).');
 if (JSON.stringify(cfg.reviews).includes('Sample review')) console.log('Note: sample reviews are hidden. Add real reviews to show the reviews section.');

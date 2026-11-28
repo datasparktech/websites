@@ -47,5 +47,33 @@ Deno.serve(async (req) => {
     return json({ ok: true, github: gh });
   }
 
+  // switch the design style of a client site (rebuilds automatically)
+  if (action === "style") {
+    const style = String(body.style || "");
+    if (!["aurora", "motion", "luxe", "fresh"].includes(style)) return json({ error: "Unknown style" }, 400);
+    const { data: s } = await db.from("sites").select("*").eq("id", site_id).single();
+    if (!s) return json({ error: "Site not found" }, 404);
+    const gh = await updateRepoConfig(s.repo, { site: { style } }, `Switch design style to ${style}`);
+    await db.from("sites").update({ content: merge(s.content || {}, { site: { style } }) }).eq("id", s.id);
+    await log(s.client_id, s.id, "style_changed", { style, github: gh });
+    return json({ ok: true, github: gh });
+  }
+
+  // launch SEO: real domain for canonical URLs + sitemap, allow indexing, optional Search Console verification code
+  if (action === "launch_seo") {
+    const { data: s } = await db.from("sites").select("*").eq("id", site_id).single();
+    if (!s) return json({ error: "Site not found" }, 404);
+    let dom = String(body.domain || s.live_url || "").trim().replace(/\/$/, "");
+    if (dom && !/^https?:\/\//.test(dom)) dom = "https://" + dom;
+    if (!/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}$/i.test(dom)) return json({ error: "Enter the live domain, like https://www.example.com" }, 400);
+    const verification = String(body.google_verification || "").replace(/.*content="([^"]+)".*/, "$1").trim().slice(0, 100);
+    const patch: Record<string, unknown> = { site: { domain: dom }, noindex: false };
+    if (verification) patch.seo = { googleVerification: verification };
+    const gh = await updateRepoConfig(s.repo, patch, "Launch: set domain and allow search engines");
+    await db.from("sites").update({ live_url: s.live_url || dom, content: merge(s.content || {}, patch) }).eq("id", s.id);
+    await log(s.client_id, s.id, "seo_launched", { domain: dom, verification: !!verification, github: gh });
+    return json({ ok: true, github: gh, sitemap: dom + "/sitemap.xml" });
+  }
+
   return json({ error: "Unknown action" }, 400);
 });
