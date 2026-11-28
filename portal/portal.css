@@ -115,3 +115,11 @@ tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:0}
 .thread{display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow:auto;margin:10px 0 14px}
 .msg{padding:10px 14px;border-radius:12px;max-width:85%}.msg.me{background:#EEE8FD;align-self:flex-end}.msg.them{background:var(--paper);border:1px solid var(--line);align-self:flex-start}
 .faq-item{border-bottom:1px solid var(--line);padding:12px 0}.faq-item summary{font-weight:600;cursor:pointer}.faq-item p{margin:8px 0 0}
+.qr img{width:180px;height:180px;border:1px solid var(--line);border-radius:12px;padding:8px;background:#fff}
+@media print{.top,.side,.btn,.toast{display:none!important}.shell{display:block}main{padding:0}}
+/* leads board */
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:12px;overflow-x:auto;padding-bottom:10px}
+.board-col{background:#EEECF6;border-radius:14px;padding:10px;min-height:260px;transition:background .15s}.board-col.over{background:#E2DAFB}
+.board-head{display:flex;justify-content:space-between;align-items:center;padding:4px 4px 10px}
+.lead-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:grab;box-shadow:0 2px 6px rgba(11,9,32,.04)}
+.lead-card:hover{border-color:var(--violet)}
