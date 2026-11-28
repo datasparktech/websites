@@ -61,6 +61,63 @@
       }
       counts();
 
+      async function fn(name, body) {
+        var ss = (await sb.auth.getSession()).data.session;
+        var r = await fetch(DS.url + '/functions/v1/' + name, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ss.access_token }, body: JSON.stringify(body) });
+        var j = await r.json().catch(function () { return {}; });
+        if (!r.ok || j.error) throw new Error(j.error || ('Something went wrong (' + r.status + ')'));
+        return j;
+      }
+      // back from PayPal after turning on autopay
+      var apBack = new URLSearchParams(location.search).get('autopay');
+      if (apBack) {
+        history.replaceState(null, '', location.pathname + location.hash);
+        if (apBack === 'cancelled') DS.toast('Autopay was not set up. Nothing changed.', true);
+        else (async function () {
+          var pending = sites.filter(function (x) { return x.subscription_status === 'approval_pending'; });
+          for (var i = 0; i < pending.length; i++) {
+            try { var j = await fn('autopay', { action: 'check', site_id: pending[i].id }); DS.toast(j.autopay ? 'Autopay is on. Thank you!' : 'Almost done: PayPal is confirming your autopay. Refresh in a minute.'); } catch (e) { DS.err(e); }
+          }
+          await loadSites(); nav.select('billing');
+        })();
+      }
+
+      function emailPrefsCard() {
+        var cb = h('input', { type: 'checkbox', checked: true });
+        q(sb.rpc('get_email_updates')).then(function (v) { cb.checked = v !== false; }).catch(function () {});
+        cb.addEventListener('change', async function () {
+          try { await q(sb.rpc('set_email_updates', { p_on: cb.checked })); DS.toast(cb.checked ? 'Update emails turned on' : 'Update emails turned off'); } catch (e) { cb.checked = !cb.checked; DS.err(e); }
+        });
+        return h('div', { class: 'card' }, h('h2', { text: 'Email notifications' }),
+          h('label', { style: 'display:flex;gap:10px;align-items:center;font-weight:500;cursor:pointer' }, cb, 'Email me website updates and the monthly report'),
+          h('p', { class: 'small muted', style: 'margin-top:8px', text: 'Invoices, receipts, payment reminders, your preview, domain renewals and site-offline notices always come by email so you never miss anything important.' }));
+      }
+
+      function autopayCell(s) {
+        var on = s.autopay && s.subscription_status === 'active';
+        var legacy = !s.autopay && s.paypal_subscription_id && s.subscription_status === 'active';
+        var box = h('div');
+        async function start(btn) {
+          btn.disabled = true; btn.textContent = 'Opening PayPal...';
+          try { var j = await fn('autopay', { action: 'start', site_id: s.id }); location.href = j.approve_url; } catch (e) { DS.err(e); btn.disabled = false; btn.textContent = 'Turn on autopay'; }
+        }
+        function stop() {
+          var m = DS.modal('Turn off autopay?', h('p', { class: 'muted', text: 'Your website stays online. You’ll get a monthly invoice by email instead and pay it in the portal.' }),
+            h('button', { class: 'btn', text: 'Turn off autopay', onclick: async function () {
+              try { await fn('autopay', { action: 'cancel', site_id: s.id }); if (m && m.remove) m.remove(); document.querySelectorAll('.modal-bg').forEach(function (x) { x.remove(); }); DS.toast('Autopay turned off'); await loadSites(); nav.select('billing'); } catch (e) { DS.err(e); }
+            } }));
+        }
+        if (on) box.append(h('span', { class: 'badge ok', text: 'On' }), ' Charged automatically each month through PayPal. ', h('button', { class: 'btn ghost sm', text: 'Turn off', onclick: stop }));
+        else if (s.autopay && s.subscription_status === 'payment_failed') box.append(h('span', { class: 'badge bad', text: 'Payment failed' }), ' PayPal will retry. Please check your card in PayPal, or pay the open invoice below. ', h('button', { class: 'btn ghost sm', text: 'Turn off', onclick: stop }));
+        else if (s.subscription_status === 'approval_pending') box.append(h('span', { class: 'badge warn', text: 'Waiting for PayPal' }), ' ',
+          h('button', { class: 'btn ghost sm', text: 'Check again', onclick: async function () { try { var j = await fn('autopay', { action: 'check', site_id: s.id }); DS.toast(j.autopay ? 'Autopay is on!' : 'Not confirmed yet. Finish the PayPal step, then check again.'); await loadSites(); nav.select('billing'); } catch (e) { DS.err(e); } } }),
+          ' ', h('button', { class: 'btn ghost sm', text: 'Cancel', onclick: stop }));
+        else if (legacy) box.append(h('span', { class: 'badge ok', text: 'On' }), ' Paid automatically by your PayPal subscription.');
+        else if (['live', 'suspended', 'awaiting_payment'].indexOf(s.status) > -1) { var b = h('button', { class: 'btn sm', text: 'Turn on autopay' }); b.addEventListener('click', function () { start(b); }); box.append(h('span', { class: 'badge', text: 'Off' }), ' Never miss a payment: pay automatically with PayPal or card. ', b); }
+        else box.append(h('span', { class: 'small muted', text: 'Available once your monthly billing starts.' }));
+        return box;
+      }
+
       function head(title, sub, right) { return h('div', { class: 'head' }, h('div', {}, h('h1', { text: title }), sub ? h('p', { class: 'sub', text: sub }) : null), right || null); }
       function pickSite(main, render) {
         if (!sites.length) return main.replaceChildren(head('My website'), h('div', { class: 'card empty', text: 'Your website will appear here once we start building it.' }));
@@ -246,7 +303,7 @@
             return h('div', { class: 'card' }, h('h2', { text: 'Your plan: ' + s.name }),
               h('dl', { class: 'kv' },
                 h('dt', { text: 'Plan' }), h('dd', { text: PLAN[s.plan] + ' + 6.6% Texas sales tax' }),
-                monthly ? [h('dt', { text: 'Subscription' }), h('dd', {}, DS.badge(s.subscription_status || 'not started'))] : null,
+                monthly ? [h('dt', { text: 'Autopay' }), h('dd', {}, autopayCell(s))] : null,
                 monthly && s.term_start ? [h('dt', { text: 'Started' }), h('dd', { text: DS.date(s.term_start) })] : null,
                 monthly && s.term_end ? [h('dt', { text: 'Minimum term ends' }), h('dd', { text: DS.date(s.term_end) + (left ? ' (' + left + ' month' + (left === 1 ? '' : 's') + ' left)' : ' (completed)') })] : null,
                 monthly && s.term_end ? [h('dt', { text: 'Early cancellation' }), h('dd', { text: left ? 'Keep your site by paying ' + DS.money(buyout) + ' + tax, or let it go offline.' : 'You can cancel any time with 30 days’ notice.' })] : null,
@@ -354,7 +411,8 @@
               h('p', { class: 'small muted', text: 'To change your business details or sign-in email, open a request.' }),
               h('div', { style: 'max-width:360px;margin-top:14px' }, DS.field('Your name', name), h('button', { class: 'btn ghost', text: 'Save name', onclick: async function () {
                 try { await q(sb.from('profiles').update({ full_name: name.value.trim() }).eq('id', session.user.id)); prof.full_name = name.value.trim(); DS.toast('Saved'); } catch (e) { DS.err(e); }
-              } }))));
+              } }))),
+            emailPrefsCard());
         },
 
         leads: async function (main) {
@@ -394,6 +452,7 @@
           var box = h('div');
           async function draw() {
             var m = sel.value, from = m + '-01', to = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0).toISOString().slice(0, 10);
+            var pd = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 2, 15), prevFrom = pd.toISOString().slice(0, 8) + '01', prevTo = new Date(pd.getFullYear(), pd.getMonth() + 1, 0).toISOString().slice(0, 10);
             var R = await Promise.all([
               siteIds.length ? q(sb.from('uptime_daily').select('*').in('site_id', siteIds).gte('day', from).lte('day', to)) : Promise.resolve([]),
               q(sb.from('client_leads').select('status,created_at').eq('client_id', client.id).gte('created_at', from).lte('created_at', to + 'T23:59:59')),
@@ -401,8 +460,13 @@
               q(sb.from('requests').select('subject,status,created_at').eq('client_id', client.id).gte('created_at', from).lte('created_at', to + 'T23:59:59')),
               q(sb.from('time_entries').select('minutes,description,work_date,included_in_plan').eq('client_id', client.id).gte('work_date', from).lte('work_date', to)),
               q(sb.from('payments').select('amount,event_type,paid_on,created_at').eq('client_id', client.id)),
-              q(sb.from('review_requests').select('id,created_at').eq('client_id', client.id).gte('created_at', from).lte('created_at', to + 'T23:59:59'))
+              q(sb.from('review_requests').select('id,created_at').eq('client_id', client.id).gte('created_at', from).lte('created_at', to + 'T23:59:59')),
+              siteIds.length ? q(sb.from('site_visits_daily').select('day,views,visitors').in('site_id', siteIds).gte('day', from).lte('day', to)) : Promise.resolve([]),
+              siteIds.length ? q(sb.from('site_pages_daily').select('path,views').in('site_id', siteIds).gte('day', from).lte('day', to)) : Promise.resolve([]),
+              siteIds.length ? q(sb.from('site_sources_daily').select('source,visits').in('site_id', siteIds).gte('day', from).lte('day', to)) : Promise.resolve([]),
+              siteIds.length ? q(sb.from('site_visits_daily').select('visitors').in('site_id', siteIds).gte('day', prevFrom).lte('day', prevTo)) : Promise.resolve([])
             ]);
+            var vis = R[7], pages = R[8], srcs = R[9], prevVis = R[10].reduce(function (a, x) { return a + x.visitors; }, 0);
             var up = R[0], leads = R[1].filter(function (l) { return l.status !== 'spam'; }), edits = R[2], reqs = R[3], time = R[4], rr = R[6];
             var pays = R[5].filter(function (p) { var d = (p.paid_on || p.created_at).slice(0, 10); return d >= from && d <= to && ['MANUAL.PAYMENT', 'PAYMENT.CAPTURE.COMPLETED', 'PAYMENT.SALE.COMPLETED'].indexOf(p.event_type) > -1; });
             var checks = up.reduce(function (a, x) { return a + x.checks; }, 0), ok = up.reduce(function (a, x) { return a + x.ok; }, 0);
@@ -410,6 +474,7 @@
             var mins = time.reduce(function (a, t) { return a + t.minutes; }, 0);
             var stat = function (n, l, small) { return h('div', { class: 'stat' }, h('b', { text: n }), h('span', { text: l }), small ? h('small', { text: small }) : null); };
             box.replaceChildren(
+              DS.visitors(vis, pages, srcs, prevVis, from, to),
               h('div', { class: 'grid g4', style: 'margin-bottom:16px' },
                 stat(checks ? (Math.round(ok / checks * 1000) / 10) + '%' : '-', 'Website uptime', checks ? checks + ' checks' + (ms ? ' · avg ' + (ms / 1000).toFixed(1) + 's' : '') : 'Starts once your site is live'),
                 stat(leads.length, 'Leads from your website', leads.filter(function (l) { return l.status === 'won'; }).length + ' won'),
@@ -536,7 +601,8 @@
             ['How do I change something on my website?', 'For text, hours, services, photos and links, use Edit content and submit. We review and publish it, usually within 1 business day. For anything bigger, open a request.'],
             ['How long do changes take?', 'Most small edits are published within 1 business day. New pages or features are quoted first and usually take 2-5 business days.'],
             ['What’s included in my plan?', 'Care: hosting, SSL, security updates, uptime checks and 30 minutes of edits each month. Pro: everything in Care plus online payments and booking. Starter: a one-time build; later edits are $40/hour.'],
-            ['How do I pay?', 'Go to Billing & plan and click Pay now on any invoice. You can pay with PayPal, Venmo or any major card. No PayPal account needed.'],
+            ['How do I pay?', 'Go to Billing & plan and click Pay now on any invoice. You can pay with PayPal, Venmo or any major card. No PayPal account needed. On a monthly plan, turn on Autopay and it’s charged automatically.'],
+            ['Which emails will I get?', 'Invoices, receipts and payment reminders, a heads-up when your preview is ready or your domain is about to renew, and (optional) a monthly report with your visitors and leads. Turn off the optional ones in Ownership & account.'],
             ['Can I cancel?', 'Monthly plans have a 12-month minimum. After that, cancel any time with 30 days’ notice. To leave early, you can keep your site by paying the remaining balance (up to $350). Open a request to start.'],
             ['Do I own my website?', 'Yes, once it’s paid in full. Request a transfer and we’ll move the code, domain and hosting to you.'],
             ['My website is down. What do I do?', 'We check every 30 minutes and are alerted automatically. You can also open a request with "Something is broken" and we’ll jump on it.'],
@@ -544,6 +610,7 @@
           ];
           main.replaceChildren(head('Help', 'Answers to common questions.'),
             h('div', { class: 'card' }, qa.map(function (x) { return h('details', { class: 'faq-item' }, h('summary', { text: x[0] }), h('p', { class: 'muted', text: x[1] })); })),
+            myRole === 'staff' ? emailPrefsCard() : null,
             h('div', { class: 'card' }, h('h2', { text: 'Still need help?' }), h('p', { class: 'muted', text: 'Open a request and we’ll reply here, usually within 1 business day.' }),
               h('div', { class: 'row' }, h('button', { class: 'btn', text: 'Open a request', onclick: function () { nav.select('requests'); } }), h('a', { class: 'btn ghost', href: 'mailto:connect@datasparktech.com', text: 'Email connect@datasparktech.com' }))));
         }

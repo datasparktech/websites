@@ -123,5 +123,31 @@ window.DS = (function () {
   }
   function q(p) { return p.then(function (r) { if (r.error) throw r.error; return r.data; }); }
 
-  return { sb: sb, h: h, toast: toast, money: money, date: date, when: when, badge: badge, err: err, modal: modal, field: field, formData: formData, start: start, shell: shell, q: q, url: SUPABASE_URL };
+  // visitor stats block (built-in, cookie-free counter) used by client report and admin
+  function visitors(vis, pages, srcs, prevVisitors, from, to) {
+    var byDay = {}; vis.forEach(function (v) { var d = byDay[v.day] || (byDay[v.day] = { v: 0, p: 0 }); d.v += v.visitors; d.p += v.views; });
+    var total = vis.reduce(function (a, x) { return a + x.visitors; }, 0), views = vis.reduce(function (a, x) { return a + x.views; }, 0);
+    var sum = function (list, key, val) { var m = {}; list.forEach(function (x) { m[x[key]] = (m[x[key]] || 0) + x[val]; }); return Object.keys(m).map(function (k) { return [k, m[k]]; }).sort(function (a, b) { return b[1] - a[1]; }); };
+    var topPages = sum(pages, 'path', 'views').slice(0, 8), topSrc = sum(srcs, 'source', 'visits').slice(0, 8);
+    var days = [], d = new Date(from + 'T12:00:00'), end = new Date(to + 'T12:00:00'), todayS = new Date().toISOString().slice(0, 10);
+    while (d <= end) { var k = d.toISOString().slice(0, 10); if (k <= todayS) days.push(k); d.setDate(d.getDate() + 1); }
+    var max = Math.max.apply(null, [1].concat(days.map(function (k) { return (byDay[k] || {}).v || 0; })));
+    var change = prevVisitors ? Math.round((total - prevVisitors) / prevVisitors * 100) : null;
+    var stat = function (n, l, small) { return h('div', { class: 'stat' }, h('b', { text: n }), h('span', { text: l }), small ? h('small', { text: small }) : null); };
+    var list = function (rows, empty) { return rows.length ? h('table', { class: 'mini' }, rows.map(function (r) { return h('tr', {}, h('td', { text: r[0] }), h('td', { style: 'text-align:right;font-weight:600', text: r[1].toLocaleString() })); })) : h('p', { class: 'small muted', text: empty }); };
+    if (!total && !views) return h('div', { class: 'card', style: 'margin-bottom:16px' }, h('h2', { text: 'Visitors' }), h('p', { class: 'small muted', text: 'No visits recorded for this period yet. Visitor stats start once the website is live, and are counted without cookies.' }));
+    return h('div', { style: 'margin-bottom:16px' },
+      h('div', { class: 'grid g4', style: 'margin-bottom:16px' },
+        h('div', { class: 'stat accent' }, h('b', { text: total.toLocaleString() }), h('span', { text: 'Visitors' }), change !== null ? h('small', { text: (change >= 0 ? '+' : '') + change + '% vs last month' }) : null),
+        stat(views.toLocaleString(), 'Page views', total ? (views / total).toFixed(1) + ' pages per visitor' : ''),
+        stat(topSrc[0] ? topSrc[0][0] : '-', 'Top traffic source', topSrc[0] ? topSrc[0][1].toLocaleString() + ' visits' : ''),
+        stat(days.length ? Math.round(total / days.length).toLocaleString() : '0', 'Visitors per day', 'average')),
+      h('div', { class: 'card' }, h('h2', { text: 'Visitors per day' }),
+        h('div', { class: 'bars', role: 'img', 'aria-label': 'Visitors per day chart' }, days.map(function (k) { var v = (byDay[k] || {}).v || 0; return h('i', { style: 'height:' + Math.max(2, Math.round(v / max * 100)) + '%', title: k + ': ' + v + ' visitor' + (v === 1 ? '' : 's') }); })),
+        h('div', { class: 'grid g2', style: 'margin-top:18px' },
+          h('div', {}, h('h3', { class: 'mini-h', text: 'Top pages' }), list(topPages, 'No page views yet.')),
+          h('div', {}, h('h3', { class: 'mini-h', text: 'Where visitors came from' }), list(topSrc, 'No visits yet.')))));
+  }
+
+  return { sb: sb, h: h, toast: toast, money: money, date: date, when: when, badge: badge, err: err, modal: modal, field: field, formData: formData, start: start, shell: shell, q: q, visitors: visitors, url: SUPABASE_URL };
 })();

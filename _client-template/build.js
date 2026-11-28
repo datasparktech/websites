@@ -124,8 +124,16 @@ const footer = (rel) => `
   <a class="btn btn-light" href="${rel}index.html#contact">${esc(s.ctaText)}</a>
 </div>
 ${formScript()}
+${trackScript()}
 </body>
 </html>`;
+
+// Built-in, cookie-free visitor counter (DataSpark portal). Off for demos, or set "analytics": { "visitorStats": false }.
+const trackScript = () => {
+  const key = cfg.contactForm && cfg.contactForm.portalKey;
+  if (!key || cfg.demo || (cfg.analytics && cfg.analytics.visitorStats === false)) return '';
+  return `<script>(function(){try{if(navigator.webdriver)return;var u=new URLSearchParams(location.search).get('utm_source')||'';var d=JSON.stringify({k:${JSON.stringify(key)},p:location.pathname,r:document.referrer,u:u});var e='https://toptsrkvtjckqjeiplfa.supabase.co/functions/v1/track';if(navigator.sendBeacon){navigator.sendBeacon(e,new Blob([d],{type:'text/plain'}))}else{fetch(e,{method:'POST',body:d,keepalive:true,headers:{'Content-Type':'text/plain'}})}}catch(_){}})();</script>`;
+};
 
 const contactForm = (rel, preselect) => {
   const portalKey = cfg.contactForm.portalKey; // leads go to the client's DataSpark portal inbox

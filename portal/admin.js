@@ -21,6 +21,10 @@
     return j;
   }
   var rpc = function (name, args) { return q(sb.rpc(name, args)); };
+  // sends any queued client emails right away (the same job also runs every 5 minutes)
+  async function kickEmails() {
+    try { var r = await fetch(DS.url + '/functions/v1/send-emails', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); return await r.json(); } catch (e) { return { ok: false, error: String(e) }; }
+  }
   var opt = function (vals, cur, labels) { return vals.map(function (v, i) { return h('option', { value: v, text: labels ? labels[i] : String(v).replace(/_/g, ' '), selected: v === cur }); }); };
   var inp = function (name, value, type, attrs) { return h('input', Object.assign({ name: name, value: value === null || value === undefined ? '' : value, type: type || 'text' }, attrs || {})); };
   function head(t, sub, right) { return h('div', { class: 'head' }, h('div', {}, h('h1', { text: t }), sub ? h('p', { class: 'sub', text: sub }) : null), right || null); }
@@ -498,10 +502,26 @@
         // ================= SETUP =================
         setup: async function (main) {
           var li = function (t, d) { return h('li', { style: 'margin-bottom:10px' }, h('b', { text: t }), h('div', { class: 'small muted', text: d })); };
+          var emailBox = h('div', {}, h('p', { class: 'small muted', text: 'Checking...' }));
+          (async function () {
+            try {
+              var st = await kickEmails(true);
+              var rows = await q(sb.from('email_outbox').select('created_at,to_email,kind,status,last_error').order('created_at', { ascending: false }).limit(15));
+              emailBox.replaceChildren(
+                st && st.configured === false ? h('div', { class: 'note warn small' }, h('b', { text: 'Not connected yet. ' }), 'Add a Resend API key as the RESEND_API_KEY secret in Supabase → Edge Functions → Secrets. ' + (st.queued ? st.queued + ' email(s) are waiting and will send as soon as it’s added.' : ''))
+                  : h('div', { class: 'note small', text: 'Connected: emails send from connect@datasparktech.com through Resend.' }),
+                h('div', { class: 'row', style: 'margin:12px 0' },
+                  h('button', { class: 'btn sm', text: 'Send test email to connect@datasparktech.com', onclick: async function () { try { await q(sb.from('email_outbox').insert({ to_email: 'connect@datasparktech.com', kind: 'test', dedupe_key: 'test:' + Date.now() })); await kickEmails(); DS.toast('Test email queued and sent'); nav.select('setup'); } catch (e) { DS.err(e); } } }),
+                  h('button', { class: 'btn ghost sm', text: 'Send queued emails now', onclick: async function () { var r = await kickEmails(); DS.toast(r && r.ok ? 'Sent ' + (r.sent || 0) + ' email(s)' : (r && r.error) || 'Not connected', !(r && r.ok)); nav.select('setup'); } })),
+                rows.length ? table([['When', function (r) { return DS.when(r.created_at); }], ['To', function (r) { return r.to_email; }], ['Email', function (r) { return r.kind.replace(/_/g, ' '); }], ['Status', function (r) { return [DS.badge(r.status), r.last_error ? h('div', { class: 'small muted', text: r.last_error }) : null]; }]], rows) : h('p', { class: 'small muted', text: 'No client emails yet.' }));
+            } catch (e) { emailBox.replaceChildren(h('p', { class: 'small muted', text: 'Could not check email status.' })); }
+          })();
           main.replaceChildren(head('Setup & rules', 'How the portal enforces your terms.'),
+            h('div', { class: 'card' }, h('h2', { text: 'Client emails' }), emailBox),
             h('div', { class: 'card' }, h('h2', { text: 'Rules enforced automatically' }), h('ul', {},
               li('No launch before payment', 'Keep new sites in "preview" or "awaiting payment". Only set "live" and connect the client’s domain once the payment has cleared.'),
-              li('Monthly plan cancelled or payment failed during the 12-month term', 'The PayPal webhook suspends the site automatically (holding page) and restores it when payment resumes.'),
+              li('Monthly plan cancelled or payment failed during the 12-month term', 'For plans bought as a PayPal subscription on the pay page, the webhook suspends the site automatically (holding page) and restores it when payment resumes.'),
+              li('Optional autopay (turned on by the client in Billing)', 'Charges the monthly invoice automatically on its issue date. If autopay fails or is turned off, the site is NOT suspended: the client gets an email and goes back to normal monthly invoices.'),
               li('Chargebacks / disputes', 'Logged on the dashboard. Suspend the site (reason: dispute) while it is resolved. Each payment email includes the client’s clickwrap consent record.'),
               li('Credentials are encrypted', 'Passwords are stored encrypted in Supabase Vault, never in a normal table. Every time anyone reveals one, it is written to the activity log. Clients only see credentials you share with them.'),
               li('Client edits are reviewed', 'Clients can only change text, hours, services, photos and links. Edits wait for your approval and are cleaned before publishing.'),
@@ -513,6 +533,8 @@
             h('div', { class: 'card' }, h('h2', { text: 'Automations running for you' }), h('ul', { class: 'small' },
               h('li', { text: 'Every day: repeating invoices are created, domains you resell get a renewal invoice 30 days before expiry, and expired quotes are closed.' }),
               h('li', { text: 'Every 30 minutes: live client websites are checked for uptime.' }),
+              h('li', { text: 'Every 5 minutes: queued client emails are sent (invoices, receipts, reminders 3 days before due, overdue notices at 1 and 7 days, preview ready, site live/offline/restored, domain renewals at 30 and 7 days, autopay). On the 1st of each month: monthly report emails.' }),
+              h('li', { text: 'Always: live client sites count visitors, pages and traffic sources without cookies. See each client’s Visitors tab and their Monthly report.' }),
               h('li', { text: 'Every website form, chat message, audit, call request and referral becomes a lead in Leads.' }))),
             h('div', { class: 'card' }, h('h2', { text: 'New client checklist' }), h('ol', { class: 'small' },
               h('li', { text: 'Add the client with the email on their agreement (status: Lead until they approve).' }), h('li', { text: 'Add a site: copy the client template to a private repo (datasparktech/client-name), connect it to Cloudflare Pages, paste the preview URL and repo.' }),
@@ -565,7 +587,7 @@
         var openReqs = reqs.filter(function (r) { return r.status === 'open' || r.status === 'in_progress'; }).length;
 
         var TABS = [['overview', 'Overview'], ['sites', 'Sites & links (' + sites.length + ')'], ['billing', 'Billing'], ['expenses', 'Expenses (' + exps.length + ')'], ['credentials', 'Logins (' + creds.length + ')'], ['integrations', 'Integrations (' + ints.length + ')'],
-          ['domains', 'Domains (' + doms.length + ')'], ['tasks', 'Tasks' + (openTasks ? ' (' + openTasks + ')' : '')], ['notes', 'Notes & files (' + (notes.length + docs.length) + ')'], ['quotes', 'Quotes (' + quotes.length + ')'], ['time', 'Time'], ['leads', 'Their leads (' + cleads.length + ')'], ['requests', 'Requests' + (openReqs ? ' (' + openReqs + ')' : '')], ['activity', 'Activity']];
+          ['domains', 'Domains (' + doms.length + ')'], ['tasks', 'Tasks' + (openTasks ? ' (' + openTasks + ')' : '')], ['notes', 'Notes & files (' + (notes.length + docs.length) + ')'], ['quotes', 'Quotes (' + quotes.length + ')'], ['time', 'Time'], ['leads', 'Their leads (' + cleads.length + ')'], ['requests', 'Requests' + (openReqs ? ' (' + openReqs + ')' : '')], ['visitors', 'Visitors'], ['emails', 'Emails'], ['activity', 'Activity']];
         var body = h('div');
         var tabs = h('div', { class: 'tabs' }, TABS.map(function (t) { return h('button', { class: t[0] === tab ? 'on' : '', text: t[1], onclick: function () { reload(t[0]); } }); }));
 
@@ -591,6 +613,29 @@
 
         var stat = function (n, l, cls) { return h('div', { class: 'stat ' + (cls || '') }, h('b', { text: n }), h('span', { text: l })); };
         var T = {
+          visitors: async function () {
+            var ids = sites.map(function (s) { return s.id; });
+            var to = today(), f = new Date(); f.setDate(f.getDate() - 29); var from = f.toISOString().slice(0, 10);
+            var p = new Date(f); p.setDate(p.getDate() - 30); var prevFrom = p.toISOString().slice(0, 10), pe = new Date(f); pe.setDate(pe.getDate() - 1); var prevTo = pe.toISOString().slice(0, 10);
+            if (!ids.length) return body.replaceChildren(h('div', { class: 'card empty', text: 'No sites yet.' }));
+            var V = await Promise.all([
+              q(sb.from('site_visits_daily').select('day,views,visitors').in('site_id', ids).gte('day', from).lte('day', to)),
+              q(sb.from('site_pages_daily').select('path,views').in('site_id', ids).gte('day', from).lte('day', to)),
+              q(sb.from('site_sources_daily').select('source,visits').in('site_id', ids).gte('day', from).lte('day', to)),
+              q(sb.from('site_visits_daily').select('visitors').in('site_id', ids).gte('day', prevFrom).lte('day', prevTo))]);
+            body.replaceChildren(h('p', { class: 'small muted', text: 'Last 30 days, all of this client’s sites. Counted without cookies; only live sites with a portal key are tracked.' }),
+              DS.visitors(V[0], V[1], V[2], V[3].reduce(function (a, x) { return a + x.visitors; }, 0), from, to),
+              sites.some(function (s) { return s.status === 'live' && !s.public_key; }) ? h('div', { class: 'note warn small', text: 'A live site has no portal key, so visits and leads aren’t tracked. Add the site’s public key as contactForm.portalKey in its site.config.json.' }) : null);
+          },
+          emails: async function () {
+            var rows = await q(sb.from('email_outbox').select('*').eq('client_id', id).order('created_at', { ascending: false }).limit(100));
+            body.replaceChildren(h('div', { class: 'card' }, h('h2', { text: 'Emails sent to this client' }),
+              h('p', { class: 'small muted', text: 'Automatic emails: invoices, receipts, reminders, preview ready, site live/offline, domain renewals, autopay and monthly reports.' }),
+              rows.length ? table([['When', function (r) { return DS.when(r.created_at); }], ['To', function (r) { return r.to_email; }], ['Email', function (r) { return r.kind.replace(/_/g, ' '); }],
+                ['Status', function (r) { return [DS.badge(r.status), r.last_error ? h('div', { class: 'small muted', text: r.last_error }) : null]; }],
+                ['', function (r) { return r.status === 'failed' || r.status === 'sent' ? h('button', { class: 'btn ghost sm', text: r.status === 'failed' ? 'Retry' : 'Resend', onclick: async function (e) { e.stopPropagation(); try { await q(sb.from('email_outbox').update({ status: 'queued', attempts: 0, last_error: null }).eq('id', r.id)); kickEmails(); DS.toast('Queued, sending now'); reload('emails'); } catch (er) { DS.err(er); } } }) : null; }]], rows)
+                : h('p', { class: 'empty', text: 'No emails yet.' })));
+          },
           overview: function () {
             body.replaceChildren(
               h('div', { class: 'grid g4', style: 'margin-bottom:16px' }, stat(DS.money(paid), 'Paid to date', 'accent'), stat(DS.money(spent), 'Spent on this client'),
@@ -718,7 +763,7 @@
                       h('button', { class: 'btn ghost sm', text: 'Delete', onclick: async function () { if (!window.confirm('Delete ' + d.name + ' permanently?')) return; try { await sb.storage.from('client-docs').remove([d.path]); await q(sb.from('documents').delete().eq('id', d.id)); reload('notes'); } catch (e) { DS.err(e); } } })); }]], docs)))));
           }
         };
-        (T[tab] || T.overview)();
+        Promise.resolve((T[tab] || T.overview)()).catch(DS.err);
 
         function invTable(list) {
           return table([['Invoice', function (i) { return h('b', { text: i.number || '-' }); }], ['Description', function (i) { return i.description; }], ['Due', function (i) { return DS.date(i.due_date); }], ['Status', invStatus], ['Total', function (i) { return DS.money(i.total); }, 'right'],
@@ -750,7 +795,7 @@
           return h('div', { class: 'card' }, h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', { style: 'margin:0', text: s.name }), h('div', { class: 'row' }, DS.badge(s.status), s.suspended_reason ? h('span', { class: 'small muted', text: '(' + s.suspended_reason + ')' }) : null)),
             h('dl', { class: 'kv', style: 'margin-top:12px' },
               h('dt', { text: 'Plan' }), h('dd', { text: s.plan + (s.paid_in_full ? ' · paid in full' : '') }),
-              h('dt', { text: 'Subscription' }), h('dd', {}, DS.badge(s.subscription_status || '-'), s.paypal_subscription_id ? h('span', { class: 'small muted', text: ' ' + s.paypal_subscription_id }) : null),
+              h('dt', { text: 'Subscription' }), h('dd', {}, DS.badge(s.subscription_status || '-'), s.autopay ? h('span', { class: 'badge ok', style: 'margin-left:6px', text: 'autopay' }) : null, s.paypal_subscription_id ? h('span', { class: 'small muted', text: ' ' + s.paypal_subscription_id }) : null),
               h('dt', { text: 'Term' }), h('dd', { text: DS.date(s.term_start) + ' → ' + DS.date(s.term_end) }),
               h('dt', { text: 'Domain' }), h('dd', { text: s.domain || '-' }),
               h('dt', { text: 'Links' }), h('dd', {}, s.preview_url ? h('a', { href: s.preview_url, target: '_blank', text: 'Preview' }) : null, s.preview_url && s.live_url ? ' · ' : '', s.live_url ? h('a', { href: s.live_url, target: '_blank', text: 'Live' }) : null, !s.preview_url && !s.live_url ? '-' : null),
@@ -1276,7 +1321,7 @@
             F('Plan', h('select', { name: 'plan' }, opt(['starter', 'care', 'pro'], s.plan || 'starter'))), F('Host', h('select', { name: 'host' }, opt(['cloudflare', 'vercel', 'other'], s.host || 'cloudflare'))),
             F('Preview URL', inp('preview_url', s.preview_url, 'url')), F('Live URL', inp('live_url', s.live_url, 'url')),
             F('Domain', inp('domain', s.domain, 'text', { placeholder: 'clientbusiness.com' })), F('GitHub repo', inp('repo', s.repo, 'text', { placeholder: 'datasparktech/client-name' })),
-            F('PayPal subscription ID', inp('paypal_subscription_id', s.paypal_subscription_id, 'text', { placeholder: 'I-XXXXXXXX' })), F('Subscription status', h('select', { name: 'subscription_status' }, opt(['', 'active', 'payment_failed', 'suspended', 'cancelled', 'expired'], s.subscription_status || '', ['none', 'active', 'payment failed', 'suspended', 'cancelled', 'expired']))),
+            F('PayPal subscription ID', inp('paypal_subscription_id', s.paypal_subscription_id, 'text', { placeholder: 'I-XXXXXXXX' })), F('Subscription status', h('select', { name: 'subscription_status' }, opt(['', 'active', 'approval_pending', 'payment_failed', 'suspended', 'cancelled', 'expired', 'autopay_off'], s.subscription_status || '', ['none', 'active', 'waiting for PayPal approval', 'payment failed', 'suspended', 'cancelled', 'expired', 'autopay off (invoiced)']))),
             F('Term start', inp('term_start', s.term_start, 'date')), F('Term end', inp('term_end', s.term_end, 'date'), '(12-month minimum)'),
             F('Site admin / CMS URL', inp('admin_url', s.admin_url, 'url', { placeholder: 'https://.../admin' })), F('DNS provider', inp('dns_provider', s.dns_provider, 'text', { placeholder: 'Cloudflare, GoDaddy...' })),
             F('Hosting project name', inp('hosting_project', s.hosting_project, 'text', { placeholder: 'Cloudflare Pages project' })), F('Launched on', inp('launched_on', s.launched_on, 'date'))),
