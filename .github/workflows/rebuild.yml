@@ -1,0 +1,37 @@
+# Rebuilds the static pages (including blog articles published from the admin portal)
+# and commits them, so new posts get their own crawlable page and a sitemap entry.
+name: Rebuild site
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rebuild
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build pages
+        run: python3 _generator/build.py
+      - name: Commit if anything changed
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "dataspark-bot"
+            git config user.email "connect@datasparktech.com"
+            git add -A
+            git commit -m "Rebuild pages (blog sync)"
+            git push
+          else
+            echo "No changes"
+          fi

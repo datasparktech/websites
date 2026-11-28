@@ -13,6 +13,10 @@ def ver(path):
     except Exception: return '1'
 EMAIL = 'connect@datasparktech.com'
 PSI_KEY = 'AIzaSyAb5H1gIRpo4oR7h1oKF7LLskrtRudGGTw'  # Google PageSpeed Insights API key (free) for the audit tool. Restrict it to websites.datasparktech.com in Google Cloud.
+GSC_VERIFY = ''   # optional Google Search Console HTML-tag code (the property can also be verified by DNS)
+# AdSense: leave blank until Google approves the site. When set (ca-pub-...), ads load on blog pages only, after cookie consent, and ads.txt is written.
+ADSENSE_CLIENT = ''
+ADSENSE_SLOT = ''  # optional display ad unit ID; blank uses Auto ads inside the reserved slots
 GA_ID = 'G-LW0PMXX916'  # Google Analytics 4 measurement ID (G-XXXXXXX). Loads only after visitor consent.
 
 # Free photos under the Unsplash License (commercial use allowed, no attribution required; credited in README).
@@ -55,30 +59,42 @@ def icon(k): return f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 NAV = [('index.html','Home'),('services.html','Services'),('work.html','Work'),('pricing.html','Pricing'),('process.html','Process'),('about.html','About'),('contact.html','Contact')]
 
 def layout(page, title, desc, body):
+    M = globals().get('META', {}).get(page, {})
+    title = tidy_title(title)
     nav = ''.join(f'<a href="{h}"{" class=\"active\" aria-current=\"page\"" if h==page else ""}>{t}</a>' for h,t in NAV)
     mnav = ''.join(f'<a href="{h}">{t}</a>' for h,t in NAV) + '<a href="preview.html">Free preview</a>'
     canon = DOMAIN + ('/' if page == 'index.html' else '/' + page)
     return f'''<!DOCTYPE html>
-<html lang="en" data-ga="{GA_ID}" data-psi="{PSI_KEY}">
+<html lang="en" data-ga="{GA_ID}" data-psi="{PSI_KEY}"{f' data-ads="{ADSENSE_CLIENT}"' if ADSENSE_CLIENT and M.get('ads') else ''}>
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">{'<base href="../">' if '/' in page else ''}
 <title>{html.escape(title)}</title>
 <meta name="description" content="{html.escape(desc)}">
 <link rel="canonical" href="{canon}">
 <meta property="og:title" content="{html.escape(title)}">
 <meta property="og:description" content="{html.escape(desc)}">
-<meta property="og:type" content="website">
+<meta property="og:type" content="{M.get('type', 'website')}">
 <meta property="og:url" content="{canon}">
-<meta property="og:image" content="{src('desk', 1200)}">
-<meta name="theme-color" content="#0B0920">{"<meta name=\"robots\" content=\"noindex, nofollow\">" if page in globals().get("NOINDEX", set()) else ""}
+<meta property="og:site_name" content="DataSpark Tech">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="{M.get('image') or src('desk', 1200)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="800">
+<meta property="og:image:alt" content="{html.escape(M.get('image_alt', IMG['desk'][1]))}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{html.escape(title)}">
+<meta name="twitter:description" content="{html.escape(desc)}">
+<meta name="twitter:image" content="{M.get('image') or src('desk', 1200)}">{M.get('head', '')}
+<meta name="theme-color" content="#0B0920">
+<meta name="robots" content="{"noindex, nofollow" if page in globals().get("NOINDEX", set()) else "index, follow, max-image-preview:large, max-snippet:-1"}">{f'<meta name="google-site-verification" content="{GSC_VERIFY}">' if GSC_VERIFY else ''}
 <link rel="icon" type="image/png" href="assets/img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://images.unsplash.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/site.css?v={ver('assets/css/site.css')}">{f'<link rel="stylesheet" href="assets/css/home.css?v={ver("assets/css/home.css")}">' if page == 'index.html' else ''}
-<script type="application/ld+json">{{"@context":"https://schema.org","@type":"ProfessionalService","name":"DataSpark Tech LLC","url":"{DOMAIN}","email":"{EMAIL}","description":"Website design and local SEO for small and local service businesses.","priceRange":"$39-$350","address":{{"@type":"PostalAddress","addressLocality":"Dallas","addressRegion":"TX","addressCountry":"US"}},"areaServed":"US","parentOrganization":{{"@type":"Organization","name":"DataSpark Tech LLC","url":"https://datasparktech.com"}}}}</script>
+<script type="application/ld+json">{schema(page, title, desc, body, M)}</script>
 </head>
 <body>
 <div class="progress" aria-hidden="true"></div>
@@ -451,7 +467,7 @@ f"""<div class="hx">
 </div>
 {CTA}""")
 
-PAGES['services.html'] = ('Services | DataSpark Tech LLC Website Design & Local SEO',
+PAGES['services.html'] = ('Website Design & Local SEO Services | DataSpark Tech',
  'Website design, local SEO, Google Business Profile setup, online payments and booking, and managed hosting for local businesses.',
 page_hero('Services', 'Everything your business needs to <span class="grad-text">win online.</span>',
  'Design, search visibility, bookings and ongoing care, handled by one team so you can get back to running your business.') + f'''
@@ -514,7 +530,7 @@ cases = ''.join(f'''<article class="case reveal">
   <a class="btn btn-primary" href="{p[0]}" rel="noopener" target="_blank">Visit {p[1]} {ARROW}</a></div>
 </article>''' for p in PROJECTS)
 
-PAGES['work.html'] = ('Our Work | DataSpark Tech LLC',
+PAGES['work.html'] = ('Our Work | Website Design Portfolio | DataSpark Tech',
  'Live websites designed and built by DataSpark Tech LLC, including HRGrove, MyHealthyGlucose and Little India Kitchen.',
 page_hero('Work', 'Real sites. <span class="grad-text">Real businesses.</span>',
  'A selection of live projects designed and built by DataSpark Tech LLC, from SaaS and health apps to local food marketplaces.') + f'''
@@ -534,7 +550,7 @@ page_hero('Work', 'Real sites. <span class="grad-text">Real businesses.</span>',
 </section>
 {CTA}''')
 
-PAGES['pricing.html'] = ('Pricing | DataSpark Tech LLC Websites from $350',
+PAGES['pricing.html'] = ('Website Pricing: $350 or $39/Month | DataSpark Tech',
  'Simple website pricing for local businesses: $350 one-time, $39/month Care, or $59/month Pro with payments and booking. Free preview first.',
 page_hero('Pricing', 'Simple pricing. <span class="grad-text">Zero risk.</span>',
  'Pick a plan after you&rsquo;ve seen your finished site. Every plan includes design, mobile optimization and local SEO foundations.') + f'''
@@ -580,7 +596,7 @@ STEPS = [
  ('Day 5','Approve &amp; choose a plan','Love it? Sign the simple agreement and choose Starter, Care or Pro. Not for you? Walk away, no charge.'),
  ('Days 5&ndash;7','Launch &amp; get found','We connect your domain, test everything, submit your site to Google and hand you a one-page summary.'),
 ]
-PAGES['process.html'] = ('Our Process | DataSpark Tech LLC',
+PAGES['process.html'] = ('How It Works | Free Preview, Then Launch | DataSpark Tech',
  'How DataSpark Tech LLC builds your website in about 7 days, with a free preview before you pay.',
 page_hero('Process', 'From first hello to live site <span class="grad-text">in about a week.</span>',
  'A simple, proven process with a free preview built in, so you never pay for something you don&rsquo;t love.') + f'''
@@ -607,7 +623,7 @@ page_hero('Process', 'From first hello to live site <span class="grad-text">in a
 </section>
 {CTA}''')
 
-PAGES['about.html'] = ('About | DataSpark Tech LLC',
+PAGES['about.html'] = ('About DataSpark Tech | Dallas Web Design for Local Businesses',
  'DataSpark Tech LLC is a Dallas, TX technology company building high-quality, affordable websites for local businesses.',
 page_hero('About', 'Big-agency craft for <span class="grad-text">Main Street businesses.</span>',
  'DataSpark Tech LLC is a Dallas-based technology company. We build software, apps and websites, and we believe every local business deserves a site it&rsquo;s proud of.') + f'''
@@ -851,7 +867,7 @@ PAGES['preview.html'] = ('Get Your Free Website Preview | DataSpark Tech LLC',
  '<div class="hero-chips reveal" style="--d:.45s"><span>No payment info</span><span>No obligation</span><span>Preview in ~3 days</span></div>') + f'''
 <section class="sec tint"><div class="wrap wiz-wrap">{PREVIEW_FORM}</div></section>''')
 
-PAGES['contact.html'] = ('Contact Us | DataSpark Tech LLC',
+PAGES['contact.html'] = ('Contact DataSpark Tech | Website Design in Dallas, TX',
  'Questions about our website services? Contact DataSpark Tech LLC in Dallas, Texas.',
  page_hero('Contact', 'Get in <span class="grad-text">touch.</span>',
  'Questions about plans, your current website, or anything else? Send us a message and we&rsquo;ll reply within one business day.') + f'''
@@ -962,14 +978,14 @@ exec(open(os.path.join(SRC, 'growth.py')).read())
 for _p in ('index.html', 'work.html'):
     t, d, b = PAGES[_p]; i = b.rfind(CTA)
     PAGES[_p] = (t, d, (b[:i] + '''<section class="sec tint" id="reviews-sec" hidden><div class="wrap"><div class="sec-head center"><span class="kicker">Reviews</span><h2>What our clients say</h2></div><div class="grid-3 reviews-grid"></div></div></section>''' + b[i:]) if i > -1 else b + '''<section class="sec tint" id="reviews-sec" hidden><div class="wrap"><div class="sec-head center"><span class="kicker">Reviews</span><h2>What our clients say</h2></div><div class="grid-3 reviews-grid"></div></div></section>''')
-NOINDEX = {'pay.html', 'payment-thanks.html', '404.html'}
+NOINDEX = {'pay.html', 'payment-thanks.html', '404.html', 'post.html'}
+exec(open(os.path.join(SRC, 'seo.py')).read())
 
 # ------------------------------------------------------------------ write
 for name, (title, desc, body) in PAGES.items():
     with open(os.path.join(OUT, name), 'w') as f: f.write(layout(name, title, desc, body))
-with open(os.path.join(OUT, 'sitemap.xml'), 'w') as f:
-    f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-            ''.join(f'  <url><loc>{DOMAIN}/{"" if n=="index.html" else n}</loc></url>\n' for n in PAGES if n not in NOINDEX and n != 'post.html') + '</urlset>\n')
+write_sitemap(PAGES, NOINDEX)
+write_ads_txt()
 with open(os.path.join(OUT, 'robots.txt'), 'w') as f: f.write(f'User-agent: *\nAllow: /\nDisallow: /portal/\nSitemap: {DOMAIN}/sitemap.xml\n')
 with open(os.path.join(OUT, 'CNAME'), 'w') as f: f.write('websites.datasparktech.com\n')
 with open(os.path.join(OUT, '404.html'), 'w') as f:

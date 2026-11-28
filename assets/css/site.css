@@ -634,3 +634,10 @@ img.broken{opacity:0}
 .review blockquote{margin:10px 0 14px;font-size:16px;line-height:1.6}.review .stars{color:#f5a524;letter-spacing:2px}.review .stars span{color:#ddd}.review figcaption small{color:var(--muted)}
 .post-cover{width:100%;border-radius:14px;margin-bottom:14px;aspect-ratio:16/9;object-fit:cover}
 .post-body h2{margin-top:32px}.post-body img{max-width:100%}
+/* SEO: card headings that are h2 for outline but look like h3 */
+.card .h3,.h3{font-size:22px;margin-bottom:10px}
+.post-body h2{font-size:clamp(24px,2.6vw,30px);margin:34px 0 12px}
+.blog-grid .link-card time{font-variant-numeric:tabular-nums}
+/* ad slots (only rendered once AdSense is approved and configured) */
+.ad-slot{margin:36px 0;padding:14px;border:1px dashed rgba(120,120,160,.35);border-radius:12px;min-height:120px}
+.ad-slot>span{display:block;font-size:12px;color:#6b6a80;margin-bottom:6px}

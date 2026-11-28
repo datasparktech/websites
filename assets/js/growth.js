@@ -13,12 +13,22 @@
     var s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID; document.head.appendChild(s);
     window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments); }; gtag('js', new Date()); gtag('config', GA_ID, { anonymize_ip: true });
   }
+  // AdSense: only on pages built with data-ads (blog), only after the visitor accepts cookies
+  var ADS = document.documentElement.getAttribute('data-ads') || '';
+  function loadAds() {
+    if (!ADS || window.adsbygoogle) return;
+    var s = document.createElement('script'); s.async = true; s.crossOrigin = 'anonymous';
+    s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(ADS); document.head.appendChild(s);
+    window.adsbygoogle = window.adsbygoogle || [];
+    document.querySelectorAll('ins.adsbygoogle').forEach(function () { window.adsbygoogle.push({}); });
+  }
+  function noAds() { document.querySelectorAll('.ad-slot').forEach(function (el) { el.remove(); }); }
   var consent = store('ds_consent');
-  if (consent === 'yes') loadGA();
+  if (consent === 'yes') { loadGA(); loadAds(); } else if (consent) noAds();
   if (!consent) {
     var bar = document.createElement('div'); bar.className = 'cookie-bar';
-    bar.innerHTML = '<p>We use essential storage to run this site and, with your OK, analytics to improve it. See our <a href="privacy.html">Privacy Policy</a>.</p><div><button class="btn btn-line" data-c="no">Essential only</button><button class="btn btn-primary" data-c="yes">Accept</button></div>';
-    bar.addEventListener('click', function (e) { var c = e.target.getAttribute('data-c'); if (!c) return; store('ds_consent', c); if (c === 'yes') loadGA(); bar.remove(); });
+    bar.innerHTML = '<p>We use essential storage to run this site and, with your OK, analytics' + (ADS ? ' and ads' : '') + ' cookies. See our <a href="privacy.html">Privacy Policy</a>.</p><div><button class="btn btn-line" data-c="no">Essential only</button><button class="btn btn-primary" data-c="yes">Accept</button></div>';
+    bar.addEventListener('click', function (e) { var c = e.target.getAttribute('data-c'); if (!c) return; store('ds_consent', c); if (c === 'yes') { loadGA(); loadAds(); } else noAds(); bar.remove(); });
     document.body.appendChild(bar);
   }
 
