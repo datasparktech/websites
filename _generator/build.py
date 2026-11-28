@@ -139,28 +139,31 @@ CTA = f'''<section class="sec" style="padding-top:0">
   </div>
 </section>'''
 
-def browser(url, title, c1, c2):
+def browser(url, title, c1, c2, shot=None):
+    if shot:
+        inner = f'<div class="shot"><img src="assets/img/work/{shot}" alt="Screenshot of the {html.escape(title)} website" loading="lazy" decoding="async"></div>'
+    else:
+        inner = f'<div class="pg"><b>{title}</b><div class="ln"></div><div class="ln s"></div><span class="cta" style="background:linear-gradient(90deg,{c1},{c2})"></span><div class="tiles"><i></i><i></i><i></i></div></div>'
     return f'''<div class="browser" style="background:linear-gradient(135deg,{c1},{c2})">
-  <div class="chrome"><div class="tb"><i></i><i></i><i></i><span>{url}</span></div>
-  <div class="pg"><b>{title}</b><div class="ln"></div><div class="ln s"></div><span class="cta" style="background:linear-gradient(90deg,{c1},{c2})"></span><div class="tiles"><i></i><i></i><i></i></div></div></div>
+  <div class="chrome"><div class="tb"><i></i><i></i><i></i><span>{url}</span></div>{inner}</div>
 </div>'''
 
 PROJECTS = [
   ('https://hrgrove.com','hrgrove.com','HRGrove','HR software &middot; SaaS','#14532d','#22c55e',
    'Marketing site for an AI-powered HR platform for small businesses, bringing onboarding, time off, performance reviews and compliance together in one login.',
-   ['SaaS marketing','Feature pages','Product storytelling']),
+   ['SaaS marketing','Feature pages','Product storytelling'], 'hrgrove.jpg'),
   ('https://myhealthyglucose.com','myhealthyglucose.com','MyHealthyGlucose','Digital health &middot; App','#0e4f8a','#22b3c9',
    'Diabetes care site and app with free carb and BMI calculators, guides, and tracking for glucose, HbA1c, blood pressure, meals and medication.',
-   ['Health app','Calculators','Content guides']),
+   ['Health app','Calculators','Content guides'], 'myhealthyglucose.jpg'),
   ('https://littleindiakitchen.com','littleindiakitchen.com','Little India Kitchen','Food &middot; Local marketplace','#9a3412','#f59e0b',
    'Marketplace connecting Texas customers with independent home cooks of Indian food, with search by city or dish, weekly tiffin plans and catering quotes.',
-   ['Marketplace','Local search','Ordering flows']),
+   ['Marketplace','Local search','Ordering flows'], 'littleindiakitchen.jpg'),
 ]
 
 def proj_card(p, i):
-    url, dom, name, cat, c1, c2, desc, _ = p
+    url, dom, name, cat, c1, c2, desc, _, shot = p
     return f'''<a class="proj reveal" href="{url}" rel="noopener" target="_blank">
-  {browser(dom, name, c1, c2)}
+  {browser(dom, name, c1, c2, shot)}
   <div class="proj-body"><span class="cat">{cat}</span><h3>{name}</h3><p>{desc}</p><span class="go">Visit live site {ARROW}</span></div>
 </a>'''
 
@@ -367,7 +370,7 @@ page_hero('Services', 'Everything your business needs to <span class="grad-text"
 {CTA}''')
 
 cases = ''.join(f'''<article class="case reveal">
-  {browser(p[1], p[2], p[4], p[5])}
+  {browser(p[1], p[2], p[4], p[5], p[8])}
   <div><span class="kicker">{p[3]}</span><h3>{p[2]}</h3><p style="color:var(--ink-soft);font-size:18px">{p[6]}</p>
   <div class="tags">{"".join(f"<span>{t}</span>" for t in p[7])}</div>
   <a class="btn btn-primary" href="{p[0]}" rel="noopener" target="_blank">Visit {p[1]} {ARROW}</a></div>
