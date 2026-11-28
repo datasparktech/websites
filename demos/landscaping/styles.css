@@ -10,6 +10,7 @@ h1,h2,h3{line-height:1.12;margin:0 0 .5em;text-wrap:balance}h1{font-size:clamp(3
 .bar{display:flex;align-items:center;gap:24px;min-height:70px}.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;text-decoration:none;color:var(--d);margin-right:auto}.brand img{height:42px;width:auto}
 .links{display:flex;gap:22px}.links a{text-decoration:none;font-weight:500;color:var(--muted)}.links a:hover{color:var(--p)}
 .hero{background:linear-gradient(120deg,rgba(0,0,0,.55),rgba(0,0,0,.15)),var(--hero,linear-gradient(135deg,var(--d),var(--p)));background-size:cover;background-position:center;color:#fff;padding:clamp(56px,9vw,120px) 0}
+@media(max-width:700px){.hero{background-image:linear-gradient(120deg,rgba(0,0,0,.55),rgba(0,0,0,.15)),var(--hero-m,var(--hero,linear-gradient(135deg,var(--d),var(--p))))}}
 .hero.compact{padding:clamp(44px,6vw,80px) 0}.hero-in{max-width:760px}.lead{font-size:19px;opacity:.92;max-width:620px}.dark-text{color:var(--muted)}
 .ctas{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0}.rating{font-weight:600}.stars{color:var(--a);letter-spacing:2px}
 .badges{display:flex;flex-wrap:wrap;gap:10px;list-style:none;padding:0;margin:0}.badges li{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:6px 14px;border-radius:999px;font-size:15px}

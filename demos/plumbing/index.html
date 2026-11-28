@@ -15,6 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"LocalBusiness","name":"Lone Star Plumbing Co.","description":"Family-owned plumbing company serving Dallas and nearby cities. Licensed, insured, and upfront about pricing.","telephone":"(214) 555-0100","email":"hello@example.com","address":{"@type":"PostalAddress","addressLocality":"Dallas","addressRegion":"TX","postalCode":"75201","addressCountry":"US"},"areaServed":["Dallas","Irving","Garland","Mesquite","Richardson","Plano","Carrollton","Grand Prairie"],"sameAs":[]}</script>
 
 </head>
@@ -176,5 +177,6 @@ btn.disabled=true;note.textContent='Sending...';
 fetch('https://toptsrkvtjckqjeiplfa.supabase.co/functions/v1/intake',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'site',key:f.dataset.portal,_hp:v('_hp'),name:v('name'),phone:v('phone'),email:v('email'),service:v('service'),message:v('message'),page:location.pathname})})
 .then(function(r){if(!r.ok)throw 0;location.href=f.dataset.thanks;}).catch(function(){btn.disabled=false;note.textContent='Sorry, that did not send. Please call us instead.';});});});
 </script>
+
 </body>
 </html>

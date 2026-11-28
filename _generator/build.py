@@ -77,7 +77,7 @@ def layout(page, title, desc, body):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://images.unsplash.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/site.css?v={ver('assets/css/site.css')}">
+<link rel="stylesheet" href="assets/css/site.css?v={ver('assets/css/site.css')}">{f'<link rel="stylesheet" href="assets/css/home.css?v={ver("assets/css/home.css")}">' if page == 'index.html' else ''}
 <script type="application/ld+json">{{"@context":"https://schema.org","@type":"ProfessionalService","name":"DataSpark Tech LLC","url":"{DOMAIN}","email":"{EMAIL}","description":"Website design and local SEO for small and local service businesses.","priceRange":"$39-$350","address":{{"@type":"PostalAddress","addressLocality":"Dallas","addressRegion":"TX","addressCountry":"US"}},"areaServed":"US","parentOrganization":{{"@type":"Organization","name":"DataSpark Tech LLC","url":"https://datasparktech.com"}}}}</script>
 </head>
 <body>
@@ -117,7 +117,7 @@ def layout(page, title, desc, body):
 </footer>
 <div class="mobile-cta"><a href="preview.html" class="btn btn-primary">Get my free preview {ARROW}</a></div>
 <script src="assets/js/site.js?v={ver('assets/js/site.js')}" defer></script>
-<script src="assets/js/growth.js?v={ver('assets/js/growth.js')}" defer></script>
+<script src="assets/js/growth.js?v={ver('assets/js/growth.js')}" defer></script>{f'<script src="assets/js/home.js?v={ver("assets/js/home.js")}" defer></script>' if page == 'index.html' else ''}
 </body>
 </html>
 '''
@@ -277,114 +277,179 @@ def showcase(key, site, tagline, cta, c1):
 # ------------------------------------------------------------------ pages
 PAGES = {}
 
-PAGES['index.html'] = ('DataSpark Tech LLC | High-Quality Websites for Local Businesses',
- 'Professional, mobile-first websites for local service businesses. $350 one-time or $39/month. We build your site first; you pay only if you love it. Dallas, TX.',
-f'''<section class="dark hero">
-  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div><div class="gridlines" aria-hidden="true"></div>
-  <div class="wrap hero-grid">
+MINI = """<div class="mini"><div class="m-nav"><span data-f="name"></span><nav><span>Services</span><span>About</span><span>Reviews</span></nav><em data-f="cta"></em></div>
+<div class="m-hero"><small data-f="city"></small><h4 data-f="tag"></h4><p data-f="line"></p><div class="btns"><span data-f="cta"></span><span>Call now</span></div></div>
+<div class="m-cards" data-f="svc"></div><div class="m-trust" data-f="trust"></div></div>"""
+def win(url, cls=''):
+    return f'<div class="hx-win glass {cls}"><div class="bar"><i></i><i></i><i></i><span>{url}</span></div>{MINI}</div>'
+PHONE = f'<div class="hx-phone">{MINI}</div>'
+def gauge(label, v):
+    return f'<div class="gauge" data-v="{v}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="45"/><circle class="val" cx="50" cy="50" r="45"/></svg><b>{v}</b><span>{label}</span></div>'
+def opt(v, label, on=False): return f'<button type="button" data-v="{v}" aria-pressed="{"true" if on else "false"}">{label}</button>'
+CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg>'
+
+PAGES['index.html'] = ('DataSpark Tech LLC | Fast, Modern Websites for Local Businesses',
+ 'Fast, modern, mobile-first websites for local businesses. See your site free before you pay. $350 one-time or $39/month. Built in Dallas, TX.',
+f"""<div class="hx">
+<section class="hx-hero noise" aria-label="Introduction">
+  <canvas id="hx-canvas" aria-hidden="true"></canvas><div class="grid-floor" aria-hidden="true"></div>
+  <div class="wrap hx-hero-grid">
     <div>
-      <span class="pill reveal"><b>New</b> We build it first. You pay only if you love it.</span>
-      <h1 class="split-words">Websites that make local businesses look <span class="grad-text">big-league.</span></h1>
-      <p class="lead reveal" style="--d:.35s">Agency-quality design, built to win calls and quote requests, from <strong style="color:#fff">$350 one-time</strong> or <strong style="color:#fff">$39/month</strong>. See your finished site before you spend a cent.</p>
-      <div class="hero-ctas reveal" style="--d:.5s"><a href="preview.html" class="btn btn-primary">Get my free preview {ARROW}</a><a href="work.html" class="btn btn-glass">See our work</a></div>
-      <div class="hero-meta reveal" style="--d:.65s">
-        <div><strong>$0</strong>to see your site</div>
-        <div><strong>~7 days</strong>to launch</div>
-        <div><strong>100%</strong>yours: domain &amp; content</div>
+      <span class="hx-badge reveal"><b>FREE PREVIEW</b> We build it first. You pay only if you love it.</span>
+      <h1 class="reveal" style="--d:.1s">Websites that make<br><span class="rot"><span data-words="plumbers|salons|restaurants|landscapers|contractors|local shops">local businesses</span></span><br>look future&#8209;ready.</h1>
+      <p class="lead reveal" style="--d:.25s">Lightning-fast, beautiful websites built to turn visitors into calls, from <strong>$350 one-time</strong> or <strong>$39/month</strong>. See your finished site before you spend a cent.</p>
+      <div class="hx-ctas reveal" style="--d:.4s"><a href="preview.html" class="btn btn-primary">Get my free preview {ARROW}</a><a href="#builder" class="btn btn-glass">Design yours in 10 seconds</a></div>
+      <div class="hx-live reveal" style="--d:.55s" aria-label="This website's live Google scores">
+        <span class="hx-chip"><i></i>Live Google score</span>
+        <span class="hx-chip">Speed <b data-k="performance">99</b></span>
+        <span class="hx-chip">SEO <b data-k="seo">100</b></span>
+        <span class="hx-chip">Accessibility <b data-k="accessibility">95</b></span>
       </div>
     </div>
-    <div class="collage reveal zoom" style="--d:.2s">
-      <div class="frame a" data-depth="-14">{img('desk', 1400, eager=True)}</div>
-      <div class="frame b" data-depth="18">{img('owner', 1000, eager=True)}</div>
-      <div class="float-card c1" data-depth="26"><div class="row"><span class="dot">{icon('chat')}</span><div><strong>New quote request</strong><small>From your website &middot; just now</small></div></div></div>
-      <div class="float-card c2" data-depth="-22"><small>Monthly site visitors</small><strong style="font-size:18px">Trending up</strong><div class="bars"><i style="height:30%"></i><i style="height:45%"></i><i style="height:40%"></i><i style="height:62%"></i><i style="height:74%"></i><i style="height:100%"></i></div></div>
-      <div class="float-card c3" data-depth="12"><div class="row"><span style="color:#facc15;letter-spacing:2px">★★★★★</span><small style="margin:0">Reviews front &amp; center</small></div></div>
+    <div class="hx-stage reveal zoom" style="--d:.2s" aria-hidden="true">
+      <div class="tilt">
+        {win('lonestarplumbing.com')}
+        {PHONE}
+        <div class="hx-float glass f1"><span class="dot">{icon('chat')}</span><div><b>New quote request</b><small>from your website &middot; just now</small></div></div>
+        <div class="hx-float glass f2"><div><small>PageSpeed</small><span class="score" data-k="performance">99</span></div></div>
+        <div class="hx-float glass f3"><span style="color:#facc15;letter-spacing:2px">&#9733;&#9733;&#9733;&#9733;&#9733;</span><small style="margin:0">Reviews front &amp; center</small></div>
+      </div>
     </div>
   </div>
+  <div class="scroll-cue" aria-hidden="true"><i></i>Scroll</div>
 </section>
 
 <div class="marquee" aria-label="Industries we serve"><div class="track">{"".join(f"<span>{x}</span>" for x in ["Plumbers","HVAC","Electricians","Roofers","Landscapers","Salons &amp; barbers","Auto repair","Cleaners","Pest control","Restaurants","Contractors","Fitness","Consultants","Photographers"]*2)}</div></div>
 
-<section class="sec">
+<section class="hx-sec hx-proof" id="proof">
+  <div class="glow-line" style="top:0"></div>
   <div class="wrap">
-    <div class="sec-head center">
-      <span class="kicker reveal">Why DataSpark Tech</span>
-      <h2 class="split-words">Premium work. <span class="grad-text">Small-business price.</span></h2>
-      <p class="reveal">Most local businesses are stuck choosing between a $5,000 agency and a DIY builder that eats their weekends. We built a third option.</p>
+    <div class="center" style="max-width:760px"><span class="kicker reveal">Measured, not promised</span><h2 class="reveal">Built fast. <span class="grad-text">Proven by Google.</span></h2>
+      <p class="sub center reveal">Speed and SEO decide who gets the call. These are the live Google PageSpeed scores for this website, checked automatically every day. Every site we build uses the same engine.</p></div>
+    <div class="proof-grid">
+      <div class="glass gauges reveal">
+        <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#7A4DF0"/><stop offset="1" stop-color="#00C2D1"/></linearGradient></defs></svg>
+        {gauge('Performance',99)}{gauge('SEO',100)}{gauge('Accessibility',95)}{gauge('Best practices',100)}
+        <p class="cap">Measured by Google PageSpeed Insights (mobile). Re-checked daily.</p>
+      </div>
+      <div class="proof-tiles">
+        <div class="glass ptile reveal"><b><span id="p-lcp">1.5</span><em>sec</em></b><span>Time to show the main content on a phone</span></div>
+        <div class="glass ptile reveal"><b><span id="p-demo">88</span><em>/100</em></b><span>Average speed score of our demo client sites</span></div>
+        <div class="glass ptile reveal"><b><span id="p-up">99.9</span><em>%</em></b><span id="p-up-l">Uptime target, monitored every 30 minutes</span></div>
+        <div class="glass ptile reveal"><b><span id="p-sites">7</span><em>days</em></b><span id="p-sites-l">Typical time from hello to live</span></div>
+        <div class="glass ptile reveal" hidden><b><span id="p-leads">0</span></b><span>Leads delivered to our clients</span></div>
+      </div>
     </div>
-    <div class="grid-3" data-stagger>
-      <div class="card reveal"><div class="ic">{icon('eye')}</div><h3>See it before you pay</h3><p>We design your full site first and send a private preview. If it isn&rsquo;t right, you walk away. No invoice, no awkward call.</p></div>
-      <div class="card reveal"><div class="ic">{icon('phone')}</div><h3>Built to make the phone ring</h3><p>Click-to-call buttons, quote forms and clear service pages, designed around what your customers do on their phones.</p></div>
-      <div class="card reveal"><div class="ic">{icon('search')}</div><h3>Ready for Google</h3><p>Local SEO foundations on every site: service-area pages, business schema, fast load times and Google Business Profile alignment.</p></div>
-      <div class="card reveal"><div class="ic">{icon('bolt')}</div><h3>Live in about a week</h3><p>Our proven build process takes you from first message to a live site on your domain in roughly 7 days.</p></div>
-      <div class="card reveal"><div class="ic">{icon('shield')}</div><h3>You own everything</h3><p>Your domain is registered in your name and your content is yours. No hostage situations, ever.</p></div>
-      <div class="card reveal"><div class="ic">{icon('chat')}</div><h3>Real people, fast edits</h3><p>Need new hours, a photo or a service added? Care and Pro plans include edits every month.</p></div>
+    <p class="center reveal" style="margin-top:30px"><a href="audit.html" class="btn btn-glass">Test your current website free {ARROW}</a></p>
+  </div>
+</section>
+
+<section class="hx-sec hx-build" id="builder">
+  <div class="wrap">
+    <div class="center" style="max-width:760px"><span class="kicker reveal">Try it live</span><h2 class="reveal">Design your website <span class="grad-text">in 10 seconds.</span></h2>
+      <p class="sub center reveal">Pick your industry, type your business name and choose a color. Watch your site come together, then get the real thing built free.</p></div>
+    <div class="build-grid">
+      <div class="glass build-ctl reveal">
+        <label class="t" id="l-ind">Your industry</label>
+        <div class="opts" id="b-ind" role="group" aria-labelledby="l-ind">{opt('plumbing','Plumbing',True)}{opt('salon','Salon')}{opt('restaurant','Restaurant')}{opt('landscaping','Landscaping')}{opt('hvac','HVAC')}{opt('auto','Auto repair')}{opt('cleaning','Cleaning')}{opt('fitness','Fitness')}</div>
+        <label class="t" for="b-name">Business name</label>
+        <input type="text" id="b-name" placeholder="e.g. Lone Star Plumbing" maxlength="40" autocomplete="organization">
+        <label class="t" for="b-city">City</label>
+        <input type="text" id="b-city" placeholder="e.g. Dallas, TX" maxlength="40" autocomplete="address-level2">
+        <label class="t" id="l-pal">Brand colors</label>
+        <div class="swatches" id="b-pal" role="group" aria-labelledby="l-pal">{"".join(f'<button type="button" data-v="{i}" aria-pressed="false" aria-label="Color theme {i+1}" style="background:linear-gradient(135deg,{a},{b})"></button>' for i,(a,b) in enumerate([("#123C69","#1F9BD1"),("#0F766E","#22c55e"),("#1F2937","#F59E0B"),("#7C3AED","#EC4899"),("#9A3412","#F59E0B")]))}</div>
+        <label class="t" id="l-sty">Style</label>
+        <div class="opts" id="b-style" role="group" aria-labelledby="l-sty">{opt('bold','Bold',True)}{opt('clean','Clean')}</div>
+        <a href="preview.html" id="b-go" class="btn btn-primary">Build this for me, free {ARROW}</a>
+        <p class="note">No payment, no card. We send a private preview in about 3 days.</p>
+      </div>
+      <div class="build-view reveal" style="--d:.15s" aria-live="polite">
+        <div class="bwin glass hx-win" style="position:relative;inset:auto;right:auto;top:auto"><div class="bar"><i></i><i></i><i></i><span>yourbusiness.com</span></div>{MINI}</div>
+        {PHONE}
+      </div>
     </div>
   </div>
 </section>
 
-<section class="sec tint">
+<section class="hx-sec hx-story">
   <div class="wrap">
-    <div class="feature-row">
-      {showcase('lawn', 'GreenEdge Lawn Co.', 'Beautiful lawns, every week', 'Get a free quote', '#2f7d32')}
-      <div>
-        <span class="kicker reveal">Built for service businesses</span>
-        <h2 class="split-words">Your best work deserves a website that shows it off.</h2>
-        <p class="reveal">You&rsquo;re great at what you do. We make sure customers can see it in five seconds on their phone, then tap to call.</p>
-        <ul class="ticks" data-stagger><li class="reveal">Your services, service areas and reviews, front and center</li><li class="reveal">One-tap calling and a quote form that lands in your inbox</li><li class="reveal">Photos of your real work, not generic templates</li></ul>
-        <a href="services.html" class="btn btn-primary reveal">Explore services {ARROW}</a>
-      </div>
-    </div>
-    <div class="feature-row flip">
-      {ILLO['booking']}
-      <div>
-        <span class="kicker reveal">Bookings &amp; payments</span>
-        <h2 class="split-words">Take bookings and payments while you work.</h2>
-        <p class="reveal">On our Pro plan, customers can book appointments or pay deposits right from your site. Money goes straight to your own Stripe account.</p>
-        <a href="pricing.html" class="btn btn-line reveal">Compare plans {ARROW}</a>
+    <div class="center" style="max-width:760px"><span class="kicker reveal">How it works</span><h2 class="reveal">From hello to live, <span class="grad-text">in four steps.</span></h2></div>
+    <div class="story">
+      <div class="story-vis"><div class="svis" data-step="1" aria-hidden="true">
+        <div class="sv-win glass"><div class="hx-win" style="position:absolute;inset:0;border:0;background:none"><div class="bar"><i></i><i></i><i></i><span>greenedgelawn.com</span></div></div>
+          <div class="wire"><i class="r1"></i><i class="r2"></i><div class="r3"><i></i><i></i><i></i></div></div>
+          <div class="sv-mini">{MINI}</div></div>
+        <div class="sv-phone"><div class="hx-phone" style="position:relative;width:100%;max-width:none;right:auto;bottom:auto;transform:none">{MINI}</div></div>
+        <div class="sv-approve glass">{CHECK.replace('<svg','<svg width="16" height="16" style="vertical-align:-3px;color:#22c55e"')} <b>Approved</b> &middot; launching on your domain</div>
+        <div class="sv-stats glass"><small>Visitors this month</small><div class="spark">{"".join(f'<i style="height:{h}%;transition-delay:{i*.06:.2f}s"></i>' for i,h in enumerate([22,30,26,42,38,55,61,58,74,82,90,100]))}</div></div>
+        <div class="sv-lead glass"><b>New lead</b><br><small style="color:rgba(255,255,255,.65)">"Can you quote my backyard?"</small></div>
+      </div></div>
+      <div class="story-steps">
+        <div class="sstep on" data-step="1"><span class="num">01 &middot; 10 MINUTES</span><h3>Tell us about your business.</h3><p>A short intake form: your services, service area, photos and reviews. No meetings, no jargon.</p></div>
+        <div class="sstep" data-step="2"><span class="num">02 &middot; ABOUT 3 DAYS</span><h3>We design your full website.</h3><p>Custom design around your brand and your customers, built mobile-first and tuned for speed and local search.</p></div>
+        <div class="sstep" data-step="3"><span class="num">03 &middot; FREE</span><h3>Review your private preview.</h3><p>See the finished site on your phone and computer. Ask for changes. If you don&rsquo;t love it, you walk away and owe nothing.</p></div>
+        <div class="sstep" data-step="4"><span class="num">04 &middot; LIVE</span><h3>Launch and start getting calls.</h3><p>We connect your domain and keep it fast, secure and monitored. Leads land in your inbox and your client portal, with a monthly report.</p></div>
       </div>
     </div>
   </div>
 </section>
 
-<section class="sec">
+<section class="hx-sec hx-work">
   <div class="wrap">
     <div class="split-head">
-      <div class="sec-head"><span class="kicker reveal">Selected work</span><h2 class="split-words">Sites we&rsquo;ve designed and built.</h2></div>
+      <div><span class="kicker reveal">Selected work</span><h2 class="reveal">Sites we&rsquo;ve designed and built.</h2></div>
       <a href="work.html" class="btn btn-line reveal">View all work {ARROW}</a>
     </div>
     <div class="work-grid" data-stagger>{"".join(proj_card(p,i) for i,p in enumerate(PROJECTS))}</div>
+    <p class="reveal" style="margin-top:28px"><a href="demos.html" class="btn btn-glass">Explore live demo sites {ARROW}</a></p>
   </div>
 </section>
 
-<section class="dark sec">
-  <div class="aurora" aria-hidden="true" style="opacity:.5"><i></i><i></i><i></i></div>
+<section class="hx-sec hx-ba">
   <div class="wrap">
-    <div class="sec-head center"><span class="kicker reveal">How it works</span><h2 class="split-words">From hello to live in four simple steps.</h2></div>
-    <div class="stats" data-stagger>
-      <div class="stat reveal"><strong class="grad-text">01</strong><span><b style="color:#fff">Tell us about you.</b> A 10-minute intake form: services, area, photos, reviews.</span></div>
-      <div class="stat reveal"><strong class="grad-text">02</strong><span><b style="color:#fff">Get your preview.</b> Your full site on a private link within about 3 days.</span></div>
-      <div class="stat reveal"><strong class="grad-text">03</strong><span><b style="color:#fff">Fine-tune it.</b> Two rounds of revisions until it feels exactly right.</span></div>
-      <div class="stat reveal"><strong class="grad-text">04</strong><span><b style="color:#fff">Go live.</b> Approve, pick a plan, and we launch on your domain.</span></div>
+    <div class="center" style="max-width:760px"><span class="kicker reveal">The difference</span><h2 class="reveal">From outdated <span class="grad-text">to outstanding.</span></h2>
+      <p class="sub center reveal">Drag the slider. Same business, same information, a very different first impression.</p></div>
+    <div class="ba glass reveal" role="group" aria-label="Before and after website comparison">
+      <div class="side old"><div class="o-top">GreenEdge Lawn Service!!!</div><div class="o-mq">*** WELCOME TO OUR WEBSITE *** CALL FOR LOW PRICES *** BEST IN TOWN ***</div>
+        <div class="o-body"><div class="o-side"><a>Home</a><a>About Us</a><a>Our Services</a><a>Pictures</a><a>Guestbook</a><a>Links</a><a>Contact</a></div>
+        <div class="o-main"><h3>Welcome!!</h3><p>We are a lawn service company. We do mowing and other lawn things. We have been in business a long time. Please call us for more information about our services and prices.</p><div class="o-img">[ image loading... ]</div><p>Best viewed in Internet Explorer 6 at 800x600.</p><p>Visitors: <span class="o-count">000412</span></p><p class="o-call">Call: (214) 555-0100 &middot; Fax available</p></div></div></div>
+      <div class="side after"><div class="new"><div class="n-nav">GreenEdge Lawn Co. <span>Get a free estimate</span></div>
+        <div class="n-hero"><div><small>Dallas &middot; Insured &middot; 5-star rated</small><h4>Beautiful lawns, every single week.</h4><p>Mowing, landscaping and seasonal cleanups. Free estimates in 24 hours.</p><span class="b">Get my free estimate</span></div><div class="stars"><b>4.9 &#9733;</b>128 Google reviews</div></div>
+        <div class="n-row"><div><b>Weekly mowing</b>From $35 a visit</div><div><b>Landscape design</b>Free consultation</div><div><b>Cleanups</b>Spring &amp; fall</div></div></div></div>
+      <span class="tag l">Before</span><span class="tag r">After DataSpark</span>
+      <div class="handle" aria-hidden="true"></div>
+      <input type="range" min="0" max="100" value="50" aria-label="Drag to compare the old and new website">
     </div>
-    <p class="reveal" style="text-align:center;margin-top:44px"><a href="process.html" class="btn btn-glass">See the full process {ARROW}</a></p>
   </div>
 </section>
 
-<section class="sec tint">
+<section class="hx-sec hx-price">
   <div class="wrap">
-    <div class="sec-head center"><span class="kicker reveal">Simple pricing</span><h2 class="split-words">Agency quality without the agency invoice.</h2><p class="reveal">Every plan starts with a free preview. You only pay once you&rsquo;ve seen your site and love it.</p></div>
+    <div class="center" style="max-width:760px"><span class="kicker reveal">Simple pricing</span><h2 class="reveal">Agency quality, <span class="grad-text">without the agency invoice.</span></h2>
+      <p class="sub center reveal">Every plan starts with a free preview. You only pay once you&rsquo;ve seen your site and love it.</p>
+      <div class="ptoggle reveal" role="group" aria-label="Show plans"><button type="button" data-v="all" aria-pressed="true">All plans</button><button type="button" data-v="once" aria-pressed="false">Pay once, own it</button><button type="button" data-v="monthly" aria-pressed="false">$0 down, all-inclusive</button></div></div>
     {PLANS}
+    <div class="glass roi reveal">
+      <div>
+        <h3>What could a better website earn you?</h3>
+        <p class="sub" style="font-size:15px">Move the sliders. Most of our clients cover a full year of their plan with their first new customer.</p>
+        <div class="row"><label for="r-job">Average value of one job <b id="r-job-v">$250</b></label><input type="range" id="r-job" min="50" max="2500" step="25" value="250"></div>
+        <div class="row"><label for="r-n">Extra customers per month from your website <b id="r-n-v">3</b></label><input type="range" id="r-n" min="1" max="20" step="1" value="3"></div>
+      </div>
+      <div class="out" aria-live="polite"><small>Extra revenue per month</small><div class="big" id="r-out">$750</div><p>That&rsquo;s <b id="r-year" style="color:#fff">$9,000</b> a year, vs. $39/month for Care.</p><span class="x" id="r-x">18x your Care plan</span></div>
+    </div>
+    <p class="center small reveal" style="color:rgba(255,255,255,.5);font-size:13px;margin-top:14px">Illustration only. Results depend on your business, market and marketing.</p>
   </div>
 </section>
 
-<section class="sec">
+<section class="hx-sec hx-faq">
   <div class="wrap">
-    <div class="sec-head center"><span class="kicker reveal">FAQ</span><h2 class="split-words">Questions owners ask us.</h2></div>
-    {faq(FAQ_PRICING[:4])}
+    <div class="center"><span class="kicker reveal">FAQ</span><h2 class="reveal">Questions owners ask us.</h2></div>
+    <div style="margin-top:40px">{faq(FAQ_PRICING[:5])}</div>
   </div>
 </section>
-{CTA}''')
+</div>
+{CTA}""")
 
 PAGES['services.html'] = ('Services | DataSpark Tech LLC Website Design & Local SEO',
  'Website design, local SEO, Google Business Profile setup, online payments and booking, and managed hosting for local businesses.',

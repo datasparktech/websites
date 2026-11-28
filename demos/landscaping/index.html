@@ -15,6 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<link rel="preload" as="image" href="https://images.unsplash.com/photo-1734303023491-db8037a21f09?auto=format&amp;fit=crop&amp;w=900&amp;q=70" media="(max-width:700px)" fetchpriority="high"><link rel="preload" as="image" href="https://images.unsplash.com/photo-1734303023491-db8037a21f09?auto=format&amp;fit=crop&amp;w=1600&amp;q=80" media="(min-width:701px)" fetchpriority="high">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"LocalBusiness","name":"GreenEdge Lawn Care","description":"Weekly mowing, seasonal cleanups and landscape upgrades with the same crew every visit.","telephone":"(972) 555-0119","email":"hello@example.com","image":"/https://images.unsplash.com/photo-1734303023491-db8037a21f09?auto=format&fit=crop&w=1600&q=80","address":{"@type":"PostalAddress","addressLocality":"Dallas","addressRegion":"TX","postalCode":"75201","addressCountry":"US"},"areaServed":["Garland","Richardson","Plano","Rowlett","Mesquite","Sachse","Wylie"],"sameAs":[]}</script>
 
 </head>
@@ -33,7 +34,7 @@
   </div>
 </header>
 <main>
-<section class="hero" style="--hero:url('https://images.unsplash.com/photo-1734303023491-db8037a21f09?auto=format&amp;fit=crop&amp;w=1600&amp;q=80')">
+<section class="hero" style="--hero:url('https://images.unsplash.com/photo-1734303023491-db8037a21f09?auto=format&amp;fit=crop&amp;w=1600&amp;q=80');--hero-m:url('https://images.unsplash.com/photo-1734303023491-db8037a21f09?auto=format&amp;fit=crop&amp;w=900&amp;q=70')">
   <div class="wrap hero-in">
     <div>
       
@@ -176,5 +177,6 @@ btn.disabled=true;note.textContent='Sending...';
 fetch('https://toptsrkvtjckqjeiplfa.supabase.co/functions/v1/intake',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'site',key:f.dataset.portal,_hp:v('_hp'),name:v('name'),phone:v('phone'),email:v('email'),service:v('service'),message:v('message'),page:location.pathname})})
 .then(function(r){if(!r.ok)throw 0;location.href=f.dataset.thanks;}).catch(function(){btn.disabled=false;note.textContent='Sorry, that did not send. Please call us instead.';});});});
 </script>
+
 </body>
 </html>

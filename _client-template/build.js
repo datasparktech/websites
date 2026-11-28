@@ -75,6 +75,9 @@ ${s.logo ? `<link rel="icon" href="${rel}${esc(s.logo)}">` : ''}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=${encodeURIComponent(t.font || 'Outfit')}:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="${rel}styles.css">
+${canonical === '/' && s.heroImage && /^https:/.test(s.heroImage) ? (heroMobile(s.heroImage)
+  ? `<link rel="preload" as="image" href="${esc(heroMobile(s.heroImage))}" media="(max-width:700px)" fetchpriority="high"><link rel="preload" as="image" href="${esc(s.heroImage)}" media="(min-width:701px)" fetchpriority="high">`
+  : `<link rel="preload" as="image" href="${esc(s.heroImage)}" fetchpriority="high">`) : ''}
 <script type="application/ld+json">${schema()}</script>
 ${cfg.analytics && cfg.analytics.googleAnalyticsId ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(cfg.analytics.googleAnalyticsId)}"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${esc(cfg.analytics.googleAnalyticsId)}');</script>` : ''}
@@ -135,6 +138,9 @@ const trackScript = () => {
   return `<script>(function(){try{if(navigator.webdriver)return;var u=new URLSearchParams(location.search).get('utm_source')||'';var d=JSON.stringify({k:${JSON.stringify(key)},p:location.pathname,r:document.referrer,u:u});var e='https://toptsrkvtjckqjeiplfa.supabase.co/functions/v1/track';if(navigator.sendBeacon){navigator.sendBeacon(e,new Blob([d],{type:'text/plain'}))}else{fetch(e,{method:'POST',body:d,keepalive:true,headers:{'Content-Type':'text/plain'}})}}catch(_){}})();</script>`;
 };
 
+// smaller hero image for phones when the URL supports a width parameter (Unsplash etc.)
+const heroMobile = (u) => (u && /[?&]w=\d+/.test(u)) ? u.replace(/([?&])w=\d+/, '$1w=900').replace(/([?&])q=\d+/, '$1q=70') : '';
+
 const contactForm = (rel, preselect) => {
   const portalKey = cfg.contactForm.portalKey; // leads go to the client's DataSpark portal inbox
   const key = cfg.contactForm.web3formsKey;
@@ -194,7 +200,7 @@ const home = () => {
   const title = `${b.name} | ${cfg.services[0] ? cfg.services.slice(0, 2).map((x) => x.name).join(' & ') + ' in ' : ''}${cityState}`;
   return head({ title, description: b.description, canonical: '/', rel }) + header(rel) + `
 <main>
-<section class="hero"${s.heroImage ? ` style="--hero:url('${esc(s.heroImage)}')"` : ''}>
+<section class="hero"${s.heroImage ? ` style="--hero:url('${esc(s.heroImage)}')${heroMobile(s.heroImage) ? `;--hero-m:url('${esc(heroMobile(s.heroImage))}')` : ''}"` : ''}>
   <div class="wrap hero-in">
     <div>
       ${cfg.reviewSummary && cfg.reviewSummary.count ? `<p class="rating"><span class="stars">${stars(cfg.reviewSummary.rating)}</span> ${esc(cfg.reviewSummary.rating)} from ${esc(cfg.reviewSummary.count)}+ ${esc(cfg.reviewSummary.source)} reviews</p>` : ''}
@@ -333,6 +339,7 @@ h1,h2,h3{line-height:1.12;margin:0 0 .5em;text-wrap:balance}h1{font-size:clamp(3
 .bar{display:flex;align-items:center;gap:24px;min-height:70px}.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;text-decoration:none;color:var(--d);margin-right:auto}.brand img{height:42px;width:auto}
 .links{display:flex;gap:22px}.links a{text-decoration:none;font-weight:500;color:var(--muted)}.links a:hover{color:var(--p)}
 .hero{background:linear-gradient(120deg,rgba(0,0,0,.55),rgba(0,0,0,.15)),var(--hero,linear-gradient(135deg,var(--d),var(--p)));background-size:cover;background-position:center;color:#fff;padding:clamp(56px,9vw,120px) 0}
+@media(max-width:700px){.hero{background-image:linear-gradient(120deg,rgba(0,0,0,.55),rgba(0,0,0,.15)),var(--hero-m,var(--hero,linear-gradient(135deg,var(--d),var(--p))))}}
 .hero.compact{padding:clamp(44px,6vw,80px) 0}.hero-in{max-width:760px}.lead{font-size:19px;opacity:.92;max-width:620px}.dark-text{color:var(--muted)}
 .ctas{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0}.rating{font-weight:600}.stars{color:var(--a);letter-spacing:2px}
 .badges{display:flex;flex-wrap:wrap;gap:10px;list-style:none;padding:0;margin:0}.badges li{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:6px 14px;border-radius:999px;font-size:15px}

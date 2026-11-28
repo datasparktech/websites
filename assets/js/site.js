@@ -238,6 +238,12 @@
         else el.value = saved[el.name];
       });
     } catch (err) {}
+    // prefill from the homepage "design your website" builder (only empty fields)
+    try {
+      var qp = new URLSearchParams(location.search);
+      ['business', 'industry', 'areas', 'colors'].forEach(function (k) { var v = qp.get(k), el = wiz.elements[k]; if (v && el && !el.value) el.value = v.slice(0, 120); });
+      var stl = qp.get('style'); if (stl) wiz.querySelectorAll('input[name=style]').forEach(function (r) { if (r.value === stl) r.checked = true; });
+    } catch (err) {}
     var m = location.search.match(/plan=([a-z]+)/i);
     if (m) wiz.querySelectorAll('input[name=plan]').forEach(function (r) { if (r.value.toLowerCase().indexOf(m[1].toLowerCase()) === 0) r.checked = true; });
     wiz.addEventListener('input', save); wiz.addEventListener('change', save);

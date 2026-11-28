@@ -1,0 +1,202 @@
+/* DataSpark homepage interactions: canvas hero, live builder, scroll story, before/after, pricing + ROI, live stats */
+(function () {
+  'use strict';
+  var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  document.body.classList.add('home');
+
+  /* ---------- 1. particle network hero (cursor reactive) ---------- */
+  (function () {
+    var c = $('#hx-canvas'); if (!c || !c.getContext) return;
+    var x = c.getContext('2d'), W, H, dpr, pts = [], mouse = { x: -9999, y: -9999 }, running = true, raf;
+    function size() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2); W = c.offsetWidth; H = c.offsetHeight;
+      c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var n = Math.round(Math.min(110, Math.max(36, W * H / 14000)));
+      pts = []; for (var i = 0; i < n; i++) pts.push({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35, r: Math.random() * 1.6 + .6 });
+    }
+    function draw() {
+      x.clearRect(0, 0, W, H);
+      for (var i = 0; i < pts.length; i++) {
+        var p = pts[i];
+        if (!RM) { p.x += p.vx; p.y += p.vy; if (p.x < 0 || p.x > W) p.vx *= -1; if (p.y < 0 || p.y > H) p.vy *= -1; }
+        var dx = mouse.x - p.x, dy = mouse.y - p.y, dm = Math.sqrt(dx * dx + dy * dy);
+        if (dm < 160 && !RM) { p.x += dx * .006; p.y += dy * .006; }
+        for (var j = i + 1; j < pts.length; j++) {
+          var q = pts[j], ex = p.x - q.x, ey = p.y - q.y, d = ex * ex + ey * ey;
+          if (d < 15000) {
+            var a = (1 - d / 15000) * (dm < 160 ? .55 : .22);
+            var g = x.createLinearGradient(p.x, p.y, q.x, q.y); g.addColorStop(0, 'rgba(122,77,240,' + a + ')'); g.addColorStop(1, 'rgba(0,194,209,' + a + ')');
+            x.strokeStyle = g; x.lineWidth = 1; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(q.x, q.y); x.stroke();
+          }
+        }
+        x.fillStyle = dm < 160 ? 'rgba(95,227,238,.95)' : 'rgba(180,170,255,.6)';
+        x.beginPath(); x.arc(p.x, p.y, dm < 160 ? p.r + 1 : p.r, 0, 6.283); x.fill();
+      }
+      if (mouse.x > 0) { var rg = x.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 220); rg.addColorStop(0, 'rgba(122,77,240,.16)'); rg.addColorStop(1, 'rgba(122,77,240,0)'); x.fillStyle = rg; x.fillRect(mouse.x - 220, mouse.y - 220, 440, 440); }
+      if (running && !RM) raf = requestAnimationFrame(draw);
+    }
+    size(); draw();
+    var hero = c.parentElement;
+    hero.addEventListener('pointermove', function (e) { var r = c.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; if (RM) draw(); });
+    hero.addEventListener('pointerleave', function () { mouse.x = mouse.y = -9999; });
+    var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { size(); if (RM) draw(); }, 150); });
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) {
+      var vis = es[0].isIntersecting; if (vis && !running) { running = true; if (!RM) raf = requestAnimationFrame(draw); } else if (!vis) { running = false; cancelAnimationFrame(raf); }
+    }).observe(hero);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { running = false; cancelAnimationFrame(raf); } else if (!RM) { running = true; raf = requestAnimationFrame(draw); } });
+  })();
+
+  /* ---------- 2. rotating word ---------- */
+  (function () {
+    var el = $('.rot span'); if (!el || RM) return;
+    var words = (el.getAttribute('data-words') || '').split('|'), i = 0;
+    setInterval(function () {
+      el.classList.add('out');
+      setTimeout(function () { i = (i + 1) % words.length; el.textContent = words[i]; el.classList.remove('out'); el.classList.add('pre'); void el.offsetWidth; el.classList.remove('pre'); }, 450);
+    }, 2400);
+  })();
+
+  /* ---------- industry presets (shared by hero + builder) ---------- */
+  var IND = {
+    plumbing: { name: 'Lone Star Plumbing', tag: 'Fast, honest plumbing', line: 'Licensed plumbers on call 24/7. Upfront pricing, no surprises.', cta: 'Get a free quote', svc: [['Leak repair', 'Same-day fixes'], ['Water heaters', 'Repair & install'], ['Drain cleaning', 'Clogs cleared fast']], trust: ['Licensed & insured', '5-star rated', 'Same-day service'], pal: 0 },
+    salon: { name: 'Luxe Hair Studio', tag: 'Hair you will love', line: 'Cuts, color and styling by award-winning stylists.', cta: 'Book online', svc: [['Cuts & styling', 'From $45'], ['Color & balayage', 'From $120'], ['Bridal hair', 'Packages']], trust: ['Online booking', 'Top-rated stylists', 'Walk-ins welcome'], pal: 3 },
+    restaurant: { name: 'Saffron Table', tag: 'Fresh food, made with love', line: 'Seasonal menu, family recipes and the best patio in town.', cta: 'See the menu', svc: [['Dine in', 'Open 7 days'], ['Order online', 'Pickup & delivery'], ['Catering', 'Events of any size']], trust: ['Fresh daily', 'Family owned', 'Order online'], pal: 4 },
+    landscaping: { name: 'GreenEdge Lawn Co.', tag: 'Beautiful lawns, every week', line: 'Mowing, landscaping and seasonal cleanups across the metro.', cta: 'Get a free estimate', svc: [['Weekly mowing', 'From $35/visit'], ['Landscape design', 'Free consult'], ['Cleanups', 'Spring & fall']], trust: ['Free estimates', 'Insured crew', 'Reliable schedule'], pal: 1 },
+    hvac: { name: 'Polar Air HVAC', tag: 'Comfort, all year round', line: 'AC and heating repair, installs and maintenance plans.', cta: 'Schedule service', svc: [['AC repair', 'Same-day'], ['Heating', 'Furnace & heat pumps'], ['Maintenance', 'Plans from $15/mo']], trust: ['NATE certified', 'Financing', '24/7 emergency'], pal: 0 },
+    auto: { name: 'Precision Auto Care', tag: 'Honest repairs, done right', line: 'Diagnostics, brakes, oil changes and more, with a warranty.', cta: 'Book a repair', svc: [['Diagnostics', 'Check engine light'], ['Brakes', 'Pads & rotors'], ['Oil change', 'In 30 minutes']], trust: ['ASE certified', '12-month warranty', 'Free inspection'], pal: 2 },
+    cleaning: { name: 'Sparkle Home Cleaning', tag: 'A spotless home, guaranteed', line: 'Weekly, deep and move-out cleaning by trusted pros.', cta: 'Get a quote', svc: [['Weekly cleaning', 'From $99'], ['Deep clean', 'Top to bottom'], ['Move-out', 'Deposit-back ready']], trust: ['Background-checked', 'Eco products', 'Satisfaction guarantee'], pal: 1 },
+    fitness: { name: 'Forge Fitness', tag: 'Get strong. Stay strong.', line: 'Personal training, group classes and nutrition coaching.', cta: 'Try a free class', svc: [['Personal training', '1-on-1'], ['Group classes', '30+ per week'], ['Nutrition', 'Coaching plans']], trust: ['Certified coaches', 'First class free', 'Open 5am-10pm'], pal: 3 }
+  };
+  var PAL = [['#123C69', '#1F9BD1'], ['#0F766E', '#22c55e'], ['#1F2937', '#F59E0B'], ['#7C3AED', '#EC4899'], ['#9A3412', '#F59E0B']];
+  function paint(root, p, o) {
+    o = o || {}; var pal = PAL[o.pal != null ? o.pal : p.pal];
+    root.style.setProperty('--a', pal[0]); root.style.setProperty('--b', pal[1]);
+    root.classList.toggle('clean', o.style === 'clean');
+    var set = function (sel, v) { $$(sel, root).forEach(function (e) { e.textContent = v; }); };
+    set('[data-f=name]', o.name || p.name); set('[data-f=tag]', p.tag); set('[data-f=line]', p.line); set('[data-f=cta]', p.cta);
+    set('[data-f=city]', (o.city || 'Dallas, TX') + ' · ' + p.trust[0]);
+    $$('[data-f=svc]', root).forEach(function (box) { box.innerHTML = p.svc.map(function (s) { return '<div><i></i><b>' + s[0] + '</b><small>' + s[1] + '</small></div>'; }).join(''); });
+    $$('[data-f=trust]', root).forEach(function (box) { box.innerHTML = p.trust.map(function (t) { return '<span>' + t + '</span>'; }).join(''); });
+  }
+
+  /* hero window cycles industries */
+  (function () {
+    var minis = $$('.hx-stage .mini'); if (!minis.length) return;
+    var keys = ['plumbing', 'salon', 'landscaping', 'restaurant'], i = 0;
+    minis.forEach(function (m) { paint(m, IND[keys[0]]); });
+    var url = $('.hx-stage .bar span');
+    if (RM) return;
+    setInterval(function () { i = (i + 1) % keys.length; var p = IND[keys[i]]; minis.forEach(function (m) { paint(m, p); }); if (url) url.textContent = p.name.toLowerCase().replace(/[^a-z]+/g, '') + '.com'; }, 3600);
+  })();
+
+  /* 3D tilt on hero stage + work cards */
+  function tilt(el, target, max) {
+    if (RM || !el) return;
+    el.addEventListener('pointermove', function (e) { var r = el.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - .5, py = (e.clientY - r.top) / r.height - .5; target.style.transform = 'rotateY(' + (px * max) + 'deg) rotateX(' + (-py * max) + 'deg)'; });
+    el.addEventListener('pointerleave', function () { target.style.transform = ''; });
+  }
+  var st = $('.hx-stage'); if (st) tilt(st, $('.tilt', st), 12);
+  $$('.hx-work .proj').forEach(function (p) { tilt(p, p, 6); });
+
+  /* ---------- 3. live builder ---------- */
+  (function () {
+    var box = $('#builder'); if (!box) return;
+    var view = $('.build-view', box), minis = $$('.mini', view);
+    var state = { ind: 'plumbing', pal: null, style: 'bold', name: '', city: '' };
+    function render(anim) {
+      var p = IND[state.ind];
+      minis.forEach(function (m) { paint(m, p, { pal: state.pal, style: state.style, name: state.name.trim(), city: state.city.trim() }); });
+      var url = $('.bar span', view); if (url) url.textContent = ((state.name.trim() || p.name).toLowerCase().replace(/[^a-z0-9]+/g, '') || 'yourbusiness') + '.com';
+      if (anim && !RM) $$('.bwin, .hx-phone .mini', view).forEach(function (w) { w.classList.remove('building'); void w.offsetWidth; w.classList.add('building'); });
+      var pal = PAL[state.pal != null ? state.pal : p.pal];
+      var q = new URLSearchParams({ business: state.name.trim() || '', industry: $('#b-ind [aria-pressed=true]').textContent, areas: state.city.trim() || '', colors: pal.join(', '), style: state.style === 'clean' ? 'Modern & clean' : 'Bold & energetic' });
+      $('#b-go').href = 'preview.html?' + q.toString();
+      $$('#b-pal button').forEach(function (b, i) { b.setAttribute('aria-pressed', String(i === (state.pal != null ? state.pal : p.pal))); });
+    }
+    function group(id, key) {
+      $$('#' + id + ' button').forEach(function (b) {
+        b.addEventListener('click', function () {
+          $$('#' + id + ' button').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); }); b.setAttribute('aria-pressed', 'true');
+          var v = b.getAttribute('data-v'); state[key] = key === 'pal' ? Number(v) : v; if (key === 'ind') state.pal = null; render(true);
+        });
+      });
+    }
+    group('b-ind', 'ind'); group('b-pal', 'pal'); group('b-style', 'style');
+    var t; ['b-name', 'b-city'].forEach(function (id) { $('#' + id).addEventListener('input', function (e) { state[id === 'b-name' ? 'name' : 'city'] = e.target.value.slice(0, 40); clearTimeout(t); t = setTimeout(function () { render(false); }, 60); }); });
+    render(false);
+  })();
+
+  /* ---------- 4. scroll story ---------- */
+  (function () {
+    var vis = $('.svis'), steps = $$('.story-steps .sstep'); if (!vis || !steps.length) return;
+    var sm = $('.svis .sv-mini .mini'); if (sm) paint(sm, IND.landscaping);
+    var sp = $('.svis .sv-phone .mini'); if (sp) paint(sp, IND.landscaping);
+    if (!('IntersectionObserver' in window)) { vis.setAttribute('data-step', '4'); return; }
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { steps.forEach(function (s) { s.classList.toggle('on', s === e.target); }); vis.setAttribute('data-step', e.target.getAttribute('data-step')); } });
+    }, { rootMargin: '-45% 0px -45% 0px' });
+    steps.forEach(function (s) { io.observe(s); });
+  })();
+
+  /* ---------- 5. before / after ---------- */
+  $$('.ba').forEach(function (ba) {
+    var r = $('input', ba); var set = function () { ba.style.setProperty('--pos', r.value + '%'); };
+    r.addEventListener('input', set); set();
+    if (!RM && 'IntersectionObserver' in window) {
+      var done = false; new IntersectionObserver(function (es, o) {
+        if (es[0].isIntersecting && !done) { done = true; o.disconnect(); var v = 50, dir = -1, n = 0; var iv = setInterval(function () { v += dir * 1.2; if (v < 30 || v > 70) { dir *= -1; n++; } r.value = v; set(); if (n > 2 && Math.abs(v - 50) < 1.3) { clearInterval(iv); r.value = 50; set(); } }, 16); }
+      }, { threshold: .5 }).observe(ba);
+    }
+  });
+
+  /* ---------- 6. pricing toggle + ROI ---------- */
+  (function () {
+    var plans = $$('.hx-price .plan'); if (!plans.length) return;
+    $$('.ptoggle button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        $$('.ptoggle button').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); }); b.setAttribute('aria-pressed', 'true');
+        var mode = b.getAttribute('data-v');
+        plans.forEach(function (p, i) { var pick = mode === 'all' || (mode === 'once' ? i === 0 : i > 0); p.classList.toggle('dim', !pick); p.classList.toggle('pick', mode !== 'all' && pick); });
+      });
+    });
+    var job = $('#r-job'), n = $('#r-n'); if (!job || !n) return;
+    var fmt = function (v) { return '$' + Math.round(v).toLocaleString('en-US'); };
+    function calc() {
+      var j = Number(job.value), k = Number(n.value), m = j * k;
+      $('#r-job-v').textContent = fmt(j); $('#r-n-v').textContent = k;
+      $('#r-out').textContent = fmt(m); $('#r-year').textContent = fmt(m * 12);
+      var ratio = m / 41.57; $('#r-x').textContent = ratio >= 1 ? Math.round(ratio) + 'x your Care plan' : 'Covers ' + Math.round(ratio * 100) + '% of your plan';
+    }
+    job.addEventListener('input', calc); n.addEventListener('input', calc); calc();
+  })();
+
+  /* ---------- 7. live proof stats (from the DataSpark portal) ---------- */
+  (function () {
+    var box = $('#proof'); if (!box) return;
+    var gauges = $$('.gauge', box);
+    function setGauge(g, v) { if (v == null) v = Number(g.getAttribute('data-v')); if (!v && v !== 0) return; $('b', g).textContent = v; $('.val', g).style.strokeDashoffset = String(283 - 283 * v / 100); }
+    function count(el, to, dec, suf) {
+      if (!el || to == null) return; if (RM) { el.firstChild.nodeValue = Number(to).toFixed(dec || 0); return; }
+      var t0 = null; function step(t) { t0 = t0 || t; var k = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - k, 3); el.firstChild.nodeValue = (to * e).toFixed(dec || 0); if (k < 1) requestAnimationFrame(step); } requestAnimationFrame(step);
+    }
+    function apply(s) {
+      var o = s.ours || {};
+      setGauge(gauges[0], o.performance); setGauge(gauges[1], o.seo); setGauge(gauges[2], o.accessibility); setGauge(gauges[3], o.best_practices);
+      if (o.checked_at) { var cap = $('.cap', box); cap.textContent = 'Measured by Google PageSpeed Insights (mobile) on ' + new Date(o.checked_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '. Re-checked daily.'; }
+      if (o.lcp_ms) count($('#p-lcp'), o.lcp_ms / 1000, 1);
+      if (s.demo_performance != null) count($('#p-demo'), s.demo_performance);
+      if (s.uptime != null) { count($('#p-up'), s.uptime, 2); $('#p-up-l').textContent = 'Average client uptime, last 30 days'; }
+      if (s.sites_live != null) { count($('#p-sites'), s.sites_live); $('#p-sites-l').textContent = 'Client websites live'; }
+      if (s.leads_delivered != null) { var t = $('#p-leads'); if (t) { t.parentElement.hidden = false; count(t, s.leads_delivered); } }
+    }
+    var data = fetch('https://toptsrkvtjckqjeiplfa.supabase.co/rest/v1/rpc/public_stats', { method: 'POST', headers: { apikey: 'sb_publishable_lBhvNR5RXAWnSq1cJAeiFQ_TJJDtO-u', 'Content-Type': 'application/json' }, body: '{}' })
+      .then(function (r) { return r.json(); }).then(function (s) { return s && typeof s === 'object' && !s.code ? s : null; }).catch(function () { return null; });
+    // hero chips: as soon as the numbers arrive
+    data.then(function (s) { if (!s) return; $$('.hx-chip [data-k], .hx-float [data-k]').forEach(function (b) { var v = (s.ours || {})[b.getAttribute('data-k')]; if (v != null) b.textContent = v; }); });
+    // proof section: animate when it scrolls into view
+    function show() { data.then(function (s) { apply(s || {}); }); }
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es, o) { if (es[0].isIntersecting) { o.disconnect(); show(); } }, { threshold: .25 }).observe(box); else show();
+  })();
+})();
