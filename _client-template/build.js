@@ -89,7 +89,7 @@ const header = (rel) => `
     <nav class="links">
       <a href="${rel}index.html#services">Services</a>
       <a href="${rel}index.html#about">About</a>
-      <a href="${rel}index.html#reviews">Reviews</a>
+      ${cfg.reviews.length ? `<a href="${rel}index.html#reviews">Reviews</a>` : ''}
       <a href="${rel}index.html#contact">Contact</a>
     </nav>
     <a class="btn btn-accent call" href="${tel(b.phone)}">Call ${esc(b.phone)}</a>
