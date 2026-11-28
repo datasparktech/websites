@@ -140,10 +140,10 @@ window.DS = (function () {
       h('div', { class: 'grid g4', style: 'margin-bottom:16px' },
         h('div', { class: 'stat accent' }, h('b', { text: total.toLocaleString() }), h('span', { text: 'Visitors' }), change !== null ? h('small', { text: (change >= 0 ? '+' : '') + change + '% vs last month' }) : null),
         stat(views.toLocaleString(), 'Page views', total ? (views / total).toFixed(1) + ' pages per visitor' : ''),
-        stat(topSrc[0] ? topSrc[0][0] : '-', 'Top traffic source', topSrc[0] ? topSrc[0][1].toLocaleString() + ' visits' : ''),
-        stat(days.length ? Math.round(total / days.length).toLocaleString() : '0', 'Visitors per day', 'average')),
+        stat(topSrc[0] ? topSrc[0][0] : '-', 'Top traffic source', topSrc[0] ? topSrc[0][1].toLocaleString() + ' visit' + (topSrc[0][1] === 1 ? '' : 's') : ''),
+        stat(days.length ? (total / days.length < 10 ? (Math.round(total / days.length * 10) / 10) : Math.round(total / days.length)).toLocaleString() : '0', 'Visitors per day', 'average')),
       h('div', { class: 'card' }, h('h2', { text: 'Visitors per day' }),
-        h('div', { class: 'bars', role: 'img', 'aria-label': 'Visitors per day chart' }, days.map(function (k) { var v = (byDay[k] || {}).v || 0; return h('i', { style: 'height:' + Math.max(2, Math.round(v / max * 100)) + '%', title: k + ': ' + v + ' visitor' + (v === 1 ? '' : 's') }); })),
+        h('div', { class: 'vbars', role: 'img', 'aria-label': 'Visitors per day chart' }, days.map(function (k) { var v = (byDay[k] || {}).v || 0; return h('i', { style: 'height:' + Math.max(2, Math.round(v / max * 100)) + '%', title: k + ': ' + v + ' visitor' + (v === 1 ? '' : 's') }); })),
         h('div', { class: 'grid g2', style: 'margin-top:18px' },
           h('div', {}, h('h3', { class: 'mini-h', text: 'Top pages' }), list(topPages, 'No page views yet.')),
           h('div', {}, h('h3', { class: 'mini-h', text: 'Where visitors came from' }), list(topSrc, 'No visits yet.')))));
