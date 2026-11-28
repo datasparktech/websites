@@ -87,11 +87,11 @@ def layout(page, title, desc, body):
       <span><span class="w">Data<span>Spark</span></span><span class="s">TECH LLC</span></span>
     </a>
     <nav class="nav" aria-label="Main">{nav}</nav>
-    <div class="header-cta"><a href="portal/" class="client-login">Client login</a><a href="preview.html" class="btn btn-primary">Free preview {ARROW}</a></div>
+    <div class="header-cta"><a href="portal/" class="client-login">Client login</a><a href="portal/admin.html" class="client-login">Admin</a><a href="preview.html" class="btn btn-primary">Free preview {ARROW}</a></div>
     <button class="menu-btn" aria-label="Open menu" aria-expanded="false"><span></span></button>
   </div>
 </header>
-<nav class="mobile-nav" aria-label="Mobile">{mnav}<a href="portal/">Client login</a><a href="preview.html" class="btn btn-primary">Get my free preview {ARROW}</a></nav>
+<nav class="mobile-nav" aria-label="Mobile">{mnav}<a href="portal/">Client login</a><a href="portal/admin.html">Admin login</a><a href="preview.html" class="btn btn-primary">Get my free preview {ARROW}</a></nav>
 <main>
 {body}
 </main>
@@ -105,7 +105,7 @@ def layout(page, title, desc, body):
         <p><a href="mailto:{EMAIL}" style="color:#fff;font-weight:600">{EMAIL}</a></p>
       </div>
       <div><h4>Explore</h4><ul><li><a href="services.html">Services</a></li><li><a href="work.html">Our work</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="process.html">Process</a></li><li><a href="preview.html">Free preview</a></li></ul></div>
-      <div><h4>Company</h4><ul><li><a href="about.html">About</a></li><li><a href="contact.html">Contact</a></li><li><a href="portal/">Client login</a></li><li><a href="https://datasparktech.com">datasparktech.com</a></li></ul></div>
+      <div><h4>Company</h4><ul><li><a href="about.html">About</a></li><li><a href="contact.html">Contact</a></li><li><a href="portal/">Client login</a></li><li><a href="portal/admin.html">Admin login</a></li><li><a href="https://datasparktech.com">datasparktech.com</a></li></ul></div>
       <div><h4>Legal</h4><ul><li><a href="terms.html">Terms &amp; Conditions</a></li><li><a href="terms-of-use.html">Terms of Use</a></li><li><a href="https://datasparktech.com/privacy.html">Privacy Policy</a></li><li><a href="https://datasparktech.com/accessibility.html">Accessibility</a></li></ul></div>
     </div>
     <div class="foot-big" aria-hidden="true">DataSpark Tech</div>
