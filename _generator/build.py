@@ -87,11 +87,11 @@ def layout(page, title, desc, body):
       <span><span class="w">Data<span>Spark</span></span><span class="s">TECH LLC</span></span>
     </a>
     <nav class="nav" aria-label="Main">{nav}</nav>
-    <div class="header-cta"><a href="preview.html" class="btn btn-primary">Free preview {ARROW}</a></div>
+    <div class="header-cta"><a href="portal/" class="client-login">Client login</a><a href="preview.html" class="btn btn-primary">Free preview {ARROW}</a></div>
     <button class="menu-btn" aria-label="Open menu" aria-expanded="false"><span></span></button>
   </div>
 </header>
-<nav class="mobile-nav" aria-label="Mobile">{mnav}<a href="preview.html" class="btn btn-primary">Get my free preview {ARROW}</a></nav>
+<nav class="mobile-nav" aria-label="Mobile">{mnav}<a href="portal/">Client login</a><a href="preview.html" class="btn btn-primary">Get my free preview {ARROW}</a></nav>
 <main>
 {body}
 </main>
@@ -105,7 +105,7 @@ def layout(page, title, desc, body):
         <p><a href="mailto:{EMAIL}" style="color:#fff;font-weight:600">{EMAIL}</a></p>
       </div>
       <div><h4>Explore</h4><ul><li><a href="services.html">Services</a></li><li><a href="work.html">Our work</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="process.html">Process</a></li><li><a href="preview.html">Free preview</a></li></ul></div>
-      <div><h4>Company</h4><ul><li><a href="about.html">About</a></li><li><a href="contact.html">Contact</a></li><li><a href="https://datasparktech.com">datasparktech.com</a></li></ul></div>
+      <div><h4>Company</h4><ul><li><a href="about.html">About</a></li><li><a href="contact.html">Contact</a></li><li><a href="portal/">Client login</a></li><li><a href="https://datasparktech.com">datasparktech.com</a></li></ul></div>
       <div><h4>Legal</h4><ul><li><a href="terms.html">Terms &amp; Conditions</a></li><li><a href="terms-of-use.html">Terms of Use</a></li><li><a href="https://datasparktech.com/privacy.html">Privacy Policy</a></li><li><a href="https://datasparktech.com/accessibility.html">Accessibility</a></li></ul></div>
     </div>
     <div class="foot-big" aria-hidden="true">DataSpark Tech</div>
@@ -197,7 +197,9 @@ def faq(items):
 
 FAQ_PRICING = [
  ('Is the preview really free?', 'Yes. We design your site and send a private preview link. If you don&rsquo;t love it, you owe nothing. We just ask you to fill out a short intake form first so we have what we need.'),
- ('What else do I pay for?', 'Only your domain name (like yourbusiness.com), usually $10&ndash;20 per year, registered in your name so you always own it. Pro sites also pay standard card processing fees to Stripe.'),
+ ('What else do I pay for?', 'Only your domain name (like yourbusiness.com). Buy it yourself, usually $10&ndash;20 per year, or let us register and renew it for you for $30 per year (plus tax). Either way it&rsquo;s registered in your business name. Pro sites also pay standard card processing fees to Stripe.'),
+ ('Can I track my site and make changes myself?', 'Yes. Every client gets a login to our client portal, where you can see your site&rsquo;s status, update your text, hours, services and photos, send requests, and see your invoices and payments.'),
+ ('Do I own my website?', 'Yes. Once it&rsquo;s paid in full (the Starter fee, or the 12-month minimum on a monthly plan) we transfer the code, domain and hosting to you on request, and you can keep it with us or take it anywhere.'),
  ('What&rsquo;s the difference between Starter and Care?', 'Starter is a one-time $350 and the site is yours; later edits are $40/hr. Care is $0 down and $39/month with managed hosting and 30 minutes of edits every month.'),
  ('Why a 12-month minimum on monthly plans?', 'Because we build your site with nothing down. If you cancel early, you can keep the site by paying the balance up to $350, or let it go offline.'),
  ('Can you replace my existing website?', 'Yes. We rebuild it, keep your domain, and switch over only once you approve the new site.'),
@@ -470,7 +472,7 @@ page_hero('Pricing', 'Simple pricing. <span class="grad-text">Zero risk.</span>'
 <section class="sec tint">
   <div class="wrap">
     {PLANS}
-    <p class="reveal" style="text-align:center;margin-top:30px;color:var(--ink-soft)">You pay for your own domain name (usually $10&ndash;20/year), registered in your name. All plans are subject to our <a href="terms.html" style="color:var(--violet);font-weight:600">Terms &amp; Conditions</a>.</p>
+    <p class="reveal" style="text-align:center;margin-top:30px;color:var(--ink-soft)">Domain: buy your own (usually $10&ndash;20/year) or we register and manage it for $30/year. Always in your business name. All plans are subject to our <a href="terms.html" style="color:var(--violet);font-weight:600">Terms &amp; Conditions</a>.</p>
     <div class="sec-head center" style="margin:90px auto 0"><span class="kicker reveal">Add-ons</span><h2 class="split-words" style="font-size:clamp(28px,3.4vw,42px)">Optional extras</h2></div>
     <div class="addons" data-stagger>
       <div class="addon reveal"><b>$50</b><span>Extra page beyond 5</span></div>
@@ -895,7 +897,7 @@ for name, (title, desc, body) in PAGES.items():
 with open(os.path.join(OUT, 'sitemap.xml'), 'w') as f:
     f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
             ''.join(f'  <url><loc>{DOMAIN}/{"" if n=="index.html" else n}</loc></url>\n' for n in PAGES if n not in NOINDEX) + '</urlset>\n')
-with open(os.path.join(OUT, 'robots.txt'), 'w') as f: f.write(f'User-agent: *\nAllow: /\nSitemap: {DOMAIN}/sitemap.xml\n')
+with open(os.path.join(OUT, 'robots.txt'), 'w') as f: f.write(f'User-agent: *\nAllow: /\nDisallow: /portal/\nSitemap: {DOMAIN}/sitemap.xml\n')
 with open(os.path.join(OUT, 'CNAME'), 'w') as f: f.write('websites.datasparktech.com\n')
 with open(os.path.join(OUT, '404.html'), 'w') as f:
     f.write(layout('404.html', 'Page not found | DataSpark Tech LLC', 'Page not found.', page_hero('404', 'This page <span class="grad-text">wandered off.</span>', 'Let&rsquo;s get you back on track.', f'<p class="reveal" style="--d:.4s;margin-top:30px"><a href="index.html" class="btn btn-primary">Back to home {ARROW}</a></p>')))

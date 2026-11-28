@@ -1,0 +1,50 @@
+// Admin-only actions: publish an approved edit, reject an edit, suspend / unsuspend a site.
+import { admin, cors, json, sanitizeContent, merge, updateRepoConfig } from "./shared.ts";
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "POST only" }, 405);
+
+  const db = admin();
+  const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  const { data: u } = await db.auth.getUser(jwt);
+  if (!u?.user) return json({ error: "Not signed in" }, 401);
+  const { data: prof } = await db.from("profiles").select("role").eq("id", u.user.id).single();
+  if (prof?.role !== "admin") return json({ error: "Admins only" }, 403);
+
+  let body: any;
+  try { body = await req.json(); } catch { return json({ error: "Bad JSON" }, 400); }
+  const { action, draft_id, site_id, note, reason } = body || {};
+  const log = (client_id: string, sid: string, a: string, detail: unknown) =>
+    db.from("activity").insert({ client_id, site_id: sid, actor: u.user!.id, action: a, detail });
+
+  if (action === "publish" || action === "reject") {
+    const { data: d } = await db.from("content_drafts").select("*, sites(*)").eq("id", draft_id).single();
+    if (!d) return json({ error: "Edit not found" }, 404);
+    if (d.status !== "submitted") return json({ error: `Edit is already ${d.status}` }, 409);
+    if (action === "reject") {
+      await db.from("content_drafts").update({ status: "rejected", admin_note: note || null }).eq("id", d.id);
+      return json({ ok: true });
+    }
+    const clean = sanitizeContent(d.content);
+    const gh = await updateRepoConfig(d.sites.repo, clean, `Content update from client portal (${new Date().toISOString().slice(0, 10)})`);
+    await db.from("sites").update({ content: merge(d.sites.content, clean), last_published_at: new Date().toISOString() }).eq("id", d.site_id);
+    await db.from("content_drafts").update({ status: "published", admin_note: note || (gh.pushed ? null : gh.reason) }).eq("id", d.id);
+    return json({ ok: true, github: gh });
+  }
+
+  if (action === "suspend" || action === "unsuspend") {
+    const { data: s } = await db.from("sites").select("*").eq("id", site_id).single();
+    if (!s) return json({ error: "Site not found" }, 404);
+    const suspended = action === "suspend";
+    const gh = await updateRepoConfig(s.repo, { suspended, suspendedMessage: suspended ? "This website is temporarily unavailable." : "" },
+      suspended ? "Suspend site" : "Restore site");
+    await db.from("sites").update(suspended
+      ? { status: "suspended", suspended_reason: reason || "manual", suspended_at: new Date().toISOString() }
+      : { status: "live", suspended_reason: null, suspended_at: null }).eq("id", s.id);
+    await log(s.client_id, s.id, suspended ? "manual_suspend" : "manual_unsuspend", { reason, github: gh });
+    return json({ ok: true, github: gh });
+  }
+
+  return json({ error: "Unknown action" }, 400);
+});
