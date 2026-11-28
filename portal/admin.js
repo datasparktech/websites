@@ -37,6 +37,12 @@
   }
   function nullify(o) { Object.keys(o).forEach(function (k) { if (o[k] === '') o[k] = null; }); return o; }
   function copy(text, msg) { navigator.clipboard.writeText(text).then(function () { DS.toast(msg || 'Copied'); }, function () { DS.toast('Copy failed', true); }); }
+  var monthlyCost = function (e) { if (e.status && e.status !== 'active') return 0; return e.frequency === 'monthly' ? Number(e.amount) : e.frequency === 'yearly' ? Number(e.amount) / 12 : 0; };
+  function csv(name, rows, cols) {
+    var esc = function (v) { v = v === null || v === undefined ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var lines = [cols.map(function (c) { return esc(c[0]); }).join(',')].concat(rows.map(function (r) { return cols.map(function (c) { return esc(typeof c[1] === 'function' ? c[1](r) : r[c[1]]); }).join(','); }));
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  }
   var invStatus = function (i) { return overdue(i) ? h('span', { class: 'badge bad', text: 'overdue' }) : DS.badge(i.status); };
 
   DS.start({
@@ -49,12 +55,12 @@
       }
       var hash0 = (location.hash || '').slice(1).split('/');
       var nav = DS.shell(root, prof, [
-        { id: 'dash', label: 'Dashboard' }, { id: 'clients', label: 'Clients' }, { id: 'invoices', label: 'Invoices' }, { id: 'payments', label: 'Payments' },
-        { id: 'edits', label: 'Content edits' }, { id: 'requests', label: 'Requests' }, { id: 'domains', label: 'Domains' }, { id: 'setup', label: 'Setup & rules' }
+        { id: 'dash', label: 'Dashboard' }, { id: 'clients', label: 'Clients' }, { id: 'tasks', label: 'Tasks' }, { id: 'invoices', label: 'Invoices' }, { id: 'payments', label: 'Payments' },
+        { id: 'expenses', label: 'Expenses' }, { id: 'reports', label: 'Reports' }, { id: 'edits', label: 'Content edits' }, { id: 'requests', label: 'Requests' }, { id: 'domains', label: 'Domains' }, { id: 'setup', label: 'Setup & rules' }
       ], function (id, main) {
         if (hash0[0] === 'client' && hash0[1]) { var c = hash0; hash0 = []; return openClient(c[1], c[2]); }
         return V[id](main);
-      }, h('span', { class: 'badge', style: 'background:#2a2450;color:#cfc6ff', text: 'Admin' }));
+      }, [h('span', { class: 'badge', style: 'background:#2a2450;color:#cfc6ff', text: 'Admin' }), h('div', { class: 'search' }, h('input', { id: 'ds-search', type: 'search', placeholder: 'Search clients, domains, invoices...', autocomplete: 'off' }))]);
 
       var clientsCache = null;
       async function allClients(force) { if (!clientsCache || force) clientsCache = await q(sb.from('clients').select('id,business_name,email').order('business_name')); return clientsCache; }
@@ -64,7 +70,8 @@
         var e = await sb.from('content_drafts').select('id', { count: 'exact', head: true }).eq('status', 'submitted');
         var r = await sb.from('requests').select('id', { count: 'exact', head: true }).in('status', ['open', 'in_progress']);
         var o = await sb.from('invoices').select('id', { count: 'exact', head: true }).eq('status', 'due').lt('due_date', today());
-        nav.count('edits', e.count || 0); nav.count('requests', r.count || 0); nav.count('invoices', o.count || 0);
+        var t = await sb.from('tasks').select('id', { count: 'exact', head: true }).neq('status', 'done').lte('due_date', today());
+        nav.count('edits', e.count || 0); nav.count('requests', r.count || 0); nav.count('invoices', o.count || 0); nav.count('tasks', t.count || 0);
       }
       counts();
 
@@ -74,45 +81,58 @@
           var R = await Promise.all([
             q(sb.from('sites').select('id,name,status,plan,subscription_status,term_end,client_id,clients(business_name)')),
             q(sb.from('invoices').select('*, clients(business_name)').neq('status', 'void')),
-            q(sb.from('payments').select('*, clients(business_name)').order('created_at', { ascending: false }).limit(500)),
+            q(sb.from('payments').select('*, clients(business_name)').order('created_at', { ascending: false }).limit(1000)),
             q(sb.from('clients').select('id,status')),
             q(sb.from('domains').select('*, clients(business_name)').not('expires_on', 'is', null)),
-            q(sb.from('activity').select('*, clients(business_name), sites(name)').order('created_at', { ascending: false }).limit(12))
+            q(sb.from('activity').select('*, clients(business_name), sites(name)').order('created_at', { ascending: false }).limit(12)),
+            q(sb.from('expenses').select('*, clients(business_name)').eq('status', 'active')),
+            q(sb.from('expense_payments').select('amount,paid_on')),
+            q(sb.from('tasks').select('*, clients(business_name)').neq('status', 'done').order('due_date', { nullsFirst: false }))
           ]);
-          var sites = R[0], inv = R[1], pays = R[2].filter(isIncome), cls = R[3], doms = R[4], act = R[5];
+          var sites = R[0], inv = R[1], pays = R[2].filter(isIncome), cls = R[3], doms = R[4], act = R[5], exps = R[6], epays = R[7], tasks = R[8];
           var now = new Date(), ym = today().slice(0, 7);
           var payDay = function (p) { return (p.paid_on || p.created_at || '').slice(0, 10); };
           var monthRev = sum(pays.filter(function (p) { return payDay(p).slice(0, 7) === ym; }), function (p) { return p.amount; });
+          var monthExp = sum(epays.filter(function (p) { return p.paid_on.slice(0, 7) === ym; }), function (p) { return p.amount; });
           var mrr = sum(sites.filter(function (s) { return s.subscription_status === 'active'; }), function (s) { return PRICE[s.plan]; });
+          var burn = sum(exps, monthlyCost);
           var due = inv.filter(function (i) { return i.status === 'due'; }), od = due.filter(overdue);
           var risk = sites.filter(function (s) { return s.status === 'suspended' || ['payment_failed', 'cancelled', 'suspended'].indexOf(s.subscription_status) > -1; });
           var soon = new Date(Date.now() + 45 * 864e5).toISOString().slice(0, 10);
           var upcoming = doms.filter(function (d) { return d.expires_on <= soon && d.status !== 'transferred'; }).map(function (d) { return { when: d.expires_on, what: 'Domain renewal: ' + d.domain, who: (d.clients || {}).business_name, cid: d.client_id }; })
             .concat(sites.filter(function (s) { return s.term_end && s.term_end <= soon && s.term_end >= today(); }).map(function (s) { return { when: s.term_end, what: '12-month term ends: ' + s.name, who: (s.clients || {}).business_name, cid: s.client_id }; }))
             .concat(due.filter(function (i) { return i.due_date && i.due_date >= today() && i.due_date <= soon; }).map(function (i) { return { when: i.due_date, what: 'Invoice due: ' + (i.number || '') + ' ' + DS.money(i.total), who: (i.clients || {}).business_name, cid: i.client_id }; }))
+            .concat(exps.filter(function (e) { return e.frequency !== 'one_time' && e.next_due && e.next_due <= soon; }).map(function (e) { return { when: e.next_due, what: 'Expense renews: ' + e.description + ' ' + DS.money(e.amount), who: (e.clients || {}).business_name || 'DataSpark (overhead)', cid: e.client_id, exp: true }; }))
             .sort(function (a, b) { return a.when < b.when ? -1 : 1; });
           var months = [];
-          for (var i = 5; i >= 0; i--) { var d = new Date(now.getFullYear(), now.getMonth() - i, 15); months.push({ key: d.toISOString().slice(0, 7), label: d.toLocaleDateString('en-US', { month: 'short' }), v: 0 }); }
+          for (var i = 5; i >= 0; i--) { var d = new Date(now.getFullYear(), now.getMonth() - i, 15); months.push({ key: d.toISOString().slice(0, 7), label: d.toLocaleDateString('en-US', { month: 'short' }), v: 0, e: 0 }); }
           pays.forEach(function (p) { var m = months.filter(function (x) { return x.key === payDay(p).slice(0, 7); })[0]; if (m) m.v += Number(p.amount); });
-          var max = Math.max.apply(null, months.map(function (m) { return m.v; }).concat([1]));
+          epays.forEach(function (p) { var m = months.filter(function (x) { return x.key === p.paid_on.slice(0, 7); })[0]; if (m) m.e += Number(p.amount); });
+          var max = Math.max.apply(null, months.map(function (m) { return Math.max(m.v, m.e); }).concat([1]));
+          var odTasks = tasks.filter(function (t) { return t.due_date && t.due_date <= today(); });
           var stat = function (n, l, cls, small) { return h('div', { class: 'stat ' + (cls || '') }, h('b', { text: n }), h('span', { text: l }), small ? h('small', { text: small }) : null); };
 
           main.replaceChildren(
             head('Dashboard', now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
-              h('div', { class: 'quick' }, h('button', { class: 'btn', text: '+ Client', onclick: function () { clientForm(); } }), h('button', { class: 'btn ghost', text: '+ Invoice', onclick: function () { invoiceForm(); } }), h('button', { class: 'btn ghost', text: 'Record payment', onclick: function () { paymentForm(); } }))),
+              h('div', { class: 'quick' }, h('button', { class: 'btn', text: '+ Client', onclick: function () { clientForm(); } }), h('button', { class: 'btn ghost', text: '+ Invoice', onclick: function () { invoiceForm(); } }),
+                h('button', { class: 'btn ghost', text: 'Record payment', onclick: function () { paymentForm(); } }), h('button', { class: 'btn ghost', text: '+ Expense', onclick: function () { expenseForm(); } }), h('button', { class: 'btn ghost', text: '+ Task', onclick: function () { taskForm(); } }))),
             h('div', { class: 'grid g4', style: 'margin-bottom:16px' },
-              stat(DS.money(monthRev), 'Collected this month', 'accent'), stat(DS.money(mrr), 'Monthly recurring', 'ok', 'Active Care/Pro plans, before tax'),
-              stat(DS.money(sum(due, function (i) { return i.total; })), 'Outstanding', due.length ? 'warn' : '', due.length + ' unpaid invoice' + (due.length === 1 ? '' : 's')),
-              stat(DS.money(sum(od, function (i) { return i.total; })), 'Overdue', od.length ? 'bad' : '', od.length + ' overdue')),
+              stat(DS.money(monthRev), 'Collected this month', 'accent'), stat(DS.money(monthExp), 'Expenses paid this month'),
+              stat(DS.money(monthRev - monthExp), 'Profit this month', monthRev - monthExp >= 0 ? 'ok' : 'bad'),
+              stat(DS.money(mrr), 'Monthly recurring income', 'ok', 'Running costs: ' + DS.money(burn) + '/mo')),
             h('div', { class: 'grid g4', style: 'margin-bottom:18px' },
+              stat(DS.money(sum(due, function (i) { return i.total; })), 'Outstanding', due.length ? 'warn' : '', due.length + ' unpaid · ' + DS.money(sum(od, function (i) { return i.total; })) + ' overdue'),
               stat(cls.filter(function (c) { return c.status === 'active'; }).length, 'Active clients', '', cls.filter(function (c) { return c.status === 'lead'; }).length + ' leads'),
-              stat(sites.filter(function (s) { return s.status === 'live'; }).length, 'Live sites'), stat(sites.filter(function (s) { return s.status === 'preview' || s.status === 'awaiting_payment'; }).length, 'In preview / awaiting payment'),
-              stat(risk.length, 'Need attention', risk.length ? 'bad' : '')),
+              stat(sites.filter(function (s) { return s.status === 'live'; }).length, 'Live sites', '', sites.filter(function (s) { return s.status === 'preview' || s.status === 'awaiting_payment'; }).length + ' in preview'),
+              stat(tasks.length, 'Open tasks', odTasks.length ? 'bad' : '', odTasks.length + ' due today or late')),
             h('div', { class: 'grid g2' },
-              h('div', { class: 'card' }, h('h2', { text: 'Revenue, last 6 months' }), h('div', { class: 'bars' }, months.map(function (m) {
-                return h('div', {}, h('b', { text: m.v ? '$' + Math.round(m.v) : '' }), h('i', { style: 'height:' + Math.max(2, Math.round(m.v / max * 100)) + '%' }), h('span', { text: m.label }));
-              }))),
-              h('div', { class: 'card' }, h('h2', { text: 'Coming up (45 days)' }), upcoming.length ? h('ul', { class: 'timeline' }, upcoming.slice(0, 8).map(function (u) { return h('li', { style: 'cursor:pointer', onclick: function () { openClient(u.cid); } }, h('b', { text: DS.date(u.when) }), ' · ' + u.what + ' · ', h('span', { class: 'muted', text: u.who || '' })); })) : h('p', { class: 'empty', text: 'Nothing due soon.' }))),
+              h('div', { class: 'card' }, h('h2', { text: 'Money in vs out, last 6 months' }), h('div', { class: 'bars' }, months.map(function (m) {
+                return h('div', { title: 'In ' + DS.money(m.v) + ' / Out ' + DS.money(m.e) }, h('b', { text: m.v ? '$' + Math.round(m.v) : '' }),
+                  h('div', { style: 'display:flex;gap:3px;align-items:flex-end;height:100%;width:100%;justify-content:center' },
+                    h('i', { style: 'height:' + Math.max(2, Math.round(m.v / max * 100)) + '%' }), h('i', { style: 'background:#E8B4B4;height:' + Math.max(2, Math.round(m.e / max * 100)) + '%' })), h('span', { text: m.label }));
+              })), h('p', { class: 'small muted', text: 'Purple = collected, red = expenses paid.' })),
+              h('div', { class: 'card' }, h('h2', { text: 'Coming up (45 days)' }), upcoming.length ? h('ul', { class: 'timeline' }, upcoming.slice(0, 9).map(function (u) { return h('li', { style: 'cursor:pointer', onclick: function () { if (u.cid) openClient(u.cid, u.exp ? 'expenses' : undefined); else nav.select('expenses'); } }, h('b', { text: DS.date(u.when) }), ' · ' + u.what + ' · ', h('span', { class: 'muted', text: u.who || '' })); })) : h('p', { class: 'empty', text: 'Nothing due soon.' }))),
+            tasks.length ? h('div', { class: 'card' }, h('div', { class: 'toolbar' }, h('h2', { style: 'margin:0', text: 'Tasks' }), h('button', { class: 'btn ghost sm', text: 'All tasks', onclick: function () { nav.select('tasks'); } })), taskTable(tasks.slice(0, 8), refresh)) : null,
             od.length ? h('div', { class: 'card' }, h('h2', { text: 'Overdue invoices' }), table([['Client', function (i) { return h('b', { text: (i.clients || {}).business_name }); }], ['Invoice', function (i) { return i.number; }], ['Due', function (i) { return DS.date(i.due_date); }], ['Total', function (i) { return DS.money(i.total); }, 'right'],
               ['', function (i) { return h('button', { class: 'btn sm', text: 'Record payment', onclick: function () { paymentForm(i.client_id, i); } }); }]], od, function (i) { openClient(i.client_id, 'billing'); })) : null,
             risk.length ? h('div', { class: 'card' }, h('h2', { text: 'Needs attention' }), table([['Site', function (s) { return s.name; }], ['Client', function (s) { return (s.clients || {}).business_name; }], ['Site status', function (s) { return DS.badge(s.status); }], ['Subscription', function (s) { return DS.badge(s.subscription_status || '-'); }]], risk, function (s) { openClient(s.client_id, 'sites'); })) : null,
@@ -210,6 +230,135 @@
             h('div', { class: 'toolbar' }, bar, rbar), box);
         },
 
+        // ================= TASKS =================
+        tasks: async function (main) {
+          var list = await q(sb.from('tasks').select('*, clients(business_name)').order('status').order('due_date', { nullsFirst: false }).limit(500));
+          var filter = 'open';
+          var bar = h('div'), box = h('div', { class: 'card' });
+          function draw() {
+            bar.replaceChildren(chips([['open', 'Open'], ['late', 'Due today / late'], ['high', 'High priority'], ['done', 'Done'], ['all', 'All']], filter, function (f) { filter = f; draw(); }));
+            var rows = list.filter(function (t) {
+              if (filter === 'open') return t.status !== 'done';
+              if (filter === 'late') return t.status !== 'done' && t.due_date && t.due_date <= today();
+              if (filter === 'high') return t.status !== 'done' && t.priority === 'high';
+              if (filter === 'done') return t.status === 'done';
+              return true;
+            });
+            box.replaceChildren(taskTable(rows, function () { V.tasks(main); }, true));
+          }
+          draw();
+          main.replaceChildren(head('Tasks', 'Your to-do list across all clients.', h('button', { class: 'btn', text: '+ Task', onclick: function () { taskForm(null, null, function () { V.tasks(main); }); } })),
+            h('div', { class: 'toolbar' }, bar, h('span')), box);
+        },
+
+        // ================= EXPENSES =================
+        expenses: async function (main) {
+          var R = await Promise.all([
+            q(sb.from('expenses').select('*, clients(business_name)').order('next_due', { nullsFirst: false })),
+            q(sb.from('expense_payments').select('*, expenses(description,category), clients(business_name)').order('paid_on', { ascending: false }).limit(500))
+          ]);
+          var exps = R[0], epays = R[1];
+          var filter = 'active', who = 'all';
+          var bar = h('div'), wbar = h('div'), box = h('div');
+          function draw() {
+            bar.replaceChildren(chips([['active', 'Active'], ['recurring', 'Recurring'], ['due', 'Due in 30 days'], ['one_time', 'One-time'], ['cancelled', 'Cancelled'], ['all', 'All']], filter, function (f) { filter = f; draw(); }));
+            wbar.replaceChildren(chips([['all', 'Everyone'], ['client', 'Client costs'], ['overhead', 'Business overhead']], who, function (w) { who = w; draw(); }));
+            var in30 = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+            var rows = exps.filter(function (e) {
+              var ok = filter === 'all' || (filter === 'active' && e.status === 'active') || (filter === 'cancelled' && e.status === 'cancelled') || (filter === 'recurring' && e.status === 'active' && e.frequency !== 'one_time') || (filter === 'one_time' && e.frequency === 'one_time') || (filter === 'due' && e.status === 'active' && e.next_due && e.next_due <= in30);
+              return ok && (who === 'all' || (who === 'client' ? !!e.client_id : !e.client_id));
+            });
+            var active = exps.filter(function (e) { return e.status === 'active'; });
+            var ytd = sum(epays.filter(function (p) { return p.paid_on >= today().slice(0, 4) + '-01-01'; }), function (p) { return p.amount; });
+            box.replaceChildren(
+              h('div', { class: 'grid g4', style: 'margin-bottom:16px' },
+                h('div', { class: 'stat accent' }, h('b', { text: DS.money(sum(active, monthlyCost)) }), h('span', { text: 'Recurring cost per month' })),
+                h('div', { class: 'stat' }, h('b', { text: DS.money(sum(active.filter(function (e) { return e.client_id; }), monthlyCost)) }), h('span', { text: 'Client costs per month' })),
+                h('div', { class: 'stat' }, h('b', { text: DS.money(sum(active.filter(function (e) { return !e.client_id; }), monthlyCost)) }), h('span', { text: 'Overhead per month' })),
+                h('div', { class: 'stat' }, h('b', { text: DS.money(ytd) }), h('span', { text: 'Paid this year' }))),
+              h('div', { class: 'card' }, expenseTable(rows, function () { V.expenses(main); }, true)),
+              h('div', { class: 'card' }, h('div', { class: 'toolbar' }, h('h2', { style: 'margin:0', text: 'Expense payments' }), h('button', { class: 'btn ghost sm', text: 'Export CSV', onclick: function () {
+                csv('expense-payments.csv', epays, [['Date', 'paid_on'], ['Client', function (p) { return (p.clients || {}).business_name || 'Overhead'; }], ['Expense', function (p) { return (p.expenses || {}).description; }], ['Category', function (p) { return (p.expenses || {}).category; }], ['Amount', 'amount'], ['Note', 'note']]);
+              } })),
+                table([['Date', function (p) { return DS.date(p.paid_on); }], ['Client', function (p) { return (p.clients || {}).business_name || h('span', { class: 'small muted', text: 'Overhead' }); }], ['Expense', function (p) { return (p.expenses || {}).description; }], ['Note', function (p) { return h('span', { class: 'small', text: p.note || '' }); }], ['Amount', function (p) { return DS.money(p.amount); }, 'right']], epays.slice(0, 50))));
+          }
+          draw();
+          main.replaceChildren(head('Expenses', 'What it costs to run each client and the business: domains, hosting, software, contractors.', h('button', { class: 'btn', text: '+ Expense', onclick: function () { expenseForm(null, null, null, function () { V.expenses(main); }); } })),
+            h('div', { class: 'toolbar' }, bar, wbar), box);
+        },
+
+        // ================= REPORTS =================
+        reports: async function (main) {
+          var R = await Promise.all([
+            q(sb.from('payments').select('*, clients(business_name)').limit(5000)),
+            q(sb.from('expense_payments').select('*, expenses(category,description), clients(business_name)').limit(5000)),
+            q(sb.from('invoices').select('*, clients(business_name)').limit(5000)),
+            q(sb.from('clients').select('id,business_name,status')),
+            q(sb.from('expenses').select('client_id,amount,frequency,status')),
+            q(sb.from('sites').select('client_id,plan,subscription_status'))
+          ]);
+          var pays = R[0].filter(isIncome), epays = R[1], inv = R[2], cls = R[3], exps = R[4], sites = R[5];
+          var period = 'ytd';
+          var pbar = h('div'), box = h('div');
+          var payDay = function (p) { return (p.paid_on || p.created_at || '').slice(0, 10); };
+          function range() {
+            var d = new Date(), y = d.getFullYear(), m = d.getMonth();
+            var iso = function (x) { return x.toISOString().slice(0, 10); };
+            if (period === 'month') return [iso(new Date(y, m, 1)), today()];
+            if (period === 'last') return [iso(new Date(y, m - 1, 1)), iso(new Date(y, m, 0))];
+            if (period === 'ytd') return [y + '-01-01', today()];
+            if (period === '12') return [iso(new Date(y, m - 11, 1)), today()];
+            if (period === 'lastyear') return [(y - 1) + '-01-01', (y - 1) + '-12-31'];
+            return ['0000-01-01', '9999-12-31'];
+          }
+          function draw() {
+            pbar.replaceChildren(chips([['month', 'This month'], ['last', 'Last month'], ['ytd', 'Year to date'], ['12', 'Last 12 months'], ['lastyear', 'Last year'], ['all', 'All time']], period, function (p) { period = p; draw(); }));
+            var r = range(), inR = function (d) { return d >= r[0] && d <= r[1]; };
+            var P = pays.filter(function (p) { return inR(payDay(p)); }), E = epays.filter(function (p) { return inR(p.paid_on); });
+            var paidInv = inv.filter(function (i) { return i.status === 'paid' && inR((i.paid_at || i.created_at).slice(0, 10)); });
+            var rev = sum(P, function (p) { return p.amount; }), exp = sum(E, function (p) { return p.amount; });
+            // by month
+            var byM = {};
+            P.forEach(function (p) { var k = payDay(p).slice(0, 7); (byM[k] = byM[k] || { in: 0, out: 0 }).in += Number(p.amount); });
+            E.forEach(function (p) { var k = p.paid_on.slice(0, 7); (byM[k] = byM[k] || { in: 0, out: 0 }).out += Number(p.amount); });
+            var months = Object.keys(byM).sort().reverse().map(function (k) { return { k: k, in: byM[k].in, out: byM[k].out }; });
+            // by expense category
+            var byCat = {};
+            E.forEach(function (p) { var c = (p.expenses || {}).category || 'other'; byCat[c] = (byCat[c] || 0) + Number(p.amount); });
+            // per client
+            var perClient = cls.map(function (c) {
+              var inC = sum(P.filter(function (p) { return p.client_id === c.id; }), function (p) { return p.amount; });
+              var outC = sum(E.filter(function (p) { return p.client_id === c.id; }), function (p) { return p.amount; });
+              var mrrC = sum(sites.filter(function (s) { return s.client_id === c.id && s.subscription_status === 'active'; }), function (s) { return PRICE[s.plan]; });
+              var costC = sum(exps.filter(function (e) { return e.client_id === c.id && e.status === 'active'; }), monthlyCost);
+              return { c: c, in: inC, out: outC, profit: inC - outC, mrr: mrrC, cost: costC };
+            }).filter(function (x) { return x.in || x.out || x.mrr || x.cost; }).sort(function (a, b) { return b.profit - a.profit; });
+            var overhead = sum(E.filter(function (p) { return !p.client_id; }), function (p) { return p.amount; });
+            var taxCollected = sum(paidInv, function (i) { return i.tax; });
+            var stat = function (n, l, cls, small) { return h('div', { class: 'stat ' + (cls || '') }, h('b', { text: n }), h('span', { text: l }), small ? h('small', { text: small }) : null); };
+            box.replaceChildren(
+              h('p', { class: 'small muted', text: DS.date(r[0] === '0000-01-01' ? null : r[0]) + ' → ' + DS.date(r[1] === '9999-12-31' ? today() : r[1]) }),
+              h('div', { class: 'grid g4', style: 'margin-bottom:16px' }, stat(DS.money(rev), 'Money collected', 'accent'), stat(DS.money(exp), 'Expenses paid'), stat(DS.money(rev - exp), 'Net profit', rev - exp >= 0 ? 'ok' : 'bad', rev ? Math.round((rev - exp) / rev * 100) + '% margin' : ''),
+                stat(DS.money(taxCollected), 'Sales tax on paid invoices', 'warn', 'Set aside for the Texas Comptroller')),
+              h('div', { class: 'grid g2' },
+                h('div', { class: 'card' }, h('h2', { text: 'Profit & loss by month' }), table([['Month', function (m) { return new Date(m.k + '-15').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); }], ['In', function (m) { return DS.money(m.in); }, 'right'], ['Out', function (m) { return DS.money(m.out); }, 'right'], ['Profit', function (m) { return h('b', { style: 'color:' + (m.in - m.out >= 0 ? 'var(--ok)' : 'var(--bad)'), text: DS.money(m.in - m.out) }); }, 'right']], months,
+                  null, ['Total', { v: DS.money(rev), cls: 'right' }, { v: DS.money(exp), cls: 'right' }, { v: DS.money(rev - exp), cls: 'right' }])),
+                h('div', { class: 'card' }, h('h2', { text: 'Expenses by category' }), table([['Category', function (x) { return DS.badge(x[0]); }], ['Amount', function (x) { return DS.money(x[1]); }, 'right'], ['Share', function (x) { return exp ? Math.round(x[1] / exp * 100) + '%' : '-'; }, 'right']],
+                  Object.keys(byCat).map(function (k) { return [k, byCat[k]]; }).sort(function (a, b) { return b[1] - a[1]; })),
+                  h('p', { class: 'small muted', text: 'Business overhead in this period: ' + DS.money(overhead) }))),
+              h('div', { class: 'card' }, h('h2', { text: 'Profit by client' }), table([['Client', function (x) { return h('b', { text: x.c.business_name }); }], ['Collected', function (x) { return DS.money(x.in); }, 'right'], ['Costs paid', function (x) { return DS.money(x.out); }, 'right'],
+                ['Profit', function (x) { return h('b', { style: 'color:' + (x.profit >= 0 ? 'var(--ok)' : 'var(--bad)'), text: DS.money(x.profit) }); }, 'right'], ['Plan / mo', function (x) { return DS.money(x.mrr); }, 'right'], ['Cost to keep live / mo', function (x) { return DS.money(x.cost); }, 'right'],
+                ['Monthly margin', function (x) { return x.mrr ? h('span', { style: 'color:' + (x.mrr - x.cost >= 0 ? 'var(--ok)' : 'var(--bad)'), text: DS.money(x.mrr - x.cost) }) : '-'; }, 'right']], perClient, function (x) { openClient(x.c.id, 'expenses'); })),
+              h('div', { class: 'card' }, h('h2', { text: 'Export for your accountant' }), h('div', { class: 'row' },
+                h('button', { class: 'btn ghost sm', text: 'Payments CSV', onclick: function () { csv('payments.csv', P, [['Date', payDay], ['Client', function (p) { return (p.clients || {}).business_name || ''; }], ['Type', function (p) { return p.source === 'manual' ? 'manual ' + (p.method || '') : p.event_type; }], ['Amount', 'amount'], ['Note', 'note']]); } }),
+                h('button', { class: 'btn ghost sm', text: 'Expenses CSV', onclick: function () { csv('expenses.csv', E, [['Date', 'paid_on'], ['Client', function (p) { return (p.clients || {}).business_name || 'Overhead'; }], ['Expense', function (p) { return (p.expenses || {}).description; }], ['Category', function (p) { return (p.expenses || {}).category; }], ['Amount', 'amount'], ['Note', 'note']]); } }),
+                h('button', { class: 'btn ghost sm', text: 'Paid invoices + tax CSV', onclick: function () { csv('paid-invoices.csv', paidInv, [['Invoice', 'number'], ['Client', function (i) { return (i.clients || {}).business_name; }], ['Description', 'description'], ['Amount', 'amount'], ['Sales tax', 'tax'], ['Total', 'total'], ['Paid', function (i) { return (i.paid_at || '').slice(0, 10); }]]); } })),
+                h('p', { class: 'small muted', text: 'Sales tax shown is from invoices marked paid. Tax collected through the website checkout is in each PayPal payment record. I’m not a tax advisor; confirm filings with your CPA.' })));
+          }
+          draw();
+          main.replaceChildren(head('Reports', 'Profit & loss, client profitability, sales tax and exports.'), h('div', { class: 'toolbar' }, pbar, h('span')), box);
+        },
+
         // ================= CONTENT EDITS =================
         edits: async function (main) {
           var d = await q(sb.from('content_drafts').select('*, sites(name,content,repo,clients(business_name))').order('created_at', { ascending: false }).limit(60));
@@ -273,17 +422,28 @@
             q(sb.from('domains').select('*').eq('client_id', id).order('created_at')),
             q(sb.from('credentials').select('*').eq('client_id', id).order('category').order('label')),
             q(sb.from('requests').select('*, sites(name)').eq('client_id', id).order('created_at', { ascending: false })),
-            q(sb.from('activity').select('*, sites(name)').eq('client_id', id).order('created_at', { ascending: false }).limit(40))
+            q(sb.from('activity').select('*, sites(name)').eq('client_id', id).order('created_at', { ascending: false }).limit(40)),
+            q(sb.from('expenses').select('*').eq('client_id', id).order('status').order('next_due', { nullsFirst: false })),
+            q(sb.from('expense_payments').select('*, expenses(description,category)').eq('client_id', id).order('paid_on', { ascending: false })),
+            q(sb.from('integrations').select('*, sites(name)').eq('client_id', id).order('kind')),
+            q(sb.from('tasks').select('*').eq('client_id', id).order('status').order('due_date', { nullsFirst: false })),
+            q(sb.from('client_notes').select('*').eq('client_id', id).order('created_at', { ascending: false })),
+            q(sb.from('documents').select('*').eq('client_id', id).order('created_at', { ascending: false }))
           ]);
         } catch (e) { main.replaceChildren(h('p', { class: 'empty', text: 'Client not found.' })); return DS.err(e); }
         var c = R[0], sites = R[1], inv = R[2], pays = R[3], doms = R[4], creds = R[5], reqs = R[6], act = R[7];
+        var exps = R[8], epays = R[9], ints = R[10], tasks = R[11], notes = R[12], docs = R[13];
+        var spent = sum(epays, function (p) { return p.amount; });
+        var keepLive = sum(exps.filter(function (e) { return e.status === 'active'; }), monthlyCost);
+        var openTasks = tasks.filter(function (t) { return t.status !== 'done'; }).length;
         var due = inv.filter(function (i) { return i.status === 'due'; });
         var paid = sum(pays.filter(isIncome), function (p) { return p.amount; });
         var mrr = sum(sites.filter(function (s) { return s.subscription_status === 'active'; }), function (s) { return PRICE[s.plan]; });
         var reload = function (t) { openClient(id, typeof t === 'string' ? t : tab); };
         var openReqs = reqs.filter(function (r) { return r.status === 'open' || r.status === 'in_progress'; }).length;
 
-        var TABS = [['overview', 'Overview'], ['sites', 'Sites (' + sites.length + ')'], ['billing', 'Billing'], ['credentials', 'Credentials (' + creds.length + ')'], ['domains', 'Domains (' + doms.length + ')'], ['requests', 'Requests' + (openReqs ? ' (' + openReqs + ')' : '')], ['activity', 'Activity']];
+        var TABS = [['overview', 'Overview'], ['sites', 'Sites & links (' + sites.length + ')'], ['billing', 'Billing'], ['expenses', 'Expenses (' + exps.length + ')'], ['credentials', 'Logins (' + creds.length + ')'], ['integrations', 'Integrations (' + ints.length + ')'],
+          ['domains', 'Domains (' + doms.length + ')'], ['tasks', 'Tasks' + (openTasks ? ' (' + openTasks + ')' : '')], ['notes', 'Notes & files (' + (notes.length + docs.length) + ')'], ['requests', 'Requests' + (openReqs ? ' (' + openReqs + ')' : '')], ['activity', 'Activity']];
         var body = h('div');
         var tabs = h('div', { class: 'tabs' }, TABS.map(function (t) { return h('button', { class: t[0] === tab ? 'on' : '', text: t[1], onclick: function () { reload(t[0]); } }); }));
 
@@ -297,7 +457,10 @@
               h('button', { class: 'btn ghost sm', text: 'Portal invite', onclick: function () { inviteForm(c); } }),
               h('button', { class: 'btn ghost sm', text: '+ Invoice', onclick: function () { invoiceForm(c.id, null, function () { reload('billing'); }); } }),
               h('button', { class: 'btn ghost sm', text: 'Record payment', onclick: function () { paymentForm(c.id, null, function () { reload('billing'); }); } }),
-              h('button', { class: 'btn ghost sm', text: '+ Credential', onclick: function () { credForm(c, sites, null, function () { reload('credentials'); }); } }),
+              h('button', { class: 'btn ghost sm', text: '+ Expense', onclick: function () { expenseForm(c.id, sites, null, function () { reload('expenses'); }); } }),
+              h('button', { class: 'btn ghost sm', text: '+ Login', onclick: function () { credForm(c, sites, null, function () { reload('credentials'); }); } }),
+              h('button', { class: 'btn ghost sm', text: '+ Task', onclick: function () { taskForm(c.id, null, function () { reload('tasks'); }); } }),
+              h('button', { class: 'btn ghost sm', text: '+ Note', onclick: function () { noteForm(c, function () { reload('notes'); }); } }),
               h('button', { class: 'btn sm', text: 'Handover', onclick: function () { handover(c, sites, creds, doms); } }),
               h('button', { class: 'btn ghost sm', text: 'Edit client', onclick: function () { clientForm(c); } }))),
           tabs, body);
@@ -306,8 +469,11 @@
         var T = {
           overview: function () {
             body.replaceChildren(
-              h('div', { class: 'grid g4', style: 'margin-bottom:16px' }, stat(DS.money(paid), 'Paid to date', 'accent'), stat(DS.money(sum(due, function (i) { return i.total; })), 'Balance due', due.length ? 'warn' : ''),
-                stat(DS.money(mrr), 'Monthly plan'), stat(sites.filter(function (s) { return s.status === 'live'; }).length + ' / ' + sites.length, 'Sites live')),
+              h('div', { class: 'grid g4', style: 'margin-bottom:16px' }, stat(DS.money(paid), 'Paid to date', 'accent'), stat(DS.money(spent), 'Spent on this client'),
+                stat(DS.money(paid - spent), 'Profit to date', paid - spent >= 0 ? 'ok' : 'bad'), stat(DS.money(sum(due, function (i) { return i.total; })), 'Balance due', due.length ? 'warn' : '')),
+              h('div', { class: 'grid g4', style: 'margin-bottom:16px' }, stat(DS.money(mrr), 'Monthly plan'), stat(DS.money(keepLive), 'Cost to keep live / mo'),
+                stat(DS.money(mrr - keepLive), 'Monthly margin', mrr - keepLive >= 0 ? 'ok' : 'bad'), stat(sites.filter(function (s) { return s.status === 'live'; }).length + ' / ' + sites.length, 'Sites live')),
+              openTasks ? h('div', { class: 'card' }, h('h2', { text: 'Open tasks' }), taskTable(tasks.filter(function (t) { return t.status !== 'done'; }), reload)) : null,
               h('div', { class: 'grid g2' },
                 h('div', { class: 'card' }, h('h2', { text: 'Contact' }), h('dl', { class: 'kv' },
                   h('dt', { text: 'Contact' }), h('dd', { text: c.contact_name || '-' }), h('dt', { text: 'Email' }), h('dd', {}, h('a', { href: 'mailto:' + c.email, text: c.email })),
@@ -353,7 +519,58 @@
             body.replaceChildren(h('div', { class: 'card' }, table([['Subject', function (r) { return h('b', { text: r.subject }); }], ['Site', function (r) { return (r.sites || {}).name || '-'; }], ['Status', function (r) { return DS.badge(r.status); }], ['Opened', function (r) { return DS.date(r.created_at); }]],
               reqs, function (r) { requestForm(Object.assign({ clients: c }, r), function () { reload('requests'); }); })));
           },
-          activity: function () { body.replaceChildren(h('div', { class: 'card' }, actList(act))); }
+          activity: function () { body.replaceChildren(h('div', { class: 'card' }, actList(act))); },
+          expenses: function () {
+            body.replaceChildren(
+              h('div', { class: 'grid g4', style: 'margin-bottom:16px' }, stat(DS.money(keepLive) + '/mo', 'Cost to keep live', 'accent'), stat(DS.money(mrr) + '/mo', 'Client pays'),
+                stat(DS.money(mrr - keepLive) + '/mo', 'Monthly margin', mrr - keepLive >= 0 ? 'ok' : 'bad'), stat(DS.money(spent), 'Spent to date')),
+              h('div', { class: 'card' }, h('div', { class: 'toolbar' }, h('h2', { style: 'margin:0', text: 'Expenses for this client' }), h('button', { class: 'btn sm', text: '+ Expense', onclick: function () { expenseForm(c.id, sites, null, reload); } })), expenseTable(exps, reload, false, sites)),
+              h('div', { class: 'card' }, h('h2', { text: 'Expense payments' }), table([['Date', function (p) { return DS.date(p.paid_on); }], ['Expense', function (p) { return (p.expenses || {}).description; }], ['Note', function (p) { return h('span', { class: 'small', text: p.note || '' }); }], ['Amount', function (p) { return DS.money(p.amount); }, 'right']], epays,
+                null, ['', '', { v: 'Total', cls: 'small' }, { v: DS.money(spent), cls: 'right' }])));
+          },
+          integrations: function () {
+            var tone = { active: 'ok', broken: 'bad', pending: 'warn', removed: 'muted' };
+            body.replaceChildren(h('div', { class: 'card' }, h('div', { class: 'toolbar' }, h('h2', { style: 'margin:0', text: 'Integrations & connected services' }), h('button', { class: 'btn sm', text: '+ Integration', onclick: function () { integrationForm(c, sites, creds, null, reload); } })),
+              table([['Service', function (x) { return [h('b', { text: x.name }), h('div', { class: 'small muted', text: x.kind })]; }], ['Account / ID', function (x) { return x.account_id ? h('div', { class: 'row' }, h('span', { class: 'secret', text: x.account_id }), h('button', { class: 'btn ghost sm', text: 'Copy', onclick: function () { copy(x.account_id); } })) : '-'; }],
+                ['Site', function (x) { return (x.sites || {}).name || 'All'; }], ['Link', function (x) { return x.url ? h('a', { href: x.url, target: '_blank', rel: 'noopener', text: 'Open' }) : '-'; }],
+                ['Login', function (x) { var k = creds.filter(function (y) { return y.id === x.credential_id; })[0]; return k ? h('a', { href: '#', text: k.label, onclick: function (e) { e.preventDefault(); reload('credentials'); } }) : '-'; }],
+                ['Status', function (x) { return h('span', { class: 'badge ' + (tone[x.status] || ''), text: x.status }); }]], ints, function (x) { integrationForm(c, sites, creds, x, reload); })));
+          },
+          tasks: function () {
+            body.replaceChildren(h('div', { class: 'card' }, h('div', { class: 'toolbar' }, h('h2', { style: 'margin:0', text: 'Tasks' }), h('button', { class: 'btn sm', text: '+ Task', onclick: function () { taskForm(c.id, null, reload); } })), taskTable(tasks, reload)));
+          },
+          notes: function () {
+            var file = h('input', { type: 'file', multiple: true });
+            var kind = h('select', {}, opt(['agreement', 'intake', 'invoice', 'receipt', 'brand', 'content', 'other'], 'agreement'));
+            var upBtn = h('button', { class: 'btn sm', text: 'Upload', onclick: async function () {
+              if (!file.files.length) return DS.toast('Choose a file first', true);
+              upBtn.disabled = true;
+              try {
+                for (var i = 0; i < file.files.length; i++) {
+                  var f = file.files[i]; if (f.size > 25 * 1024 * 1024) { DS.toast(f.name + ' is over 25 MB', true); continue; }
+                  var path = c.id + '/' + Date.now() + '-' + f.name.replace(/[^\w.\-]+/g, '_');
+                  var up = await sb.storage.from('client-docs').upload(path, f, { contentType: f.type || 'application/octet-stream' });
+                  if (up.error) throw up.error;
+                  await q(sb.from('documents').insert({ client_id: c.id, name: f.name, kind: kind.value, path: path, size: f.size, signed_on: kind.value === 'agreement' ? today() : null }));
+                }
+                DS.toast('Uploaded'); reload('notes');
+              } catch (e) { DS.err(e); upBtn.disabled = false; }
+            } });
+            body.replaceChildren(
+              c.agreement_signed_on ? null : h('div', { class: 'note warn small', text: 'No agreement date on file. Upload the signed Client Service Agreement here and set the date under Edit client.' }),
+              h('div', { class: 'grid g2' },
+                h('div', { class: 'card' }, h('div', { class: 'toolbar' }, h('h2', { style: 'margin:0', text: 'Notes & communication' }), h('button', { class: 'btn sm', text: '+ Note', onclick: function () { noteForm(c, reload); } })),
+                  notes.length ? h('ul', { class: 'timeline' }, notes.map(function (n) {
+                    return h('li', {}, h('div', { class: 'row', style: 'justify-content:space-between' }, h('span', {}, h('span', { class: 'badge muted', text: n.kind }), h('span', { class: 'small muted', text: ' ' + DS.when(n.created_at) })),
+                      h('button', { class: 'btn ghost sm', text: 'Delete', onclick: async function () { if (!window.confirm('Delete this note?')) return; try { await q(sb.from('client_notes').delete().eq('id', n.id)); reload('notes'); } catch (e) { DS.err(e); } } })),
+                      h('div', { style: 'white-space:pre-wrap;margin-top:4px', text: n.body }));
+                  })) : h('p', { class: 'empty', text: 'Log calls, emails and meetings here.' })),
+                h('div', { class: 'card' }, h('h2', { text: 'Files' }), h('p', { class: 'small muted', text: 'Signed agreements, intake forms, receipts, brand files. Private: only admins can open them.' }),
+                  h('div', { class: 'grid g2' }, F('Type', kind), F('File', file)), upBtn,
+                  h('div', { style: 'margin-top:14px' }, table([['File', function (d) { return [h('b', { text: d.name }), h('div', { class: 'small muted', text: (d.size ? Math.round(d.size / 1024) + ' KB \u00b7 ' : '') + DS.date(d.created_at) })]; }], ['Type', function (d) { return DS.badge(d.kind); }],
+                    ['', function (d) { return h('div', { class: 'row' }, h('button', { class: 'btn ghost sm', text: 'Open', onclick: async function () { try { var r = await sb.storage.from('client-docs').createSignedUrl(d.path, 300); if (r.error) throw r.error; window.open(r.data.signedUrl, '_blank'); } catch (e) { DS.err(e); } } }),
+                      h('button', { class: 'btn ghost sm', text: 'Delete', onclick: async function () { if (!window.confirm('Delete ' + d.name + ' permanently?')) return; try { await sb.storage.from('client-docs').remove([d.path]); await q(sb.from('documents').delete().eq('id', d.id)); reload('notes'); } catch (e) { DS.err(e); } } })); }]], docs)))));
+          }
         };
         (T[tab] || T.overview)();
 
@@ -391,7 +608,13 @@
               h('dt', { text: 'Term' }), h('dd', { text: DS.date(s.term_start) + ' → ' + DS.date(s.term_end) }),
               h('dt', { text: 'Domain' }), h('dd', { text: s.domain || '-' }),
               h('dt', { text: 'Links' }), h('dd', {}, s.preview_url ? h('a', { href: s.preview_url, target: '_blank', text: 'Preview' }) : null, s.preview_url && s.live_url ? ' · ' : '', s.live_url ? h('a', { href: s.live_url, target: '_blank', text: 'Live' }) : null, !s.preview_url && !s.live_url ? '-' : null),
-              h('dt', { text: 'Repo / host' }), h('dd', {}, s.repo ? h('a', { href: 'https://github.com/' + s.repo, target: '_blank', text: s.repo }) : '-', ' · ' + s.host),
+              h('dt', { text: 'Repo / host' }), h('dd', {}, s.repo ? h('a', { href: 'https://github.com/' + s.repo, target: '_blank', text: s.repo }) : '-', ' \u00b7 ' + s.host + (s.hosting_project ? ' (' + s.hosting_project + ')' : '')),
+              h('dt', { text: 'Site admin / CMS' }), h('dd', {}, s.admin_url ? h('a', { href: s.admin_url, target: '_blank', rel: 'noopener', text: s.admin_url }) : '-'),
+              h('dt', { text: 'DNS' }), h('dd', { text: s.dns_provider || '-' }),
+              h('dt', { text: 'Launched' }), h('dd', { text: DS.date(s.launched_on) }),
+              s.notes ? [h('dt', { text: 'Notes' }), h('dd', { style: 'white-space:pre-wrap', text: s.notes })] : null,
+              h('dt', { text: 'Logins' }), h('dd', {}, (function () { var l = creds.filter(function (k) { return k.site_id === s.id || !k.site_id; }); return l.length ? l.map(function (k) { return h('span', { class: 'badge muted', style: 'margin:0 4px 4px 0', text: k.label }); }) : '-'; })()),
+              h('dt', { text: 'Integrations' }), h('dd', {}, (function () { var l = ints.filter(function (x) { return x.site_id === s.id || !x.site_id; }); return l.length ? l.map(function (x) { return h('span', { class: 'badge', style: 'margin:0 4px 4px 0', text: x.name }); }) : '-'; })()),
               h('dt', { text: 'Last published' }), h('dd', { text: DS.when(s.last_published_at) })),
             h('div', { class: 'row', style: 'margin-top:14px' },
               h('button', { class: 'btn ghost sm', text: 'Edit site', onclick: function () { siteForm(c.id, s, reload); } }),
@@ -399,6 +622,162 @@
               s.status === 'suspended' ? h('button', { class: 'btn ok sm', text: 'Restore site', onclick: function () { siteAction('unsuspend', s, null, reload); } })
                 : h('button', { class: 'btn bad sm', text: 'Suspend site', onclick: function () { suspendForm(s, reload); } })));
         }
+      }
+
+      // ================= TASKS / EXPENSES / INTEGRATIONS / NOTES =================
+      function taskTable(list, done, showClient) {
+        var pri = { high: 'bad', normal: '', low: 'muted' };
+        return table([
+          ['', function (t) { var cb = h('input', { type: 'checkbox', checked: t.status === 'done', title: 'Mark done' }); cb.addEventListener('change', async function () { try { await q(sb.from('tasks').update({ status: cb.checked ? 'done' : 'todo', completed_at: cb.checked ? new Date().toISOString() : null }).eq('id', t.id)); counts(); done(); } catch (e) { DS.err(e); } }); return cb; }],
+          ['Task', function (t) { return [h('b', { style: t.status === 'done' ? 'text-decoration:line-through;color:var(--muted)' : '', text: t.title }), t.notes ? h('div', { class: 'small muted', text: t.notes.slice(0, 120) }) : null]; }],
+          showClient !== false ? ['Client', function (t) { return t.client_id ? h('a', { href: '#', text: (t.clients || {}).business_name || 'Open', onclick: function (e) { e.preventDefault(); openClient(t.client_id, 'tasks'); } }) : h('span', { class: 'small muted', text: 'General' }); }] : null,
+          ['Due', function (t) { return t.due_date ? h('span', { style: t.status !== 'done' && t.due_date < today() ? 'color:var(--bad);font-weight:600' : '', text: DS.date(t.due_date) }) : '-'; }],
+          ['Priority', function (t) { return h('span', { class: 'badge ' + pri[t.priority], text: t.priority }); }],
+          ['Status', function (t) { return DS.badge(t.status === 'todo' ? 'open' : t.status === 'doing' ? 'in_progress' : 'done'); }]
+        ].filter(Boolean), list, function (t) { taskForm(t.client_id, t, done); });
+      }
+
+      async function taskForm(clientId, t, done) {
+        t = t || {};
+        var csel = await clientSelect(clientId || t.client_id);
+        csel.required = false; csel.firstChild.textContent = 'General (no client)';
+        var notes = h('textarea', { name: 'notes' }); notes.value = t.notes || '';
+        var form = h('form', {}, F('Task', inp('title', t.title, 'text', { required: true, placeholder: 'Connect domain, renew SSL, follow up on invoice...' })), F('Client', csel),
+          h('div', { class: 'grid g3' }, F('Due date', inp('due_date', t.due_date, 'date')), F('Priority', h('select', { name: 'priority' }, opt(['low', 'normal', 'high'], t.priority || 'normal'))), F('Status', h('select', { name: 'status' }, opt(['todo', 'doing', 'done'], t.status || 'todo', ['to do', 'doing', 'done'])))),
+          F('Notes', notes));
+        var actions = [h('button', { class: 'btn', text: 'Save', onclick: async function () {
+          if (!form.reportValidity()) return;
+          var d = nullify(DS.formData(form)); d.completed_at = d.status === 'done' ? (t.completed_at || new Date().toISOString()) : null;
+          try { if (t.id) await q(sb.from('tasks').update(d).eq('id', t.id)); else await q(sb.from('tasks').insert(d)); m.remove(); DS.toast('Saved'); counts(); (done || refresh)(); } catch (e) { DS.err(e); }
+        } })];
+        if (t.id) actions.unshift(h('button', { class: 'btn bad', text: 'Delete', onclick: async function () { if (!window.confirm('Delete this task?')) return; try { await q(sb.from('tasks').delete().eq('id', t.id)); m.remove(); counts(); (done || refresh)(); } catch (e) { DS.err(e); } } }));
+        var m = DS.modal(t.id ? 'Edit task' : 'New task', form, actions);
+      }
+
+      function expenseTable(list, done, showClient, sites) {
+        var in30 = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+        return table([
+          ['Expense', function (e) { return [h('b', { text: e.description }), h('div', { class: 'small muted', text: [e.vendor, e.billable ? 'billable to client' : ''].filter(Boolean).join(' · ') })]; }],
+          showClient ? ['Client', function (e) { return e.client_id ? h('a', { href: '#', text: (e.clients || {}).business_name, onclick: function (ev) { ev.preventDefault(); openClient(e.client_id, 'expenses'); } }) : h('span', { class: 'small muted', text: 'Overhead' }); }] : null,
+          ['Category', function (e) { return DS.badge(e.category); }],
+          ['Amount', function (e) { return DS.money(e.amount) + (e.frequency === 'monthly' ? '/mo' : e.frequency === 'yearly' ? '/yr' : ''); }, 'right'],
+          ['Per month', function (e) { return e.frequency === 'one_time' ? '-' : DS.money(monthlyCost(e)); }, 'right'],
+          ['Next due', function (e) { if (e.frequency === 'one_time' || e.status !== 'active') return '-'; return e.next_due ? h('span', { style: e.next_due < today() ? 'color:var(--bad);font-weight:600' : e.next_due <= in30 ? 'color:var(--warn);font-weight:600' : '', text: DS.date(e.next_due) }) : '-'; }],
+          ['Status', function (e) { return e.status === 'active' ? DS.badge('active') : DS.badge('cancelled'); }],
+          ['', function (e) { return e.status === 'active' ? h('button', { class: 'btn ghost sm', text: e.frequency === 'one_time' ? 'Record paid' : 'Mark paid / renewed', onclick: function () { payExpenseForm(e, done); } }) : null; }]
+        ].filter(Boolean), list, function (e) { expenseForm(e.client_id, sites, e, done); },
+          ['', showClient ? '' : null, { v: 'Recurring / mo', cls: 'small' }, '', { v: DS.money(sum(list.filter(function (e) { return e.status === 'active'; }), monthlyCost)), cls: 'right' }, '', '', ''].filter(function (x) { return x !== null; }));
+      }
+
+      async function expenseForm(clientId, sites, e, done) {
+        e = e || {};
+        var csel = await clientSelect(clientId || e.client_id);
+        csel.required = false; csel.firstChild.textContent = 'Business overhead (no client)';
+        var freq = h('select', { name: 'frequency' }, opt(['one_time', 'monthly', 'yearly'], e.frequency || 'yearly', ['one-time', 'monthly', 'yearly']));
+        var start = inp('start_date', e.start_date || today(), 'date'), next = inp('next_due', e.next_due, 'date');
+        var paidNow = h('label', { class: 'f', hidden: !!e.id }, h('input', { type: 'checkbox', name: 'paid_now', checked: true }), 'I paid this today (records the first payment)');
+        function autoNext() { if (e.id || freq.value === 'one_time' || !start.value) return; var d = new Date(start.value + 'T12:00:00'); if (freq.value === 'monthly') d.setMonth(d.getMonth() + 1); else d.setFullYear(d.getFullYear() + 1); next.value = d.toISOString().slice(0, 10); }
+        freq.addEventListener('change', autoNext); start.addEventListener('change', autoNext); autoNext();
+        var notes = h('textarea', { name: 'notes' }); notes.value = e.notes || '';
+        var presets = h('select', { onchange: function () { var v = presets.value.split('|'); if (!v[0]) return; form.querySelector('[name=category]').value = v[0]; form.querySelector('[name=description]').value = v[1]; form.querySelector('[name=vendor]').value = v[2]; form.querySelector('[name=amount]').value = v[3]; freq.value = v[4]; autoNext(); } },
+          opt(['', 'domain|Domain registration (.com)|Cloudflare Registrar|10.44|yearly', 'domain|Domain registration (.com)|Namecheap|14.98|yearly', 'hosting|Vercel Pro seat|Vercel|20|monthly', 'hosting|Cloudflare Workers Paid|Cloudflare|5|monthly', 'email|Google Workspace (1 user)|Google|7|monthly', 'email|Zoho Mail Lite (1 user)|Zoho|1|monthly', 'software|Supabase Pro|Supabase|25|monthly', 'media|Stock photos|', 'contractor|Freelancer / contractor|'],
+            '', ['Quick fill...', 'Domain .com at Cloudflare (~$10.44/yr)', 'Domain .com at Namecheap (~$14.98/yr)', 'Vercel Pro seat ($20/mo)', 'Cloudflare Workers Paid ($5/mo)', 'Google Workspace ($7/mo)', 'Zoho Mail Lite ($1/mo)', 'Supabase Pro ($25/mo)', 'Stock photos', 'Contractor']));
+        var form = h('form', {}, e.id ? null : F('Quick fill', presets, '(check current prices)'), F('Client', csel),
+          h('div', { class: 'grid g2' }, F('Description', inp('description', e.description, 'text', { required: true, placeholder: 'Domain: clientbusiness.com' })), F('Vendor', inp('vendor', e.vendor, 'text', { placeholder: 'Cloudflare, Google, Namecheap...' })),
+            F('Category', h('select', { name: 'category' }, opt(['domain', 'hosting', 'email', 'software', 'plugin', 'media', 'contractor', 'advertising', 'payment_fees', 'tools', 'other'], e.category || 'domain'))), F('Amount', inp('amount', e.amount, 'number', { step: '0.01', min: '0', required: true })),
+            F('How often', freq), F('Status', h('select', { name: 'status' }, opt(['active', 'cancelled'], e.status || 'active'))),
+            F('Start date', start), F('Next due / renewal', next)),
+          h('label', { class: 'f' }, h('input', { type: 'checkbox', name: 'auto_renew', checked: e.auto_renew !== false }), 'Auto-renews'),
+          h('label', { class: 'f' }, h('input', { type: 'checkbox', name: 'billable', checked: !!e.billable }), 'Billable to the client (bill it on an invoice)'),
+          paidNow, F('Notes', notes));
+        var actions = [h('button', { class: 'btn', text: 'Save', onclick: async function () {
+          if (!form.reportValidity()) return;
+          var d = nullify(DS.formData(form)); var pay = d.paid_now; delete d.paid_now;
+          if (d.frequency === 'one_time') d.next_due = null;
+          try {
+            if (e.id) await q(sb.from('expenses').update(d).eq('id', e.id));
+            else {
+              var saved = await q(sb.from('expenses').insert(d).select().single());
+              if (pay) { await q(sb.from('expense_payments').insert({ expense_id: saved.id, client_id: saved.client_id, amount: saved.amount, paid_on: saved.start_date || today(), note: 'Initial payment' })); }
+            }
+            m.remove(); DS.toast('Expense saved'); (done || refresh)();
+          } catch (er) { DS.err(er); }
+        } })];
+        if (e.id) actions.unshift(h('button', { class: 'btn bad', text: 'Delete', onclick: async function () { if (!window.confirm('Delete this expense and its payment history?')) return; try { await q(sb.from('expenses').delete().eq('id', e.id)); m.remove(); (done || refresh)(); } catch (er) { DS.err(er); } } }));
+        var m = DS.modal(e.id ? 'Edit expense' : 'New expense', form, actions);
+      }
+
+      function payExpenseForm(e, done) {
+        var form = h('form', {}, h('p', { class: 'small muted', text: e.description + (e.frequency !== 'one_time' ? ' · next due ' + DS.date(e.next_due) : '') }),
+          h('div', { class: 'grid g2' }, F('Amount paid', inp('amount', e.amount, 'number', { step: '0.01', min: '0', required: true })), F('Date paid', inp('paid_on', today(), 'date'))),
+          F('Note', inp('note', '', 'text', { placeholder: 'Receipt / order #' })),
+          e.frequency !== 'one_time' ? h('p', { class: 'small muted', text: 'The next due date moves forward one ' + (e.frequency === 'monthly' ? 'month' : 'year') + '.' }) : null);
+        var m = DS.modal('Record expense payment', form, h('button', { class: 'btn', text: 'Save', onclick: async function () {
+          if (!form.reportValidity()) return;
+          var d = DS.formData(form);
+          try { await rpc('pay_expense', { p_expense: e.id, p_amount: Number(d.amount), p_paid_on: d.paid_on || null, p_note: d.note || null }); m.remove(); DS.toast('Recorded'); (done || refresh)(); } catch (er) { DS.err(er); }
+        } }));
+      }
+
+      var INT_KINDS = ['Google Analytics', 'Google Search Console', 'Google Business Profile', 'Google Tag Manager', 'Google Ads', 'Meta Pixel', 'Facebook Page', 'Instagram', 'Stripe', 'PayPal', 'Square', 'Calendly', 'Booking tool', 'Contact form', 'Email marketing', 'Live chat', 'Reviews widget', 'Google Maps', 'CMS', 'Other'];
+      function integrationForm(c, sites, creds, x, done) {
+        x = x || {};
+        var notes = h('textarea', { name: 'notes' }); notes.value = x.notes || '';
+        var kind = h('select', { name: 'kind' }, opt(INT_KINDS, x.kind || 'Google Analytics'));
+        var name = inp('name', x.name, 'text', { required: true });
+        kind.addEventListener('change', function () { if (!name.value || INT_KINDS.indexOf(name.value) > -1) name.value = kind.value; });
+        if (!x.id) name.value = kind.value;
+        var form = h('form', {}, h('div', { class: 'grid g2' }, F('Type', kind), F('Name', name),
+          F('Account / property ID', inp('account_id', x.account_id, 'text', { placeholder: 'G-XXXXXXX, acct_..., profile ID' })), F('Dashboard link', inp('url', x.url, 'url', { placeholder: 'https://' })),
+          F('Site', h('select', { name: 'site_id' }, h('option', { value: '', text: 'All sites' }), sites.map(function (s) { return h('option', { value: s.id, text: s.name, selected: s.id === x.site_id }); }))),
+          F('Status', h('select', { name: 'status' }, opt(['pending', 'active', 'broken', 'removed'], x.status || 'active'))),
+          F('Login for it', h('select', { name: 'credential_id' }, h('option', { value: '', text: 'None' }), creds.map(function (k) { return h('option', { value: k.id, text: k.label, selected: k.id === x.credential_id }); })), '(from Logins)')),
+          F('Notes', notes));
+        var actions = [h('button', { class: 'btn', text: 'Save', onclick: async function () {
+          if (!form.reportValidity()) return;
+          var d = nullify(DS.formData(form)); d.client_id = c.id;
+          try { if (x.id) await q(sb.from('integrations').update(d).eq('id', x.id)); else await q(sb.from('integrations').insert(d)); m.remove(); DS.toast('Saved'); done(); } catch (e) { DS.err(e); }
+        } })];
+        if (x.id) actions.unshift(h('button', { class: 'btn bad', text: 'Delete', onclick: async function () { if (!window.confirm('Delete this integration?')) return; try { await q(sb.from('integrations').delete().eq('id', x.id)); m.remove(); done(); } catch (e) { DS.err(e); } } }));
+        var m = DS.modal(x.id ? 'Edit integration' : 'Add integration', form, actions);
+      }
+
+      function noteForm(c, done) {
+        var body = h('textarea', { name: 'body', required: true, style: 'min-height:140px', placeholder: 'What was discussed, decided or promised?' });
+        var form = h('form', {}, F('Type', h('select', { name: 'kind' }, opt(['note', 'call', 'email', 'meeting', 'text'], 'note'))), F('Note', body));
+        var m = DS.modal('Add note: ' + c.business_name, form, h('button', { class: 'btn', text: 'Save', onclick: async function () {
+          if (!form.reportValidity()) return;
+          var d = DS.formData(form);
+          try { await q(sb.from('client_notes').insert({ client_id: c.id, kind: d.kind, body: d.body, created_by: session.user.id })); m.remove(); DS.toast('Saved'); done(); } catch (e) { DS.err(e); }
+        } }));
+      }
+
+      // global search (top bar)
+      var searchBox = document.querySelector('#ds-search');
+      if (searchBox) {
+        var results = h('div', { class: 'search-results', hidden: true });
+        searchBox.parentNode.appendChild(results);
+        var timer;
+        searchBox.addEventListener('input', function () {
+          clearTimeout(timer);
+          var term = searchBox.value.trim();
+          if (term.length < 2) { results.hidden = true; return; }
+          timer = setTimeout(async function () {
+            var like = '%' + term.replace(/[%_,()]/g, ' ') + '%';
+            var R = await Promise.all([
+              sb.from('clients').select('id,business_name,email').or('business_name.ilike.' + like + ',email.ilike.' + like + ',phone.ilike.' + like + ',contact_name.ilike.' + like).limit(6),
+              sb.from('sites').select('client_id,name,domain,clients(business_name)').or('domain.ilike.' + like + ',name.ilike.' + like + ',live_url.ilike.' + like).limit(5),
+              sb.from('invoices').select('client_id,number,total,clients(business_name)').ilike('number', like).limit(5)
+            ]);
+            var items = [];
+            (R[0].data || []).forEach(function (c) { items.push([c.id, c.business_name, c.email, 'overview']); });
+            (R[1].data || []).forEach(function (s) { items.push([s.client_id, (s.domain || s.name), 'Site · ' + ((s.clients || {}).business_name || ''), 'sites']); });
+            (R[2].data || []).forEach(function (i) { items.push([i.client_id, i.number + ' · ' + DS.money(i.total), 'Invoice · ' + ((i.clients || {}).business_name || ''), 'billing']); });
+            results.replaceChildren(items.length ? items.map(function (it) { return h('button', { onclick: function () { results.hidden = true; searchBox.value = ''; openClient(it[0], it[3]); } }, h('b', { text: it[1] }), h('span', { text: it[2] })); }) : h('p', { class: 'small muted', style: 'padding:10px', text: 'No matches' }));
+            results.hidden = false;
+          }, 220);
+        });
+        document.addEventListener('click', function (e) { if (!e.target.closest('.search')) results.hidden = true; });
       }
 
       // ================= FORMS =================
@@ -413,7 +792,8 @@
         var form = h('form', {}, h('div', { class: 'grid g2' }, F('Business name', inp('business_name', c.business_name, 'text', { required: true })), F('Status', h('select', { name: 'status' }, opt(['lead', 'active', 'past'], c.status || 'lead'))),
           F('Contact name', inp('contact_name', c.contact_name)), F('Phone', inp('phone', c.phone, 'tel')),
           F('Email', inp('email', c.email, 'email', { required: true }), '(they sign in with this)'), F('Current website', inp('website', c.website, 'url', { placeholder: 'https://' })),
-          F('Address', inp('address', c.address))), F('Private notes', notes));
+          F('Address', inp('address', c.address)), F('How they found us', inp('source', c.source, 'text', { placeholder: 'Referral, Google, Facebook...' })),
+          F('Agreement signed on', inp('agreement_signed_on', c.agreement_signed_on, 'date'))), F('Private notes', notes));
         var m = DS.modal(c.id ? 'Edit client' : 'New client', form, h('button', { class: 'btn', text: 'Save', onclick: async function () {
           if (!form.reportValidity()) return;
           var d = nullify(DS.formData(form));
@@ -561,7 +941,10 @@
             F('Preview URL', inp('preview_url', s.preview_url, 'url')), F('Live URL', inp('live_url', s.live_url, 'url')),
             F('Domain', inp('domain', s.domain, 'text', { placeholder: 'clientbusiness.com' })), F('GitHub repo', inp('repo', s.repo, 'text', { placeholder: 'datasparktech/client-name' })),
             F('PayPal subscription ID', inp('paypal_subscription_id', s.paypal_subscription_id, 'text', { placeholder: 'I-XXXXXXXX' })), F('Subscription status', h('select', { name: 'subscription_status' }, opt(['', 'active', 'payment_failed', 'suspended', 'cancelled', 'expired'], s.subscription_status || '', ['none', 'active', 'payment failed', 'suspended', 'cancelled', 'expired']))),
-            F('Term start', inp('term_start', s.term_start, 'date')), F('Term end', inp('term_end', s.term_end, 'date'), '(12-month minimum)')),
+            F('Term start', inp('term_start', s.term_start, 'date')), F('Term end', inp('term_end', s.term_end, 'date'), '(12-month minimum)'),
+            F('Site admin / CMS URL', inp('admin_url', s.admin_url, 'url', { placeholder: 'https://.../admin' })), F('DNS provider', inp('dns_provider', s.dns_provider, 'text', { placeholder: 'Cloudflare, GoDaddy...' })),
+            F('Hosting project name', inp('hosting_project', s.hosting_project, 'text', { placeholder: 'Cloudflare Pages project' })), F('Launched on', inp('launched_on', s.launched_on, 'date'))),
+          F('Site notes', (function () { var t = h('textarea', { name: 'notes' }); t.value = s.notes || ''; return t; })()),
           h('label', { class: 'f' }, h('input', { type: 'checkbox', name: 'paid_in_full', checked: !!s.paid_in_full }), 'Paid in full (client may request ownership transfer)'));
         var st = form.querySelector('[name=status]'), tip = h('p', { class: 'note warn small', hidden: s.status !== 'live', text: 'Only set Live after payment has cleared. Never connect the client’s domain before that.' });
         form.prepend(tip); st.addEventListener('change', function () { tip.hidden = st.value !== 'live'; });
