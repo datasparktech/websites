@@ -875,7 +875,7 @@ PAY_BODY = f'''<section class="dark page-hero pay-hero">
 </section>
 <script>window.DS_PAY={{tax:{TAX},care:"{PLAN_CARE}",pro:"{PLAN_PRO}",notify:"{FORM_ENDPOINT}"}};</script>
 <script src="https://www.paypal.com/sdk/js?client-id={PAYPAL_CLIENT_ID}&currency=USD&components=buttons&enable-funding=venmo&disable-funding=paylater" data-namespace="paypal_pay" defer></script>
-<script src="https://www.paypal.com/sdk/js?client-id={PAYPAL_CLIENT_ID}&vault=true&intent=subscription&components=buttons" data-namespace="paypal_sub" defer></script>
+<script src="https://www.paypal.com/sdk/js?client-id={PAYPAL_CLIENT_ID}&vault=true&intent=subscription&components=buttons&disable-funding=credit,paylater" data-namespace="paypal_sub" defer></script>
 <script src="assets/js/pay.js?v={ver('assets/js/pay.js')}" defer></script>'''
 
 PAGES['pay.html'] = ('Secure Payment | DataSpark Tech LLC', 'Secure payment for approved DataSpark Tech LLC website clients.', PAY_BODY)
