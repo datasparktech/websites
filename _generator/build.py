@@ -201,6 +201,70 @@ FAQ_PRICING = [
  ('Do you work outside Dallas?', 'Yes. We&rsquo;re based in Dallas, TX and work with local businesses across the US. Everything happens online.'),
 ]
 
+
+# ------------------------------------------------------------------ custom illustrations (meaningful visuals per service)
+STAR5 = '<span class="st">★★★★★</span>'
+ILLO = {}
+ILLO['design'] = f'''<div class="media illo illo-design clip" role="img" aria-label="Illustration: a custom website design shown on desktop and phone with design tools">
+  <div class="grid-bg"></div>
+  <div class="i-browser fl1">
+    <div class="i-tb"><i></i><i></i><i></i><span>yourbusiness.com</span></div>
+    <div class="i-site">
+      <div class="i-nav"><b>Lone Star Plumbing</b><span></span><span></span><span></span><em>Call now</em></div>
+      <div class="i-hero"><div><small>Dallas &middot; Licensed &amp; insured</small><h5>Fast, honest plumbing</h5><p></p><p class="s"></p><em>Get a free quote</em></div><div class="i-photo"></div></div>
+      <div class="i-cards"><div><i></i><b>Leak repair</b></div><div><i></i><b>Water heaters</b></div><div><i></i><b>Drain cleaning</b></div></div>
+    </div>
+    <span class="guide gx"></span><span class="guide gy"></span>
+  </div>
+  <div class="i-phone fl2"><div class="notch"></div><div class="i-pscreen"><b>Lone Star Plumbing</b><div class="i-photo sm"></div><h6>Fast, honest plumbing</h6><em>Call now</em><div class="ln"></div><div class="ln s"></div></div></div>
+  <div class="i-panel fl3"><small>Brand</small><div class="sw"><i style="background:#123C69"></i><i style="background:#1F6F8B"></i><i style="background:#FFB703"></i><i style="background:#F5F8FB;border:1px solid #ddd"></i></div><small>Type</small><div class="aa">Aa <span>Outfit &middot; Bold</span></div></div>
+  <div class="i-cursor fl1"><svg viewBox="0 0 24 24"><path d="M4 2l16 9-7 2-3 7z" fill="#0B0920" stroke="#fff" stroke-width="1.5"/></svg><span>Designer</span></div>
+</div>'''
+
+ILLO['seo'] = f'''<div class="media illo illo-seo clip" role="img" aria-label="Illustration: a local search for plumber near me with a map and your business ranked first">
+  <div class="i-map"><svg viewBox="0 0 400 320" preserveAspectRatio="xMidYMid slice"><rect width="400" height="320" fill="#E8F1EC"/><path d="M0 210 C80 190 120 240 200 215 S330 170 400 190 L400 320 L0 320Z" fill="#CFE3F5"/><g stroke="#fff" stroke-width="10" fill="none"><path d="M-10 90 L410 130"/><path d="M120 -10 L160 330"/><path d="M290 -10 L250 330"/></g><g stroke="#fff" stroke-width="4" fill="none" opacity=".9"><path d="M-10 40 L410 60"/><path d="M-10 160 L410 175"/><path d="M60 -10 L80 330"/><path d="M220 -10 L205 330"/><path d="M350 -10 L340 330"/></g><g fill="#D7E8DC"><rect x="20" y="100" width="80" height="45" rx="6"/><rect x="175" y="20" width="35" height="55" rx="6"/><rect x="300" y="70" width="70" height="40" rx="6"/></g></svg>
+    <span class="pin p1"><i>1</i></span><span class="pin p2 dim"><i>2</i></span><span class="pin p3 dim"><i>3</i></span><span class="pulse"></span>
+  </div>
+  <div class="i-search fl1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span>plumber near me</span></div>
+  <div class="i-results fl2">
+    <div class="r top"><span class="rank">1</span><div><b>Your Business</b><div>{STAR5} <small>4.9 (128)</small></div><small>Open now &middot; 2.1 mi &middot; Website &middot; Call</small></div><em>Top result</em></div>
+    <div class="r"><span class="rank">2</span><div><b class="blur">Competitor</b><div><span class="st dimst">★★★★</span><small>4.1</small></div></div></div>
+    <div class="r"><span class="rank">3</span><div><b class="blur">Competitor</b><div><span class="st dimst">★★★</span><small>3.8</small></div></div></div>
+  </div>
+  <div class="i-chip fl3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span>Calls from Google</span><b>&uarr; up</b></div>
+</div>'''
+
+ILLO['booking'] = f'''<div class="media illo illo-book clip" role="img" aria-label="Illustration: an online booking calendar, a paid deposit and a booking confirmation">
+  <div class="i-cal fl1">
+    <div class="ch"><b>Book an appointment</b><small>December</small></div>
+    <div class="days"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>{"".join(f'<i class="{c}">{d}</i>' for d,c in [(1,""),(2,""),(3,"x"),(4,""),(5,""),(6,"x"),(7,"x"),(8,""),(9,"sel"),(10,""),(11,""),(12,""),(13,"x"),(14,"x")])}</div>
+    <div class="slots"><span>9:00</span><span class="sel">10:00</span><span>11:30</span><span>2:00</span></div>
+  </div>
+  <div class="i-pay fl2">
+    <small>Deposit</small><b>$50.00</b>
+    <div class="card-ui"><span class="chipc"></span><span class="num">&bull;&bull;&bull;&bull; 4242</span></div>
+    <div class="paid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg> Paid securely</div>
+  </div>
+  <div class="i-note fl3"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><div><b>New booking confirmed</b><small>Tue, Dec 9 &middot; 10:00 AM &middot; deposit paid</small></div></div>
+  <div class="i-payout fl1"><small>Payout to your bank</small><b>+$50.00</b></div>
+</div>'''
+
+ILLO['care'] = f'''<div class="media illo illo-care clip" role="img" aria-label="Illustration: a website care dashboard showing uptime, security, backups and completed edits">
+  <div class="i-dash fl1">
+    <div class="dh"><b>Your website</b><span class="live"><i></i> Online</span></div>
+    <div class="kpis"><div><small>Uptime</small><b>99.9%</b></div><div><small>SSL</small><b class="ok">Secure</b></div><div><small>Speed</small><b>Fast</b></div></div>
+    <div class="spark"><svg viewBox="0 0 300 60" preserveAspectRatio="none"><path d="M0 45 L30 40 L60 42 L90 30 L120 34 L150 22 L180 26 L210 15 L240 18 L270 8 L300 10" fill="none" stroke="url(#cg)" stroke-width="3"/><defs><linearGradient id="cg" x1="0" x2="1"><stop offset="0" stop-color="#5B2EC9"/><stop offset="1" stop-color="#00C2D1"/></linearGradient></defs></svg><small>Visitors this month</small></div>
+    <ul class="tasks"><li><i></i>Daily backup completed</li><li><i></i>Security updates applied</li><li><i></i>Holiday hours updated</li></ul>
+  </div>
+  <div class="i-note fl2"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></span><div><b>Edit request done</b><small>&ldquo;Add our new service&rdquo; &middot; same day</small></div></div>
+</div>'''
+
+def showcase(key, site, tagline, cta, c1):
+    """Real photo of a local business + phone showing that business's website."""
+    return f'''<div class="media clip showcase" role="img" aria-label="{IMG[key][1]}, with their website shown on a phone">{img(key, 1400)}
+  <div class="i-phone on-photo fl2"><div class="notch"></div><div class="i-pscreen"><b>{site}</b><div class="i-photo sm" style="background:linear-gradient(135deg,{c1},#9be7a3)"></div><h6>{tagline}</h6><em style="background:{c1};color:#fff">{cta}</em><div class="ln"></div><div class="ln s"></div></div></div>
+  <span class="badge"><i></i> Site live &middot; getting calls</span></div>'''
+
 # ------------------------------------------------------------------ pages
 PAGES = {}
 
@@ -253,7 +317,7 @@ f'''<section class="dark hero">
 <section class="sec tint">
   <div class="wrap">
     <div class="feature-row">
-      <div class="media clip">{img('lawn', 1400)}<span class="badge"><i></i> Site live &middot; getting calls</span></div>
+      {showcase('lawn', 'GreenEdge Lawn Co.', 'Beautiful lawns, every week', 'Get a free quote', '#2f7d32')}
       <div>
         <span class="kicker reveal">Built for service businesses</span>
         <h2 class="split-words">Your best work deserves a website that shows it off.</h2>
@@ -263,7 +327,7 @@ f'''<section class="dark hero">
       </div>
     </div>
     <div class="feature-row flip">
-      <div class="media clip">{img('barber', 1400)}<span class="badge"><i></i> Online booking enabled</span></div>
+      {ILLO['booking']}
       <div>
         <span class="kicker reveal">Bookings &amp; payments</span>
         <h2 class="split-words">Take bookings and payments while you work.</h2>
@@ -320,7 +384,7 @@ page_hero('Services', 'Everything your business needs to <span class="grad-text"
 <section class="sec">
   <div class="wrap">
     <div class="feature-row" id="design">
-      <div class="media clip">{img('desk', 1400)}</div>
+      {ILLO['design']}
       <div>
         <span class="kicker reveal">01 &middot; Website design</span>
         <h2 class="split-words">Custom websites that look as good as your work.</h2>
@@ -329,7 +393,7 @@ page_hero('Services', 'Everything your business needs to <span class="grad-text"
       </div>
     </div>
     <div class="feature-row flip" id="seo">
-      <div class="media clip">{img('phone', 1400)}</div>
+      {ILLO['seo']}
       <div>
         <span class="kicker reveal">02 &middot; Local SEO</span>
         <h2 class="split-words">Show up when neighbors search for what you do.</h2>
@@ -338,7 +402,7 @@ page_hero('Services', 'Everything your business needs to <span class="grad-text"
       </div>
     </div>
     <div class="feature-row" id="payments">
-      <div class="media clip">{img('barber', 1400)}</div>
+      {ILLO['booking']}
       <div>
         <span class="kicker reveal">03 &middot; Payments &amp; booking</span>
         <h2 class="split-words">Let customers book and pay online.</h2>
@@ -456,7 +520,7 @@ page_hero('Process', 'From first hello to live site <span class="grad-text">in a
 <section class="sec tint">
   <div class="wrap">
     <div class="feature-row">
-      <div class="media clip">{img('board', 1400)}</div>
+      {ILLO['care']}
       <div>
         <span class="kicker reveal">After launch</span>
         <h2 class="split-words">We stick around after launch day.</h2>
@@ -476,7 +540,7 @@ page_hero('About', 'Big-agency craft for <span class="grad-text">Main Street bus
 <section class="sec">
   <div class="wrap">
     <div class="feature-row">
-      <div class="media clip">{img('team', 1400)}</div>
+      <div class="media clip">{img('barber', 1400)}</div>
       <div>
         <span class="kicker reveal">Our story</span>
         <h2 class="split-words">We saw great businesses with websites holding them back.</h2>
