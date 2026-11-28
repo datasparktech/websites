@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Generates the DataSpark Tech LLC website-services pages at the repo root.
 Shared header/footer live here once; each page body is defined below."""
-import os, shutil, html
+import os, shutil, html, hashlib
 
 # Run from anywhere: `python3 _generator/build.py` regenerates the HTML pages at the repo root.
 # Edit assets/ (CSS, JS, images) directly at the repo root; this script only writes the pages.
 SRC = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.dirname(SRC)
 DOMAIN = 'https://websites.datasparktech.com'
+def ver(path):
+    try: return hashlib.md5(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), path),'rb').read()).hexdigest()[:8]
+    except Exception: return '1'
 EMAIL = 'connect@datasparktech.com'
 
 # Free photos under the Unsplash License (commercial use allowed, no attribution required; credited in README).
@@ -72,7 +75,7 @@ def layout(page, title, desc, body):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://images.unsplash.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/site.css?v={ver('assets/css/site.css')}">
 <script type="application/ld+json">{{"@context":"https://schema.org","@type":"ProfessionalService","name":"DataSpark Tech LLC","url":"{DOMAIN}","email":"{EMAIL}","description":"Website design and local SEO for small and local service businesses.","priceRange":"$39-$350","address":{{"@type":"PostalAddress","addressLocality":"Dallas","addressRegion":"TX","addressCountry":"US"}},"areaServed":"US","parentOrganization":{{"@type":"Organization","name":"DataSpark Tech LLC","url":"https://datasparktech.com"}}}}</script>
 </head>
 <body>
@@ -110,7 +113,7 @@ def layout(page, title, desc, body):
   </div>
 </footer>
 <div class="mobile-cta"><a href="preview.html" class="btn btn-primary">Get my free preview {ARROW}</a></div>
-<script src="assets/js/site.js" defer></script>
+<script src="assets/js/site.js?v={ver('assets/js/site.js')}" defer></script>
 </body>
 </html>
 '''
@@ -873,7 +876,7 @@ PAY_BODY = f'''<section class="dark page-hero pay-hero">
 <script>window.DS_PAY={{tax:{TAX},care:"{PLAN_CARE}",pro:"{PLAN_PRO}",notify:"{FORM_ENDPOINT}"}};</script>
 <script src="https://www.paypal.com/sdk/js?client-id={PAYPAL_CLIENT_ID}&currency=USD&components=buttons&enable-funding=venmo&disable-funding=paylater" data-namespace="paypal_pay" defer></script>
 <script src="https://www.paypal.com/sdk/js?client-id={PAYPAL_CLIENT_ID}&vault=true&intent=subscription&components=buttons" data-namespace="paypal_sub" defer></script>
-<script src="assets/js/pay.js" defer></script>'''
+<script src="assets/js/pay.js?v={ver('assets/js/pay.js')}" defer></script>'''
 
 PAGES['pay.html'] = ('Secure Payment | DataSpark Tech LLC', 'Secure payment for approved DataSpark Tech LLC website clients.', PAY_BODY)
 PAGES['payment-thanks.html'] = ('Payment Received | DataSpark Tech LLC', 'Thank you for your payment.',
