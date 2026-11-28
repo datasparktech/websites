@@ -10,7 +10,8 @@ Deno.serve(async (req) => {
   const { data: u } = await db.auth.getUser(jwt);
   if (!u?.user) return json({ error: "Not signed in" }, 401);
   const { data: prof } = await db.from("profiles").select("role").eq("id", u.user.id).single();
-  if (prof?.role !== "admin") return json({ error: "Admins only" }, 403);
+  let aal = ""; try { aal = JSON.parse(atob(jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).aal; } catch { /* */ }
+  if (prof?.role !== "admin" || aal !== "aal2") return json({ error: "Admins only (with two-step verification)" }, 403);
 
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "Bad JSON" }, 400); }

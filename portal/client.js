@@ -45,12 +45,16 @@
       if (client.owner_user !== session.user.id) { var mm = await q(sb.from('client_members').select('role').eq('client_id', client.id).eq('user_id', session.user.id)); myRole = (mm[0] || {}).role || 'staff'; }
       var HIDE = myRole === 'staff' ? ['billing', 'quotes', 'logins', 'referrals', 'account'] : [];
       var nav = DS.shell(root, prof, [
-        { id: 'overview', label: 'My website' }, { id: 'leads', label: 'Leads' }, { id: 'edit', label: 'Edit content' }, { id: 'requests', label: 'Requests' },
+        { id: 'overview', label: 'My website' }, { id: 'start', label: 'Get started' }, { id: 'health', label: 'Site health' }, { id: 'leads', label: 'Leads' }, { id: 'edit', label: 'Edit content' }, { id: 'requests', label: 'Requests' },
         { id: 'report', label: 'Monthly report' }, { id: 'reviews', label: 'Review booster' }, { id: 'billing', label: 'Billing & plan' }, { id: 'quotes', label: 'Quotes' },
         { id: 'files', label: 'Files' }, { id: 'logins', label: 'My logins' }, { id: 'domains', label: 'Domain & hosting' }, { id: 'team', label: 'Team' },
         { id: 'referrals', label: 'Refer & earn $50' }, { id: 'account', label: 'Ownership & account' }, { id: 'help', label: 'Help' }
       ].filter(function (n) { return HIDE.indexOf(n.id) < 0; }), function (id, main) { return VIEWS[id](main); });
 
+      async function obData() {
+        var R = await Promise.all([q(sb.from('documents').select('kind,uploaded_by_client').eq('client_id', client.id)), q(sb.from('domains').select('id').eq('client_id', client.id))]);
+        return { docs: R[0], doms: R[1] };
+      }
       async function counts() {
         var r = await sb.from('requests').select('id', { count: 'exact', head: true }).eq('client_id', client.id).eq('unread_client', true);
         var i = await sb.from('invoices').select('id', { count: 'exact', head: true }).eq('client_id', client.id).eq('status', 'due');
@@ -58,6 +62,7 @@
         var qq = await sb.from('quotes').select('id', { count: 'exact', head: true }).eq('client_id', client.id).eq('status', 'sent');
         nav.count('requests', r.count || 0); nav.count('billing', i.count || 0); nav.count('leads', l.count || 0); nav.count('quotes', qq.count || 0);
         nav.count('overview', sites.filter(function (s) { return s.status === 'preview' && s.preview_url; }).length);
+        try { var ob = await obData(), ap = await q(sb.from('approvals').select('site_id').eq('client_id', client.id)); var st = DS.onboarding(client, sites, ob.docs, ob.doms, ap); nav.count('start', st.filter(function (x) { return !x.done; }).length); } catch (e) {}
       }
       counts();
 
@@ -205,6 +210,12 @@
           ]);
           var act = R[0], approvals = R[1], tools = R[2], due = R[3];
           main.replaceChildren(head('Welcome, ' + client.business_name, 'Everything about your website in one place.'));
+          try {
+            var OB = await obData(), steps = DS.onboarding(client, sites, OB.docs, OB.doms, approvals), done = steps.filter(function (x) { return x.done; }).length;
+            if (done < steps.length) { var nextStep = steps.filter(function (x) { return !x.done; })[0];
+              main.append(h('div', { class: 'card' }, h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', { style: 'margin:0', text: 'Getting started: ' + done + ' of ' + steps.length + ' done' }), h('button', { class: 'btn sm', text: 'Continue', onclick: function () { nav.select('start'); } })),
+                h('div', { class: 'ob-bar' }, h('i', { style: 'width:' + Math.round(done / steps.length * 100) + '%' })), h('p', { class: 'small muted', style: 'margin:0', text: 'Next: ' + nextStep.title + '. ' + nextStep.desc }))); }
+          } catch (e) {}
           var nl = await sb.from('client_leads').select('id', { count: 'exact', head: true }).eq('client_id', client.id).eq('status', 'new');
           if (nl.count) main.append(h('div', { class: 'note row', style: 'justify-content:space-between' }, h('span', { text: nl.count + ' new lead' + (nl.count > 1 ? 's' : '') + ' from your website.' }), h('button', { class: 'btn sm', text: 'View leads', onclick: function () { nav.select('leads'); } })));
           if (due.length) main.append(h('div', { class: 'note warn row', style: 'justify-content:space-between' }, h('span', { text: 'You have ' + due.length + ' unpaid invoice' + (due.length > 1 ? 's' : '') + '.' }), h('button', { class: 'btn sm', text: 'View billing', onclick: function () { nav.select('billing'); } })));
@@ -236,8 +247,54 @@
           });
           if (tools.length) main.append(h('div', { class: 'card' }, h('h2', { text: 'Your tools' }), h('p', { class: 'small muted', text: 'Dashboards connected to your website.' }),
             h('div', { class: 'row' }, tools.map(function (t) { return t.url ? h('a', { class: 'btn ghost sm', href: t.url, target: '_blank', rel: 'noopener', text: t.name + ' ↗' }) : h('span', { class: 'badge', text: t.name }); }))));
+          var notes = await q(sb.from('notifications').select('*').eq('audience', 'client').order('created_at', { ascending: false }).limit(15)).catch(function () { return []; });
           main.append(h('div', { class: 'card' }, h('h2', { text: 'Recent activity' }),
-            act.length ? h('ul', { class: 'timeline' }, act.map(function (a) { return h('li', {}, h('b', { text: a.action.replace(/_/g, ' ') }), h('span', { class: 'muted', text: ' · ' + DS.when(a.created_at) })); })) : h('p', { class: 'empty', text: 'No activity yet.' })));
+            notes.length ? h('ul', { class: 'timeline-act' }, notes.map(function (n) { return h('li', {}, h('i'), h('div', {}, h('b', { text: n.title }), n.body ? h('div', { class: 'small muted', text: n.body }) : null, h('div', { class: 'small muted', text: DS.when(n.created_at) }))); }))
+              : act.length ? h('ul', { class: 'timeline' }, act.map(function (a) { return h('li', {}, h('b', { text: a.action.replace(/_/g, ' ') }), h('span', { class: 'muted', text: ' · ' + DS.when(a.created_at) })); })) : h('p', { class: 'empty', text: 'No activity yet.' })));
+        },
+
+        start: async function (main) {
+          var R = await Promise.all([obData(), q(sb.from('approvals').select('site_id').eq('client_id', client.id))]);
+          var steps = DS.onboarding(client, sites, R[0].docs, R[0].doms, R[1]), done = steps.filter(function (x) { return x.done; }).length;
+          var canEdit = myRole !== 'staff';
+          main.replaceChildren(head('Get started', done === steps.length ? 'All done! Your website is set up.' : 'A few quick steps so we can finish your website without waiting on anything.'),
+            h('div', { class: 'card' }, h('b', { text: done + ' of ' + steps.length + ' steps done' }), h('div', { class: 'ob-bar' }, h('i', { style: 'width:' + Math.round(done / steps.length * 100) + '%' })),
+              h('ul', { class: 'ob-list' }, steps.map(function (st, i) {
+                return h('li', { class: st.done ? 'done' : '' }, h('span', { class: 'ck', text: st.done ? '✓' : String(i + 1) }),
+                  h('div', { style: 'flex:1' }, h('b', { text: st.title }), h('div', { class: 'small muted', text: st.desc }),
+                    !st.done ? h('div', { class: 'acts' },
+                      st.go ? h('button', { class: 'btn sm', text: st.id === 'details' ? 'Review details' : 'Do it now', onclick: function () { nav.select(st.go); } }) : null,
+                      st.flag && canEdit ? h('button', { class: 'btn ghost sm', text: st.flagText, onclick: async function () { try { client.onboarding = await q(sb.rpc('set_onboarding', { p_key: st.flag, p_value: true })); VIEWS.start(main); counts(); } catch (e) { DS.err(e); } } }) : null) : null));
+              }))),
+            h('p', { class: 'small muted', text: 'Stuck on anything? Open a request and we’ll help.' }));
+        },
+
+        health: async function (main) {
+          pickSite(main, async function (s, sel) {
+            var rows = await q(sb.from('site_quality').select('*').eq('site_id', s.id).order('checked_at', { ascending: false }).limit(12));
+            var last = rows[0], prev = rows[1];
+            var url = s.live_url || s.preview_url;
+            var frame = url ? h('iframe', { src: url, title: 'Live view of your website', loading: 'lazy', sandbox: 'allow-scripts allow-same-origin allow-popups allow-forms' }) : null;
+            var wrapF = h('div', { class: 'frame-wrap', style: 'max-width:100%' }, frame);
+            var dev = h('div', { class: 'chips' }, [['100%', 'Desktop'], ['420px', 'Phone']].map(function (d, i) { var b = h('button', { class: i ? '' : 'on', text: d[1], onclick: function () { wrapF.style.maxWidth = d[0]; dev.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); } }); return b; }));
+            var delta = function (k) { if (!prev || last[k] == null || prev[k] == null) return ''; var d = last[k] - prev[k]; return d ? (d > 0 ? ' (+' + d + ')' : ' (' + d + ')') : ''; };
+            var recheck = h('button', { class: 'btn ghost sm', text: 'Re-check now', onclick: async function () {
+              recheck.disabled = true; recheck.textContent = 'Checking (about 30s)...';
+              try { var r = await fetch(DS.url + '/functions/v1/quality-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ site_id: s.id }) }); var j = await r.json(); DS.toast(j.note || (j.checked ? 'Updated' : 'Could not check right now'), !j.checked && !j.note); VIEWS.health(main); }
+              catch (e) { DS.err(e); recheck.disabled = false; recheck.textContent = 'Re-check now'; }
+            } });
+            main.replaceChildren(head('Site health', 'Your website’s speed and Google-readiness, measured by Google PageSpeed Insights (mobile).', sel || null),
+              last ? h('div', { class: 'card' }, h('div', { class: 'row', style: 'justify-content:space-between;margin-bottom:14px' }, h('span', { class: 'small muted', text: 'Last checked ' + DS.when(last.checked_at) }), s.status === 'live' ? recheck : null),
+                h('div', { class: 'rings' }, DS.ring(last.performance, 'Speed' + delta('performance')), DS.ring(last.seo, 'SEO' + delta('seo')), DS.ring(last.accessibility, 'Accessibility' + delta('accessibility')), DS.ring(last.best_practices, 'Best practices' + delta('best_practices'))),
+                last.lcp_ms ? h('p', { class: 'small muted', style: 'text-align:center;margin-top:14px', text: 'Main content shows in ' + (last.lcp_ms / 1000).toFixed(1) + 's on a phone. Under 2.5s is great.' }) : null)
+                : h('div', { class: 'card empty', text: s.status === 'live' ? 'Your first health check runs within a few hours.' : 'Health checks start once your website is live.' }),
+              last && last.tips && last.tips.length ? h('div', { class: 'card' }, h('h2', { text: 'What we’re working on' }), h('p', { class: 'small muted', text: 'Google’s suggestions for your site. On Care and Pro plans we handle these for you.' }),
+                h('ul', { class: 'tips' }, last.tips.map(function (t) { return h('li', {}, t.title, t.value ? h('small', { text: ' · ' + t.value }) : null); }))) : last ? h('div', { class: 'note', text: 'No issues found. Your site is in great shape.' }) : null,
+              rows.length > 1 ? h('div', { class: 'card' }, h('h2', { text: 'History' }), h('table', {}, h('tr', {}, ['Date', 'Speed', 'SEO', 'Accessibility', 'Best practices'].map(function (t) { return h('th', { text: t }); })),
+                rows.map(function (r) { return h('tr', {}, h('td', { text: DS.date(r.checked_at) }), h('td', { text: r.performance }), h('td', { text: r.seo }), h('td', { text: r.accessibility }), h('td', { text: r.best_practices })); }))) : null,
+              url ? h('div', { class: 'card' }, h('div', { class: 'row', style: 'justify-content:space-between;margin-bottom:12px' }, h('h2', { style: 'margin:0', text: 'Live view' }), dev), wrapF,
+                h('p', { class: 'small muted', style: 'margin-top:8px' }, 'Not loading? ', h('a', { href: url, target: '_blank', rel: 'noopener', text: 'Open your site in a new tab' }), '.')) : null);
+          });
         },
 
         edit: async function (main) {

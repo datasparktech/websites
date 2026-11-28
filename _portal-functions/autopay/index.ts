@@ -2,7 +2,7 @@
 // actions: start  -> returns a PayPal approval link; first charge lands on the next invoice date (no double billing)
 //          check  -> called when the client returns from PayPal; turns autopay on once PayPal says ACTIVE
 //          cancel -> turns autopay off; the site stays online and goes back to monthly invoices
-// Allowed: the client's owner, their "billing" team members, or an admin.
+// Allowed: the client's owner, their "billing" team members, or an admin (with two-step verification).
 import { admin, cors, json } from "./mini.ts";
 
 const PP = Deno.env.get("PAYPAL_API") || "https://api-m.paypal.com";
@@ -35,7 +35,8 @@ Deno.serve(async (req) => {
     if (!site) return json({ error: "Website not found" }, 404);
     const { data: client } = await db.from("clients").select("id,business_name,email,owner_user").eq("id", site.client_id).single();
     const { data: prof } = await db.from("profiles").select("role,email").eq("id", u.user.id).single();
-    let allowed = prof?.role === "admin" || client?.owner_user === u.user.id;
+    let aal = ""; try { aal = JSON.parse(atob(jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).aal; } catch { /* */ }
+    let allowed = (prof?.role === "admin" && aal === "aal2") || client?.owner_user === u.user.id;
     if (!allowed) {
       const { data: m } = await db.from("client_members").select("role").eq("client_id", site.client_id).eq("user_id", u.user.id).maybeSingle();
       allowed = m?.role === "billing";

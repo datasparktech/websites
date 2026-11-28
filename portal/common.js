@@ -82,6 +82,7 @@ window.DS = (function () {
       if (!session) return loginScreen(root, opts.title, opts.note);
       sb.from('profiles').select('*').eq('id', session.user.id).single().then(function (r) {
         var prof = r.data || { email: session.user.email, role: 'client' };
+        if (prof.role === 'admin' && opts.requireMfa) return mfaGate(root, prof, function () { opts.ready(root, session, prof); });
         opts.ready(root, session, prof);
       });
     }
@@ -115,13 +116,119 @@ window.DS = (function () {
     function count(id, n) { var c = buttons[id] && buttons[id].querySelector('.count'); if (c) { c.textContent = n; c.hidden = !n; } }
     root.replaceChildren(
       h('header', { class: 'top' }, h('a', { class: 'brand', href: '../index.html', 'aria-label': 'DataSpark Tech LLC home' }, h('img', { src: '../assets/img/badge.svg', alt: '' }), h('span', {}, h('b', {}, 'Data', h('i', { text: 'Spark' })), h('small', { text: 'TECH LLC' }))), extraTop || null,
-        h('div', { class: 'who' }, h('span', { text: prof.email }), h('button', { text: 'Sign out', onclick: function () { sb.auth.signOut(); } }))),
+        h('div', { class: 'who' }, installBtn(), bell(prof, function (link) { var id = link.replace(/^#/, ''); if (buttons[id]) select(id); else if (api.onLink) api.onLink(id); }), h('span', { class: 'who-email', text: prof.email }), h('button', { text: 'Sign out', onclick: function () { sb.auth.signOut(); } }))),
       h('div', { class: 'shell' }, side, main));
     var first = (location.hash || '').slice(1);
-    setTimeout(function () { select(buttons[first] ? first : nav[0].id); }, 0); // let the caller finish defining its views first
-    return { select: select, count: count, mark: mark, main: main };
+    var api = { select: select, count: count, mark: mark, main: main, onLink: null };
+    setTimeout(function () { if (buttons[first]) select(first); else if (first && api.onLink && api.onLink(first) !== false) {} else select(nav[0].id); }, 0); // let the caller finish defining its views first
+    return api;
   }
   function q(p) { return p.then(function (r) { if (r.error) throw r.error; return r.data; }); }
+
+  // ---------- two-factor (authenticator app) for admins ----------
+  async function mfaGate(root, prof, done) {
+    var aal = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal.data && aal.data.currentLevel === 'aal2') return done();
+    var f = await sb.auth.mfa.listFactors();
+    var totp = ((f.data && f.data.totp) || []).filter(function (x) { return x.status === 'verified'; })[0];
+    var code = h('input', { inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, placeholder: '123456', style: 'font-size:22px;letter-spacing:.3em;text-align:center' });
+    var msg = h('p', { class: 'small muted' });
+    var box = h('div', { class: 'box' }, h('img', { src: '../assets/img/logo-lockup-light.png', alt: 'DataSpark Tech LLC' }));
+    root.replaceChildren(h('div', { class: 'login' }, box));
+    async function verify(factorId) {
+      msg.textContent = 'Checking...';
+      var ch = await sb.auth.mfa.challenge({ factorId: factorId });
+      if (ch.error) { msg.textContent = ch.error.message; return; }
+      var v = await sb.auth.mfa.verify({ factorId: factorId, challengeId: ch.data.id, code: code.value.trim() });
+      if (v.error) { msg.textContent = 'That code didn’t work. Wait for a new code and try again.'; code.value = ''; code.focus(); return; }
+      done();
+    }
+    var signOut = h('button', { class: 'btn ghost', type: 'button', text: 'Sign out', onclick: function () { sb.auth.signOut(); } });
+    if (totp) {
+      box.append(h('h1', { text: 'Two-step verification' }), h('p', { class: 'muted', text: 'Open your authenticator app (Google Authenticator, 1Password, Authy...) and enter the 6-digit code for DataSpark admin.' }),
+        h('form', { onsubmit: function (e) { e.preventDefault(); verify(totp.id); } }, field('6-digit code', code), h('div', { class: 'row' }, h('button', { class: 'btn', type: 'submit', text: 'Verify' }), signOut)), msg);
+      setTimeout(function () { code.focus(); }, 50);
+      return;
+    }
+    // first time: enroll
+    var stale = ((f.data && f.data.all) || []).filter(function (x) { return x.factor_type === 'totp' && x.status !== 'verified'; });
+    for (var i = 0; i < stale.length; i++) await sb.auth.mfa.unenroll({ factorId: stale[i].id });
+    var en = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'DataSpark admin ' + new Date().toISOString().slice(0, 10) });
+    if (en.error) { box.append(h('h1', { text: 'Two-step verification' }), h('p', { class: 'muted', text: 'Could not start setup: ' + en.error.message }), signOut); return; }
+    var qr = h('div', { class: 'qr', html: en.data.totp.qr_code.indexOf('<svg') === 0 ? en.data.totp.qr_code : '' });
+    if (!qr.innerHTML) qr.append(h('img', { src: en.data.totp.qr_code, alt: 'QR code for your authenticator app', style: 'width:200px;height:200px' }));
+    box.append(h('h1', { text: 'Protect your admin account' }),
+      h('p', { class: 'muted', text: 'Admin access now needs two-step verification. Scan this QR code with an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password, Authy), then type the 6-digit code it shows.' }),
+      qr, h('details', { class: 'small' }, h('summary', { text: 'Can’t scan? Enter this key instead' }), h('code', { style: 'word-break:break-all', text: en.data.totp.secret })),
+      h('form', { onsubmit: function (e) { e.preventDefault(); verify(en.data.id); } }, field('6-digit code', code), h('div', { class: 'row' }, h('button', { class: 'btn', type: 'submit', text: 'Turn on & continue' }), signOut)), msg,
+      h('p', { class: 'small muted', text: 'Lost your phone later? A Supabase project owner can remove the factor under Authentication → Users, then you set it up again.' }));
+  }
+
+  // ---------- notification bell ----------
+  function bell(prof, onLink) {
+    var seen = prof.notif_seen_at ? new Date(prof.notif_seen_at).getTime() : 0, items = [];
+    var dot = h('span', { class: 'bell-n', hidden: true });
+    var panel = h('div', { class: 'bell-panel', hidden: true, role: 'dialog', 'aria-label': 'Notifications' });
+    var btn = h('button', { class: 'bell', type: 'button', 'aria-label': 'Notifications', html: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>' }, dot);
+    var wrap = h('div', { class: 'bell-wrap' }, btn, panel);
+    var ICO = { lead: '✨', request: '\u{1F4AC}', reply: '\u{1F4AC}', payment: '\u{1F4B5}', invoice: '\u{1F9FE}', quote: '\u{1F4DD}', approval: '✍️', edit: '✏️', file: '\u{1F4CE}', preview: '\u{1F440}', live: '\u{1F680}', suspended: '⚠️', down: '\u{1F534}', autopay: '⚠️' };
+    function render() {
+      var unread = items.filter(function (n) { return new Date(n.created_at).getTime() > seen; }).length;
+      dot.textContent = unread > 9 ? '9+' : unread; dot.hidden = !unread;
+      panel.replaceChildren(h('div', { class: 'bell-h' }, h('b', { text: 'Notifications' }), h('span', { class: 'small muted', text: unread ? unread + ' new' : 'All caught up' })),
+        items.length ? h('ul', {}, items.map(function (n) {
+          var isNew = new Date(n.created_at).getTime() > seen;
+          return h('li', { class: isNew ? 'new' : '', onclick: function () { panel.hidden = true; if (n.link && onLink) onLink(n.link); } },
+            h('span', { class: 'ico', text: ICO[n.kind] || '•' }), h('div', {}, h('b', { text: n.title }), n.body ? h('div', { class: 'small muted', text: n.body }) : null, h('div', { class: 'small muted', text: when(n.created_at) })));
+        })) : h('p', { class: 'empty', text: 'Nothing yet. New activity shows up here.' }));
+    }
+    function load() { return sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(30).then(function (r) { if (!r.error) { items = r.data || []; render(); } }); }
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation(); panel.hidden = !panel.hidden;
+      if (!panel.hidden) { render(); sb.rpc('mark_notifications_seen').then(function (r) { if (!r.error && r.data) { setTimeout(function () { seen = new Date(r.data).getTime(); dot.hidden = true; }, 1500); } }); }
+    });
+    document.addEventListener('click', function (e) { if (!wrap.contains(e.target)) panel.hidden = true; });
+    load(); setInterval(function () { if (!document.hidden) load(); }, 60000);
+    return wrap;
+  }
+
+  // ---------- install as an app (PWA) ----------
+  var installEvt = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; document.querySelectorAll('.install-app').forEach(function (b) { b.hidden = false; }); });
+  if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  function installBtn() {
+    var standalone = window.matchMedia && matchMedia('(display-mode: standalone)').matches;
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+    var b = h('button', { class: 'install-app', type: 'button', hidden: standalone || (!installEvt && !ios), text: 'Install app', onclick: function () {
+      if (installEvt) { installEvt.prompt(); installEvt.userChoice.then(function () { installEvt = null; b.hidden = true; }); }
+      else modal('Add to your Home Screen', h('p', {}, 'On iPhone or iPad: tap the ', h('b', { text: 'Share' }), ' button in Safari, then ', h('b', { text: 'Add to Home Screen' }), '. The portal opens like an app.'));
+    } });
+    return b;
+  }
+
+  // ---------- onboarding checklist (shared by client + admin) ----------
+  function onboarding(client, sites, docs, doms, approvals) {
+    var o = client.onboarding || {}, s = sites[0] || {}, c = s.content || {};
+    var paid = sites.some(function (x) { return x.paid_in_full || x.subscription_status === 'active' || ['live', 'transferred'].indexOf(x.status) > -1; });
+    var approved = approvals.length > 0 || sites.some(function (x) { return ['awaiting_payment', 'live', 'suspended', 'transferred'].indexOf(x.status) > -1; });
+    var hasDoc = function (k) { return docs.some(function (d) { return d.uploaded_by_client && d.kind === k; }); };
+    return [
+      { id: 'details', title: 'Confirm your business details', desc: 'Name, phone and address as they should appear on your site.', done: !!o.details_ok, flag: 'details_ok', flagText: 'Looks right', go: 'account' },
+      { id: 'logo', title: 'Send your logo', desc: 'Upload your logo, or tell us you need one.', done: hasDoc('brand') || !!o.no_logo, flag: 'no_logo', flagText: 'I don’t have a logo', go: 'files' },
+      { id: 'photos', title: 'Send photos of your work', desc: 'Real photos win trust. Phone photos are fine.', done: hasDoc('content') || !!o.no_photos, flag: 'no_photos', flagText: 'Use stock photos for now', go: 'files' },
+      { id: 'services', title: 'Check your services & hours', desc: 'Make sure what you offer and when you’re open is right.', done: (c.services && c.services.length > 0) || !!o.services_ok, flag: 'services_ok', flagText: 'Already sent them', go: 'edit' },
+      { id: 'google', title: 'Add your Google review link', desc: 'Powers your review booster and builds trust.', done: !!s.google_review_url || !!o.gbp_none, flag: 'gbp_none', flagText: 'I don’t have a Google profile', go: 'reviews' },
+      { id: 'domain', title: 'Choose your domain', desc: 'Your web address, like yourbusiness.com.', done: doms.length > 0 || !!s.domain || !!o.domain_later, flag: 'domain_later', flagText: 'Decide later', go: 'domains' },
+      { id: 'approve', title: 'Approve your preview', desc: 'Review your new site and sign off.', done: approved, go: 'overview' },
+      { id: 'pay', title: 'Go live', desc: 'Pick your plan and pay to launch on your domain.', done: paid, go: 'billing' }
+    ];
+  }
+
+  // small score ring used in site health
+  function ring(v, label) {
+    var tone = v == null ? '' : v >= 90 ? 'ok' : v >= 50 ? 'warn' : 'bad';
+    return h('div', { class: 'ring ' + tone }, h('div', { class: 'ring-c', style: '--v:' + (v || 0) }, h('b', { text: v == null ? '-' : v })), h('span', { text: label }));
+  }
 
   // visitor stats block (built-in, cookie-free counter) used by client report and admin
   function visitors(vis, pages, srcs, prevVisitors, from, to) {
@@ -149,5 +256,5 @@ window.DS = (function () {
           h('div', {}, h('h3', { class: 'mini-h', text: 'Where visitors came from' }), list(topSrc, 'No visits yet.')))));
   }
 
-  return { sb: sb, h: h, toast: toast, money: money, date: date, when: when, badge: badge, err: err, modal: modal, field: field, formData: formData, start: start, shell: shell, q: q, visitors: visitors, url: SUPABASE_URL };
+  return { sb: sb, h: h, toast: toast, money: money, date: date, when: when, badge: badge, err: err, modal: modal, field: field, formData: formData, start: start, shell: shell, q: q, visitors: visitors, onboarding: onboarding, ring: ring, url: SUPABASE_URL };
 })();

@@ -1,0 +1,19 @@
+{
+  "name": "DataSpark Portal",
+  "short_name": "DataSpark",
+  "description": "Your DataSpark Tech website portal: leads, edits, billing and reports.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0B0920",
+  "theme_color": "#0B0920",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Leads", "url": "./#leads" },
+    { "name": "Billing", "url": "./#billing" },
+    { "name": "Admin", "url": "./admin.html" }
+  ]
+}
