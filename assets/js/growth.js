@@ -100,7 +100,8 @@
     var out = document.getElementById('audit-result'), btn = af.querySelector('button');
     btn.disabled = true; btn.textContent = 'Testing your site...';
     out.hidden = false; out.innerHTML = '<div class="card audit-loading"><div class="spin"></div><p>Running Google Lighthouse on <b>' + esc(url) + '</b>. This takes about 30 seconds&hellip;</p></div>';
-    var api = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed?strategy=mobile&url=' + encodeURIComponent(url) + ['performance', 'seo', 'accessibility', 'best-practices'].map(function (c) { return '&category=' + c; }).join('');
+    var PSI = document.documentElement.getAttribute('data-psi') || '';
+    var api = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed?strategy=mobile' + (PSI ? '&key=' + PSI : '') + '&url=' + encodeURIComponent(url) + ['performance', 'seo', 'accessibility', 'best-practices'].map(function (c) { return '&category=' + c; }).join('');
     fetch(api).then(function (r) { return r.json(); }).then(function (j) {
       btn.disabled = false; btn.textContent = 'Run another audit';
       if (!j.lighthouseResult) throw new Error((j.error && j.error.message) || 'Could not test that site.');
@@ -122,7 +123,9 @@
       document.getElementById('audit-scores').setAttribute('data-label', 'Audit scores');
     }).catch(function (er) {
       btn.disabled = false; btn.textContent = 'Try again';
-      out.innerHTML = '<div class="card"><p><b>We couldn&rsquo;t test that site right now.</b> ' + esc(er.message || '') + '</p><p>Check the address and try again, or <a href="contact.html">ask us for a manual review</a>.</p></div>';
+      out.innerHTML = '<div class="card"><p><b>Our instant tester is busy right now.</b> Leave your details below and we&rsquo;ll run a full audit of <b>' + esc(url) + '</b> by hand and send you the results, free.</p></div>';
+      var lead = document.getElementById('audit-lead'); lead.hidden = false;
+      document.getElementById('audit-site').value = url; document.getElementById('audit-scores').value = 'Manual audit requested (instant test unavailable)';
     });
   });
 })();

@@ -12,6 +12,7 @@ def ver(path):
     try: return hashlib.md5(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), path),'rb').read()).hexdigest()[:8]
     except Exception: return '1'
 EMAIL = 'connect@datasparktech.com'
+PSI_KEY = ''  # Google PageSpeed Insights API key (free) for the audit tool. Restrict it to websites.datasparktech.com in Google Cloud.
 GA_ID = ''  # Google Analytics 4 measurement ID (G-XXXXXXX). Loads only after visitor consent.
 
 # Free photos under the Unsplash License (commercial use allowed, no attribution required; credited in README).
@@ -58,7 +59,7 @@ def layout(page, title, desc, body):
     mnav = ''.join(f'<a href="{h}">{t}</a>' for h,t in NAV) + '<a href="preview.html">Free preview</a>'
     canon = DOMAIN + ('/' if page == 'index.html' else '/' + page)
     return f'''<!DOCTYPE html>
-<html lang="en" data-ga="{GA_ID}">
+<html lang="en" data-ga="{GA_ID}" data-psi="{PSI_KEY}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">

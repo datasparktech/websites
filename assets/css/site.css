@@ -612,7 +612,7 @@ img.broken{opacity:0}
 .steps-list{padding-left:20px}.steps-list li{margin-bottom:12px}
 .small{font-size:14px}.muted{color:var(--muted)}
 .cookie-bar{position:fixed;left:16px;right:16px;bottom:16px;z-index:90;max-width:720px;margin:0 auto;background:var(--ink);color:#e9e7f5;border-radius:16px;padding:16px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;box-shadow:0 20px 50px rgba(0,0,0,.35);font-size:14px}
-.cookie-bar p{margin:0;flex:1;min-width:240px}.cookie-bar a{color:var(--cyan-2)}.cookie-bar div{display:flex;gap:8px}.cookie-bar .btn{min-height:38px;padding:8px 16px;font-size:14px}.cookie-bar .btn-line{color:#fff;border-color:rgba(255,255,255,.35)}
+.cookie-bar p{margin:0;flex:1;min-width:240px}.cookie-bar a{color:var(--cyan-2)}.cookie-bar div{display:flex;gap:8px}.cookie-bar .btn{min-height:38px;padding:8px 16px;font-size:14px}.cookie-bar .btn-line{color:#fff;background:transparent;border:1px solid rgba(255,255,255,.4)}
 .chat-w{position:fixed;right:18px;bottom:18px;z-index:80;font-size:15px}
 .chat-btn{display:flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:12px 18px;background:var(--grad);color:#fff;font:600 15px var(--body);cursor:pointer;box-shadow:0 14px 34px rgba(91,46,201,.4)}
 .chat-btn svg{width:20px;height:20px}
