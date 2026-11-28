@@ -100,11 +100,11 @@ window.DS = (function () {
     }
     function count(id, n) { var c = buttons[id] && buttons[id].querySelector('.count'); if (c) { c.textContent = n; c.hidden = !n; } }
     root.replaceChildren(
-      h('header', { class: 'top' }, h('img', { src: '../assets/img/logo-lockup-white.png', alt: 'DataSpark Tech LLC' }), extraTop || null,
+      h('header', { class: 'top' }, h('a', { class: 'brand', href: '../index.html', 'aria-label': 'DataSpark Tech LLC home' }, h('img', { src: '../assets/img/badge.svg', alt: '' }), h('span', {}, h('b', {}, 'Data', h('i', { text: 'Spark' })), h('small', { text: 'TECH LLC' }))), extraTop || null,
         h('div', { class: 'who' }, h('span', { text: prof.email }), h('button', { text: 'Sign out', onclick: function () { sb.auth.signOut(); } }))),
       h('div', { class: 'shell' }, side, main));
     var first = (location.hash || '').slice(1);
-    select(buttons[first] ? first : nav[0].id);
+    setTimeout(function () { select(buttons[first] ? first : nav[0].id); }, 0); // let the caller finish defining its views first
     return { select: select, count: count, mark: mark, main: main };
   }
   function q(p) { return p.then(function (r) { if (r.error) throw r.error; return r.data; }); }

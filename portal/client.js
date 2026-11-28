@@ -30,7 +30,7 @@
 
       var nav = DS.shell(root, prof, [
         { id: 'overview', label: 'My website' }, { id: 'edit', label: 'Edit content' }, { id: 'requests', label: 'Requests' },
-        { id: 'billing', label: 'Billing' }, { id: 'domains', label: 'Domain & hosting' }, { id: 'account', label: 'Ownership & account' }
+        { id: 'billing', label: 'Billing' }, { id: 'logins', label: 'My logins' }, { id: 'domains', label: 'Domain & hosting' }, { id: 'account', label: 'Ownership & account' }
       ], function (id, main) { return VIEWS[id](main); });
 
       function head(title, sub, right) { return h('div', { class: 'head' }, h('div', {}, h('h1', { text: title }), sub ? h('p', { class: 'sub', text: sub }) : null), right || null); }
@@ -125,6 +125,28 @@
             h('div', { class: 'card' }, h('h2', { text: 'Payment history' }), pays.length ? h('table', {}, h('tr', {}, ['Date', 'Type', 'Amount'].map(function (t) { return h('th', { text: t }); })),
               pays.map(function (p) { return h('tr', {}, h('td', { text: DS.date(p.created_at) }), h('td', { text: (p.event_type || '').replace(/[._]/g, ' ').toLowerCase() }), h('td', { text: DS.money(p.amount) })); })) : h('p', { class: 'empty', text: 'Payments appear here automatically.' })),
             h('p', { class: 'small muted' }, 'Monthly plans have a 12-month minimum term and renew automatically. To change or cancel, open a request. See our ', h('a', { href: '../terms.html', target: '_blank', text: 'Terms & Conditions' }), '.'));
+        },
+
+        logins: async function (main) {
+          var creds = await q(sb.from('credentials').select('id,category,label,url,username,secret_id,notes,shared_at').order('category').order('label'));
+          function pwCell(k) {
+            var dots = '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022', shown = h('span', { class: 'secret', text: dots }), btn = h('button', { class: 'btn ghost sm', text: 'Show' }), val = null;
+            btn.addEventListener('click', async function () {
+              try {
+                if (val === null) { val = (await q(sb.rpc('reveal_credential', { p_id: k.id }))) || ''; shown.textContent = val; btn.textContent = 'Copy'; setTimeout(function () { shown.textContent = dots; btn.textContent = 'Show'; val = null; }, 30000); }
+                else navigator.clipboard.writeText(val).then(function () { DS.toast('Copied'); });
+              } catch (e) { DS.err(e); }
+            });
+            return h('div', { class: 'row' }, shown, btn);
+          }
+          main.replaceChildren(head('My logins', 'Accounts we set up for your business and shared with you.'),
+            h('div', { class: 'note small', text: 'Keep these private. We recommend changing each password after you first sign in. Passwords are stored encrypted.' }),
+            h('div', { class: 'card' }, creds.length ? h('table', {}, h('tr', {}, ['Account', 'Username', 'Password'].map(function (t) { return h('th', { text: t }); })),
+              creds.map(function (k) { return h('tr', {},
+                h('td', {}, h('b', { text: k.label }), k.url ? h('div', {}, h('a', { class: 'small', href: k.url, target: '_blank', rel: 'noopener', text: 'Open sign-in page' })) : null, k.notes ? h('div', { class: 'small muted', text: k.notes }) : null),
+                h('td', {}, k.username ? h('span', { class: 'secret', text: k.username }) : '-'),
+                h('td', {}, k.secret_id ? pwCell(k) : '-')); }))
+              : h('p', { class: 'empty', text: 'No logins shared yet. We share your accounts here when your website is handed over.' })));
         },
 
         domains: async function (main) {
