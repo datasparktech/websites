@@ -66,7 +66,7 @@ def layout(page, title, desc, body):
 <meta property="og:type" content="website">
 <meta property="og:url" content="{canon}">
 <meta property="og:image" content="{src('desk', 1200)}">
-<meta name="theme-color" content="#0B0920">
+<meta name="theme-color" content="#0B0920">{"<meta name=\"robots\" content=\"noindex, nofollow\">" if page in globals().get("NOINDEX", set()) else ""}
 <link rel="icon" type="image/png" href="assets/img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -793,12 +793,104 @@ PAGES['contact.html'] = ('Contact Us | DataSpark Tech LLC',
 </section>
 <section class="sec tint"><div class="wrap"><div class="sec-head center"><span class="kicker reveal">FAQ</span><h2 class="split-words">Common questions.</h2></div>{faq(FAQ_PRICING)}</div></section>''')
 
+
+# ------------------------------------------------------------------ payments (PayPal) — unlisted pages for approved clients
+PAYPAL_CLIENT_ID = 'BAAYng7EFfIGLGZs3stQ5XA_l9zgl5hPyVuyMYQ-5gcv7M8-x_BuDtjeLA8dB7l4tVqHHc9Ut3H7wjZPjo'
+PLAN_CARE = 'P-8EX61997VU772680CNMFGBNQ'
+PLAN_PRO = 'P-8U941535L5075350SNMFGCNQ'
+TAX = 0.066
+def money(x): return f'${x:,.2f}'
+LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
+
+def plan_card(pid, name, price, period, desc, feats, kind, hot=False):
+    tax = round(price * TAX, 2); total = round(price + tax, 2)
+    per = '/month' if period == 'month' else ' one-time'
+    return f'''<article class="paycard{' hot' if hot else ''}" data-kind="{kind}" data-price="{price}" data-plan="{pid}" data-name="{html.escape(name)}">
+  {'<span class="tag">Most popular</span>' if hot else ''}
+  <div class="pc-head"><img src="assets/img/badge.svg" alt="" class="pc-logo"><div><h3>{name}</h3><p>{desc}</p></div></div>
+  <div class="pc-price"><b>{money(price)}</b><span>{per}</span></div>
+  <table class="pc-break"><tr><td>{name}</td><td>{money(price)}</td></tr><tr><td>Texas sales tax (6.6%)</td><td>{money(tax)}</td></tr><tr class="tot"><td>Total {'per month' if period=='month' else 'today'}</td><td>{money(total)}</td></tr></table>
+  <ul class="pc-feats">{''.join(f'<li>{f}</li>' for f in feats)}</ul>
+  <div class="pp-slot" id="pp-{kind}"><div class="pp-wait">Complete your details above to pay</div></div>
+</article>'''
+
+PAY_BODY = f'''<section class="dark page-hero pay-hero">
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div><div class="gridlines" aria-hidden="true"></div>
+  <div class="wrap">
+    <span class="secure reveal">{LOCK} Secure checkout powered by PayPal</span>
+    <h1 class="split-words">Complete your <span class="grad-text">payment.</span></h1>
+    <p class="lead reveal" style="--d:.3s">Thank you for approving your website. Choose the option from your agreement below. You can pay with PayPal, Venmo or any major credit or debit card. No PayPal account required.</p>
+  </div>
+</section>
+<section class="sec tint pay-sec">
+  <div class="wrap">
+    <div class="pay-details reveal">
+      <div class="pd-step"><span>1</span><div><h2>Your details</h2><p>So we can match your payment to your project.</p></div></div>
+      <div class="fgrid">
+        {fld('Business name','pay_business',req=True,auto='organization')}
+        {fld('Email for your receipt','pay_email','email',req=True,auto='email')}
+        <label class="agree full"><input type="checkbox" id="pay-agree" required><span>I approved my website preview and agree to the <a href="terms.html" target="_blank">Terms &amp; Conditions</a>, including the no-refund policy and, for monthly plans, the 12-month minimum term. <em>*</em></span></label>
+      </div>
+    </div>
+
+    <div class="pd-step reveal" style="margin-top:56px"><span>2</span><div><h2>Choose what you&rsquo;re paying for</h2><p>Pick the plan in your signed agreement. Prices include 6.6% Texas sales tax at checkout.</p></div></div>
+    <div class="paygrid" data-stagger>
+      {plan_card('', 'Starter Website', 350, 'once', 'Pay once. Own your website.', ['Up to 5 custom pages','Mobile-first design &amp; local SEO','Free hosting included'], 'starter')}
+      {plan_card(PLAN_CARE, 'Care Plan', 39, 'month', '$0 down. We handle everything.', ['Managed hosting &amp; SSL','30 min of edits every month','12-month minimum, then monthly'], 'care', hot=True)}
+      {plan_card(PLAN_PRO, 'Pro Plan', 59, 'month', 'For payments &amp; bookings.', ['Everything in Care','Online payments &amp; booking','12-month minimum, then monthly'], 'pro')}
+    </div>
+
+    <div class="paygrid two" data-stagger>
+      <article class="paycard reveal" data-kind="addons">
+        <div class="pc-head"><img src="assets/img/badge.svg" alt="" class="pc-logo"><div><h3>Add-ons</h3><p>Optional extras from your agreement.</p></div></div>
+        <div class="addon-list">
+          <label class="ao"><input type="number" min="0" max="20" value="0" data-addon="Extra Page" data-price="50"><span>Extra page</span><b>$50 each</b></label>
+          <label class="ao"><input type="checkbox" data-addon="Simple Text Logo" data-price="75"><span>Simple text logo</span><b>$75</b></label>
+          <label class="ao"><input type="checkbox" data-addon="Google Business Profile Setup" data-price="75"><span>Google Business Profile setup</span><b>$75</b></label>
+          <label class="ao"><input type="checkbox" data-addon="Rush Delivery (48-hour preview)" data-price="100"><span>Rush 48-hour delivery</span><b>$100</b></label>
+        </div>
+        <table class="pc-break" id="addon-break"><tr><td>Subtotal</td><td id="ao-sub">$0.00</td></tr><tr><td>Texas sales tax (6.6%)</td><td id="ao-tax">$0.00</td></tr><tr class="tot"><td>Total</td><td id="ao-tot">$0.00</td></tr></table>
+        <div class="pp-slot" id="pp-addons"><div class="pp-wait">Choose at least one add-on</div></div>
+      </article>
+      <article class="paycard reveal" data-kind="invoice">
+        <div class="pc-head"><img src="assets/img/badge.svg" alt="" class="pc-logo"><div><h3>Pay an invoice or balance</h3><p>Hourly edits, custom work or an early-termination buyout.</p></div></div>
+        <div class="fgrid">
+          {sel('Payment for','inv_type',['Invoice','Early-termination buyout','Other agreed amount'],req=True,full=True)}
+          {fld('Invoice or reference number','inv_ref',ph='e.g. INV-0012')}
+          {fld('Amount due (USD)','inv_amount','number',req=True,ph='0.00',help='Enter the total shown on your invoice or buyout notice. Tax is already included.')}
+        </div>
+        <div class="pp-slot" id="pp-invoice"><div class="pp-wait">Enter the amount due</div></div>
+      </article>
+    </div>
+    <div class="pay-trust reveal">
+      <div>{LOCK}<span><b>Bank-level security.</b> Your card details go directly to PayPal and are never seen or stored by DataSpark.</span></div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 4h16v16H4z"/><path d="M4 9h16"/></svg><span><b>Instant receipt.</b> PayPal emails your receipt, and we confirm your payment within one business day.</span></div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span><b>Questions?</b> Email <a href="mailto:{EMAIL}">{EMAIL}</a> before paying.</span></div>
+    </div>
+    <div class="form-msg" id="pay-msg" role="status" aria-live="polite"></div>
+  </div>
+</section>
+<script>window.DS_PAY={{tax:{TAX},care:"{PLAN_CARE}",pro:"{PLAN_PRO}",notify:"{FORM_ENDPOINT}"}};</script>
+<script src="https://www.paypal.com/sdk/js?client-id={PAYPAL_CLIENT_ID}&currency=USD&components=buttons&enable-funding=venmo&disable-funding=paylater" data-namespace="paypal_pay" defer></script>
+<script src="https://www.paypal.com/sdk/js?client-id={PAYPAL_CLIENT_ID}&vault=true&intent=subscription&components=buttons" data-namespace="paypal_sub" defer></script>
+<script src="assets/js/pay.js" defer></script>'''
+
+PAGES['pay.html'] = ('Secure Payment | DataSpark Tech LLC', 'Secure payment for approved DataSpark Tech LLC website clients.', PAY_BODY)
+PAGES['payment-thanks.html'] = ('Payment Received | DataSpark Tech LLC', 'Thank you for your payment.',
+ page_hero('Payment', 'Payment <span class="grad-text">received.</span>', 'Thank you! Your payment was processed securely by PayPal, and your receipt is on its way to your inbox.') + f'''
+<section class="sec"><div class="wrap narrow center">
+  <div class="form-success" style="box-shadow:var(--shadow)"><div class="ok-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg></div>
+  <h2>You&rsquo;re all set.</h2><p id="ty-ref">We&rsquo;ll confirm your payment and next steps by email within one business day. If you chose a monthly plan, PayPal will charge the same amount each month automatically.</p>
+  <div class="hero-ctas" style="justify-content:center"><a href="index.html" class="btn btn-primary">Back to home {ARROW}</a><a href="mailto:{EMAIL}" class="btn btn-line">Email us</a></div></div>
+</div></section>''')
+NOINDEX = {'pay.html', 'payment-thanks.html', '404.html'}
+
 # ------------------------------------------------------------------ write
 for name, (title, desc, body) in PAGES.items():
     with open(os.path.join(OUT, name), 'w') as f: f.write(layout(name, title, desc, body))
 with open(os.path.join(OUT, 'sitemap.xml'), 'w') as f:
     f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-            ''.join(f'  <url><loc>{DOMAIN}/{"" if n=="index.html" else n}</loc></url>\n' for n in PAGES) + '</urlset>\n')
+            ''.join(f'  <url><loc>{DOMAIN}/{"" if n=="index.html" else n}</loc></url>\n' for n in PAGES if n not in NOINDEX) + '</urlset>\n')
 with open(os.path.join(OUT, 'robots.txt'), 'w') as f: f.write(f'User-agent: *\nAllow: /\nSitemap: {DOMAIN}/sitemap.xml\n')
 with open(os.path.join(OUT, 'CNAME'), 'w') as f: f.write('websites.datasparktech.com\n')
 with open(os.path.join(OUT, '404.html'), 'w') as f:

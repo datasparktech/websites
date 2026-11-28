@@ -552,3 +552,48 @@ img.broken{opacity:0}
 @media(prefers-reduced-motion:reduce){.illo .fl1,.illo .fl2,.illo .fl3,.showcase .fl2,.pulse{animation:none}}
 .illo-design .i-phone{width:22%;bottom:5%}
 .illo-design .i-panel{top:6%;width:22%;padding:1.8cqw}
+
+/* ---------- payment page ---------- */
+.pay-hero{padding-bottom:90px}
+.secure{display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);font-size:14px;color:rgba(255,255,255,.85);margin-bottom:24px}
+.secure svg{width:16px;height:16px;color:var(--cyan-2)}
+.pay-sec{padding-top:70px}
+.pay-details{background:#fff;border:1px solid var(--line);border-radius:26px;padding:clamp(24px,4vw,40px);box-shadow:var(--shadow);max-width:900px}
+.pd-step{display:flex;gap:16px;align-items:flex-start;margin-bottom:24px}
+.pd-step>span{flex-shrink:0;width:40px;height:40px;border-radius:12px;background:var(--grad);color:#fff;display:grid;place-items:center;font:700 18px var(--display);box-shadow:0 10px 22px -10px rgba(91,46,201,.7)}
+.pd-step h2{font-size:clamp(22px,2.4vw,28px);margin-bottom:4px}
+.pd-step p{margin:0;color:var(--ink-soft)}
+.paygrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;align-items:stretch}
+.paygrid.two{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:22px}
+.paycard{position:relative;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:24px;padding:28px}
+.paycard.hot{border:2px solid var(--violet);box-shadow:0 30px 60px -30px rgba(91,46,201,.5)}
+.paycard .tag{position:absolute;top:-13px;left:28px;background:var(--grad);color:#fff;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px}
+.pc-head{display:flex;gap:14px;align-items:center;margin-bottom:18px}
+.pc-logo{width:44px;height:44px;flex-shrink:0}
+.pc-head h3{font-size:21px;margin-bottom:2px}
+.pc-head p{margin:0;font-size:14.5px;color:var(--muted)}
+.pc-price b{font:700 44px/1 var(--display);letter-spacing:-.02em}
+.pc-price span{font-size:15px;color:var(--muted);margin-left:4px}
+.pc-break{width:100%;border-collapse:collapse;margin:18px 0;font-size:14.5px}
+.pc-break td{padding:7px 0;border-bottom:1px dashed var(--line);color:var(--ink-soft)}
+.pc-break td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pc-break tr.tot td{border-bottom:0;font-weight:700;color:var(--ink);padding-top:10px;font-size:15.5px}
+.pc-feats{list-style:none;padding:0;margin:0 0 20px;display:grid;gap:8px;font-size:14.5px;flex:1}
+.pc-feats li{position:relative;padding-left:24px}
+.pc-feats li::before{content:"";position:absolute;left:0;top:5px;width:14px;height:14px;border-radius:50%;background:var(--grad)}
+.pp-slot{margin-top:auto;min-height:56px;position:relative}
+.pp-wait{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:999px;border:1px dashed #D9D4EA;font-size:13.5px;color:var(--muted);text-align:center;padding:0 14px}
+.pp-slot.loaded .pp-wait{display:none}
+.addon-list{display:grid;gap:10px}
+.ao{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:14px;cursor:pointer;font-size:15px}
+.ao:hover{border-color:var(--violet)}
+.ao input[type=checkbox]{width:20px;height:20px;accent-color:var(--violet)}
+.ao input[type=number]{width:62px;padding:8px;border:1px solid #D9D4EA;border-radius:10px;font:inherit;font-size:16px}
+.ao b{font-family:var(--display);font-size:15px}
+.paycard .fgrid{margin-bottom:18px}
+.pay-trust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:40px}
+.pay-trust>div{display:flex;gap:12px;align-items:flex-start;font-size:14.5px;color:var(--ink-soft);background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px}
+.pay-trust svg{width:22px;height:22px;flex-shrink:0;color:var(--violet)}
+.pay-trust b{color:var(--ink)}
+.pay-trust a{color:var(--violet);font-weight:600}
+@media(max-width:960px){.paygrid,.paygrid.two,.pay-trust{grid-template-columns:1fr}}
