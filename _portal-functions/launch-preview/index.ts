@@ -8,6 +8,7 @@ import { admin, cors, json } from "./mini.ts";
 const ACCT = Deno.env.get("CLOUDFLARE_ACCOUNT_ID") || "545c891bed4be11b4a9f23fceb7d822b";
 const OWNER = Deno.env.get("GITHUB_OWNER") || "datasparktech";
 const TEMPLATE = Deno.env.get("GITHUB_TEMPLATE_REPO") || "datasparktech/client-template";
+const CF_TOKEN = () => Deno.env.get("CLOUDFLARE_API_TOKEN") || Deno.env.get("CLOUDFLARE_API_TOKE") || "";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const slug = (s: string) => s.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50);
 const b64 = (s: string) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
@@ -70,7 +71,7 @@ async function gh(path: string, init: RequestInit = {}) {
   return { ok: r.ok, status: r.status, j: await r.json().catch(() => ({})) };
 }
 async function cf(path: string, init: RequestInit = {}) {
-  const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCT}` + path, { ...init, headers: { Authorization: `Bearer ${Deno.env.get("CLOUDFLARE_API_TOKEN")}`, "Content-Type": "application/json", ...(init.headers || {}) } });
+  const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCT}` + path, { ...init, headers: { Authorization: `Bearer ${CF_TOKEN()}`, "Content-Type": "application/json", ...(init.headers || {}) } });
   return { ok: r.ok, status: r.status, j: await r.json().catch(() => ({})) };
 }
 
@@ -86,7 +87,7 @@ Deno.serve(async (req) => {
     let aal = ""; try { aal = JSON.parse(atob(jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).aal; } catch { /* */ }
     if (prof?.role !== "admin" || aal !== "aal2") return json({ error: "Admins only (with two-step verification)" }, 403);
     if (!Deno.env.get("GITHUB_TOKEN")) return json({ error: "GITHUB_TOKEN secret is not set" }, 400);
-    if (!Deno.env.get("CLOUDFLARE_API_TOKEN")) return json({ error: "CLOUDFLARE_API_TOKEN secret is not set. Add it in Supabase → Edge Functions → Secrets." }, 400);
+    if (!CF_TOKEN()) return json({ error: "CLOUDFLARE_API_TOKEN secret is not set. Add it in Supabase → Edge Functions → Secrets." }, 400);
     const b = await req.json().catch(() => ({}));
 
     // 1) lead + client

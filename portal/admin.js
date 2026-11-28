@@ -38,7 +38,7 @@
       status.replaceChildren(h('p', {}, h('b', { text: 'Preview created. ' }), 'The first build finishes in about 1-2 minutes.'),
         h('dl', { class: 'kv' }, h('dt', { text: 'Preview link' }), h('dd', {}, h('a', { href: j.staging_url, target: '_blank', rel: 'noopener', text: j.staging_url })), h('dt', { text: 'Repo' }), h('dd', {}, h('a', { href: 'https://github.com/' + j.repo, target: '_blank', text: j.repo })), h('dt', { text: 'Style preset' }), h('dd', { text: j.preset })),
         h('p', { class: 'small muted', text: 'The client has NOT been notified. Review it, polish it with Edit content, then click "Send preview to client" on their Sites tab.' }),
-        h('button', { class: 'btn', text: 'Open client', onclick: function () { m.remove(); allClients(true); openClient(j.client_id, 'sites'); } }));
+        h('button', { class: 'btn', text: 'Open client', onclick: function () { m.remove(); if (window.DSA) window.DSA.open(j.client_id, 'sites'); } }));
       if (after) after(j);
     }).catch(function (e) { clearInterval(iv); status.replaceChildren(h('div', { class: 'note bad', text: e.message })); });
   }
@@ -87,6 +87,7 @@
         return V[id](main);
       }, [h('span', { class: 'badge', style: 'background:#2a2450;color:#cfc6ff', text: 'Admin' }), h('div', { class: 'search' }, h('input', { id: 'ds-search', type: 'search', placeholder: 'Search clients, domains, invoices...', autocomplete: 'off' }))]);
 
+      window.DSA = { open: function (id, t) { allClients(true); openClient(id, t); } };
       nav.onLink = function (id) { var p = id.split('/'); if (p[0] === 'client' && p[1]) { openClient(p[1], p[2]); return true; } return false; };
       var clientsCache = null;
       async function allClients(force) { if (!clientsCache || force) clientsCache = await q(sb.from('clients').select('id,business_name,email').order('business_name')); return clientsCache; }
@@ -1161,7 +1162,7 @@
             m.remove(); DS.toast('Client created with a "build preview" task'); allClients(true); openClient(cid);
           } catch (e) { DS.err(e); }
         } }));
-        if (l.id && l.email) actions.push(h('button', { class: 'btn ghost', text: '⚡ Build preview', title: 'Create the repo, prefill the site from their answers and publish a preview link', onclick: function () { m.remove(); launchPreview({ lead_id: l.id }, function () { counts(); }); } }));
+        if (l.id && l.email) actions.push(h('button', { class: 'btn ghost', text: '⚡ Build preview', title: 'Create the repo, prefill the site from their answers and publish a preview link', onclick: function () { m.remove(); launchPreview({ lead_id: l.id }, function () { counts(); nav.select('leads'); }); } }));
         if (l.client_id) actions.push(h('button', { class: 'btn ghost', text: 'Open client', onclick: function () { m.remove(); openClient(l.client_id); } }));
         if (l.email) actions.push(h('a', { class: 'btn ghost', href: 'mailto:' + l.email + '?subject=' + encodeURIComponent('Your free website preview - DataSpark Tech'), text: 'Email' }));
         actions.push(h('button', { class: 'btn', text: 'Save', onclick: async function () {
