@@ -324,13 +324,26 @@ f"""<div class="hx">
         <span class="hx-chip">Accessibility <b data-k="accessibility">95</b></span>
       </div>
     </div>
-    <div class="hx-stage reveal zoom" style="--d:.2s" aria-hidden="true">
-      <div class="tilt">
-        {win('lonestarplumbing.com')}
-        {PHONE}
-        <div class="hx-float glass f1"><span class="dot">{icon('chat')}</span><div><b>New quote request</b><small>from your website &middot; just now</small></div></div>
-        <div class="hx-float glass f2"><div><small>PageSpeed</small><span class="score" data-k="performance">99</span></div></div>
-        <div class="hx-float glass f3"><span style="color:#facc15;letter-spacing:2px">&#9733;&#9733;&#9733;&#9733;&#9733;</span><small style="margin:0">Reviews front &amp; center</small></div>
+    <div class="h3d-col">
+      <div class="h3d-stage" id="h3d" role="img" aria-label="3D preview of a sample small business website assembling itself">
+        <div class="h3d-rig" id="h3d-rig">
+          <div class="h3d-ly h3d-frame" data-z="0" data-x="0" data-y="0" data-ez="-120"></div>
+          <div class="h3d-ly h3d-bar" data-z="14" data-x="0" data-y="-110" data-ez="40"><i></i><i></i><i></i><u data-h="url">lonestarplumbing.com</u></div>
+          <div class="h3d-ly h3d-nav" data-z="30" data-x="-20" data-y="-55" data-ez="90"><span data-h="name">Lone Star Plumbing</span><em>Services &middot; Areas &middot; Reviews</em><b>Call now</b><span class="h3d-tag" style="right:-6px;top:-30px">Tap-to-call header</span></div>
+          <div class="h3d-ly h3d-photo" data-z="26" data-x="120" data-y="-40" data-ez="70"><div data-h="art"></div><span class="h3d-tag" style="left:12px;top:10px">Real photos of your work</span></div>
+          <div class="h3d-ly h3d-head" data-z="44" data-x="-60" data-y="-20" data-ez="120"><span data-h="tag">Fast, honest plumbing</span><span class="h3d-tag" style="left:0;top:-30px">Clear headline</span></div>
+          <div class="h3d-ly h3d-sub" data-z="36" data-x="-70" data-y="10" data-ez="80" data-h="line">Licensed plumbers on call 24/7. Upfront pricing, no surprises.</div>
+          <div class="h3d-ly h3d-cta" data-z="70" data-x="-10" data-y="40" data-ez="170"><span data-h="cta">Get a free quote</span><span class="h3d-tag" style="left:110%;top:4px">One clear next step</span></div>
+          <div class="h3d-ly h3d-card h3d-c1" data-z="40" data-x="-90" data-y="90" data-ez="100"><i></i><b data-h="s0">Leak repair</b><p data-h="d0">Same-day fixes</p><span class="h3d-tag" style="left:8px;bottom:-30px">A page for every service</span></div>
+          <div class="h3d-ly h3d-card h3d-c2" data-z="48" data-x="0" data-y="110" data-ez="130"><i></i><b data-h="s1">Water heaters</b><p data-h="d1">Repair &amp; install</p></div>
+          <div class="h3d-ly h3d-card h3d-c3" data-z="40" data-x="90" data-y="90" data-ez="100"><i></i><b data-h="s2">Drain cleaning</b><p data-h="d2">Clogs cleared fast</p></div>
+          <div class="h3d-ly h3d-rev" data-z="90" data-x="70" data-y="-10" data-ez="210"><s>&#9733;&#9733;&#9733;&#9733;&#9733;</s> Your Google reviews<span class="h3d-tag" style="left:0;top:-32px">Reviews front and center</span></div>
+          <div class="h3d-ly h3d-phone" data-z="64" data-x="90" data-y="30" data-ez="150"><div><b></b><b></b><span></span><em>Call now</em></div><span class="h3d-tag" style="left:-40px;bottom:-32px">Built for phones first</span></div>
+        </div>
+      </div>
+      <div class="h3d-tools" role="group" aria-label="Try a design style">
+        <span>Try a style</span>
+        <button type="button" data-style="aurora" aria-pressed="true">Aurora</button><button type="button" data-style="motion" aria-pressed="false">Motion</button><button type="button" data-style="luxe" aria-pressed="false">Luxe</button><button type="button" data-style="fresh" aria-pressed="false">Fresh</button><button type="button" id="h3d-parts" aria-pressed="false">See the parts</button>
       </div>
     </div>
   </div>

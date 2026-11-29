@@ -69,6 +69,7 @@
     cleaning: { name: 'Sparkle Home Cleaning', tag: 'A spotless home, guaranteed', line: 'Weekly, deep and move-out cleaning by trusted pros.', cta: 'Get a quote', svc: [['Weekly cleaning', 'From $99'], ['Deep clean', 'Top to bottom'], ['Move-out', 'Deposit-back ready']], trust: ['Background-checked', 'Eco products', 'Satisfaction guarantee'], pal: 1 },
     fitness: { name: 'Forge Fitness', tag: 'Get strong. Stay strong.', line: 'Personal training, group classes and nutrition coaching.', cta: 'Try a free class', svc: [['Personal training', '1-on-1'], ['Group classes', '30+ per week'], ['Nutrition', 'Coaching plans']], trust: ['Certified coaches', 'First class free', 'Open 5am-10pm'], pal: 3 }
   };
+  window.DS_IND = IND;
   var PAL = [['#123C69', '#1F9BD1'], ['#0F766E', '#22c55e'], ['#1F2937', '#F59E0B'], ['#7C3AED', '#EC4899'], ['#9A3412', '#F59E0B']];
   function paint(root, p, o) {
     o = o || {}; var pal = PAL[o.pal != null ? o.pal : p.pal];
@@ -199,4 +200,77 @@
     function show() { data.then(function (s) { apply(s || {}); }); }
     if ('IntersectionObserver' in window) new IntersectionObserver(function (es, o) { if (es[0].isIntersecting) { o.disconnect(); show(); } }, { threshold: .25 }).observe(box); else show();
   })();
+})();
+
+/* ---------- 3D hero: the site builds itself, tilts with the pointer, comes apart on scroll ---------- */
+(function () {
+  var stage = document.getElementById('h3d'), rig = document.getElementById('h3d-rig');
+  if (!stage || !rig) return;
+  var RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var layers = Array.prototype.map.call(rig.querySelectorAll('.h3d-ly'), function (el, i) {
+    return { el: el, z: +el.dataset.z, x: +el.dataset.x, y: +el.dataset.y, ez: +el.dataset.ez, i: i };
+  });
+  var ART = {
+    plumbing: '<svg viewBox="0 0 240 150"><rect width="240" height="150" fill="#fff" opacity=".12"/><circle cx="190" cy="36" r="16" fill="#fff" opacity=".55"/><path d="M0 120 L60 95 L120 112 L180 88 L240 104 V150 H0Z" fill="#000" opacity=".18"/><path d="M70 120 V78 L110 52 L150 78 V120Z" fill="#fff" opacity=".92"/><path d="M62 82 L110 46 L158 82" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/><rect x="100" y="94" width="20" height="26" rx="3" fill="#000" opacity=".35"/><path d="M198 70 C198 70 186 86 186 94 a12 12 0 0 0 24 0 C210 86 198 70 198 70Z" fill="#fff"/></svg>',
+    landscaping: '<svg viewBox="0 0 240 150"><rect width="240" height="150" fill="#fff" opacity=".1"/><circle cx="196" cy="34" r="15" fill="#fff" opacity=".6"/><path d="M0 112 Q60 92 120 108 T240 100 V150 H0Z" fill="#000" opacity=".22"/><rect x="84" y="78" width="10" height="36" fill="#000" opacity=".35"/><circle cx="89" cy="64" r="30" fill="#fff" opacity=".9"/><circle cx="150" cy="86" r="18" fill="#fff" opacity=".7"/><rect x="146" y="96" width="7" height="18" fill="#000" opacity=".3"/></svg>',
+    salon: '<svg viewBox="0 0 240 150"><rect width="240" height="150" fill="#fff" opacity=".12"/><circle cx="100" cy="98" r="20" fill="none" stroke="#fff" stroke-width="7"/><circle cx="148" cy="98" r="20" fill="none" stroke="#fff" stroke-width="7"/><path d="M112 82 L170 22 M136 82 L78 22" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="124" cy="70" r="5" fill="#fff"/></svg>',
+    restaurant: '<svg viewBox="0 0 240 150"><rect width="240" height="150" fill="#fff" opacity=".12"/><ellipse cx="120" cy="108" rx="76" ry="14" fill="#000" opacity=".2"/><circle cx="120" cy="78" r="44" fill="#fff" opacity=".92"/><circle cx="120" cy="78" r="30" fill="none" stroke="#000" stroke-opacity=".15" stroke-width="4"/><path d="M52 40 V74 M46 40 V58 M58 40 V58 M188 40 C200 52 200 70 188 76 V112" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/></svg>'
+  };
+  var PAIR = { aurora: 'plumbing', motion: 'landscaping', luxe: 'salon', fresh: 'restaurant' };
+  var ORDER = ['aurora', 'motion', 'luxe', 'fresh'];
+  var tx = -14, ty = 8, rx = -14, ry = 8, start = performance.now(), forced = false, visible = true, scrollEx = 0, cur = 'aurora', userPicked = false;
+  function ease(t) { t = Math.min(Math.max(t, 0), 1); return 1 - Math.pow(1 - t, 3); }
+  function setText(k, v) { rig.querySelectorAll('[data-h="' + k + '"]').forEach(function (n) { n.textContent = v; }); }
+  function skin(style, rebuild) {
+    cur = style;
+    rig.classList.remove('motion', 'luxe', 'fresh'); if (style !== 'aurora') rig.classList.add(style);
+    var p = (window.DS_IND && window.DS_IND[PAIR[style]]) || null;
+    if (p) {
+      setText('name', p.name); setText('tag', p.tag); setText('line', p.line); setText('cta', p.cta);
+      setText('url', p.name.toLowerCase().replace(/[^a-z]+/g, '') + '.com');
+      p.svc.forEach(function (s, i) { setText('s' + i, s[0]); setText('d' + i, s[1]); });
+    }
+    var art = rig.querySelector('[data-h="art"]'); if (art) art.innerHTML = ART[PAIR[style]];
+    document.querySelectorAll('.h3d-tools [data-style]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.style === style)); });
+    if (rebuild) start = performance.now();
+  }
+  skin('aurora', false);
+  function fit() { rig.dataset.s = Math.min(stage.clientWidth / 560, stage.clientHeight / 430, 1.25); }
+  fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(stage);
+  function frame(now) {
+    if (visible) {
+      rx += (tx - rx) * 0.08; ry += (ty - ry) * 0.08;
+      rig.style.transform = 'translate(-50%,-50%) scale(' + (+rig.dataset.s || 1) + ') rotateX(' + (-ry * 0.6 + 6).toFixed(2) + 'deg) rotateY(' + rx.toFixed(2) + 'deg)';
+      var ex = Math.max(forced ? 1 : 0, scrollEx), e = ex * 0.62;
+      for (var k = 0; k < layers.length; k++) {
+        var L = layers[k], t = RM ? 1 : ease((now - start - L.i * 90) / 900), fly = 1 - t;
+        L.el.style.transform = 'translate3d(' + (L.x * (fly * 2.2 + e)).toFixed(1) + 'px,' + (L.y * (fly * 2.2 + e) - fly * 40).toFixed(1) + 'px,' + (L.z + L.ez * (fly * 3 + e * 1.6)).toFixed(1) + 'px)';
+        L.el.style.opacity = (0.15 + 0.85 * t).toFixed(3);
+      }
+      rig.classList.toggle('tags', ex > 0.55);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  var hero = stage.closest('section') || stage;
+  function clamp(v, m) { return Math.max(-m, Math.min(m, v)); }
+  hero.addEventListener('pointermove', function (e) {
+    if (e.pointerType === 'touch' && !e.buttons) return;
+    var r = stage.getBoundingClientRect();
+    tx = clamp((e.clientX - (r.left + r.width / 2)) / r.width * 34, 20);
+    ty = clamp((e.clientY - (r.top + r.height / 2)) / r.height * 22, 12);
+  });
+  hero.addEventListener('pointerleave', function () { tx = -14; ty = 8; });
+  if (!RM) {
+    var w = 0; setInterval(function () { if (!hero.matches(':hover')) { w += 0.05; tx = -14 + Math.sin(w) * 10; } }, 60);
+    setInterval(function () { if (!userPicked && visible && !forced && scrollEx < 0.05 && !hero.matches(':hover')) skin(ORDER[(ORDER.indexOf(cur) + 1) % 4], true); }, 7000);
+  }
+  addEventListener('scroll', function () {
+    var r = hero.getBoundingClientRect();
+    scrollEx = Math.min(Math.max(-r.top / (r.height * 0.55), 0), 1);
+  }, { passive: true });
+  if (window.IntersectionObserver) new IntersectionObserver(function (es) { visible = es[0].isIntersecting; }).observe(stage);
+  document.querySelectorAll('.h3d-tools [data-style]').forEach(function (b) { b.addEventListener('click', function () { userPicked = true; skin(b.dataset.style, true); }); });
+  var parts = document.getElementById('h3d-parts');
+  if (parts) parts.addEventListener('click', function () { forced = !forced; parts.setAttribute('aria-pressed', String(forced)); });
 })();

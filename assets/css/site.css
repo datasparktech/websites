@@ -643,3 +643,37 @@ img.broken{opacity:0}
 .ad-slot>span{display:block;font-size:12px;color:#6b6a80;margin-bottom:6px}
 .prose{max-width:68ch;font-size:17px;line-height:1.75}
 .prose p{margin:0 0 1.1em}
+
+/* ==========================================================================
+   Colour pass: a fuller, livelier palette on top of the brand violet + cyan.
+   Pink, amber and mint join as supporting accents; headlines carry a warm-to-cool sweep.
+   ========================================================================== */
+:root{--pink:#FF4D8D;--amber:#FFB020;--mint:#22D3A6;--sky:#38BDF8;
+  --grad-hot:linear-gradient(100deg,#8B5CF6 0%,#EC4899 48%,#F59E0B 100%);
+  --grad-cool:linear-gradient(100deg,#7A4DF0 0%,#38BDF8 55%,#22D3A6 100%)}
+.grad-text{background:var(--grad-hot);-webkit-background-clip:text;background-clip:text;color:transparent}
+.kicker::before{background:var(--grad-hot)}
+.btn-primary{background:linear-gradient(100deg,#6D3BFF 0%,#C340F0 45%,#00C2D1 100%);background-size:180% 100%;transition:background-position .5s var(--ease),transform .25s,box-shadow .3s}
+.btn-primary:hover{background-position:100% 0}
+/* icon tiles cycle through the palette so grids feel lively */
+.card .ic{box-shadow:0 14px 28px -12px rgba(91,46,201,.6)}
+:is(.grid-3,.grid-2,.grid-4,[data-stagger])>:nth-child(4n+2) .ic{background:linear-gradient(135deg,#FF4D8D,#FF8A5C);box-shadow:0 14px 28px -12px rgba(255,77,141,.6)}
+:is(.grid-3,.grid-2,.grid-4,[data-stagger])>:nth-child(4n+3) .ic{background:linear-gradient(135deg,#FFB020,#FF7A1A);box-shadow:0 14px 28px -12px rgba(255,160,32,.6)}
+:is(.grid-3,.grid-2,.grid-4,[data-stagger])>:nth-child(4n+4) .ic{background:linear-gradient(135deg,#22D3A6,#38BDF8);box-shadow:0 14px 28px -12px rgba(34,211,166,.55)}
+.card:hover{border-color:transparent;box-shadow:0 30px 60px -28px rgba(91,46,201,.35),0 0 0 1px rgba(139,92,246,.35)}
+/* light tinted bands get a soft colour mesh instead of flat grey */
+.sec.tint{background:
+  radial-gradient(600px 320px at 8% 10%,rgba(255,77,141,.10),transparent 70%),
+  radial-gradient(640px 360px at 92% 20%,rgba(56,189,248,.12),transparent 70%),
+  radial-gradient(700px 380px at 60% 100%,rgba(255,176,32,.10),transparent 70%),#F7F6FC}
+/* dark hero auroras pick up pink and amber */
+.aurora i:nth-child(2){background:radial-gradient(circle,rgba(236,72,153,.6),transparent 65%)}
+.aurora i:nth-child(3){background:radial-gradient(circle,rgba(0,194,209,.6),transparent 65%)}
+.page-hero{background-image:radial-gradient(700px 360px at 85% 0%,rgba(236,72,153,.22),transparent 70%),radial-gradient(600px 320px at 0% 100%,rgba(255,176,32,.14),transparent 70%)}
+/* marquee stars rotate colours */
+.marquee span:nth-child(4n+1)::after{color:var(--pink)}
+.marquee span:nth-child(4n+2)::after{color:var(--amber)}
+.marquee span:nth-child(4n+3)::after{color:var(--mint)}
+.plan.hot::before{background:linear-gradient(120deg,#8B5CF6,#EC4899,#F59E0B,#22D3A6,#38BDF8,#8B5CF6);background-size:300% 300%;animation:hue 8s linear infinite}
+@keyframes hue{to{background-position:300% 0}}
+@media(prefers-reduced-motion:reduce){.plan.hot::before{animation:none}}
