@@ -395,8 +395,9 @@ f"""<div class="hx">
         <p class="note">No payment, no card. We send a private preview in about 3 days.</p>
       </div>
       <div class="build-view reveal" style="--d:.15s" aria-live="polite">
-        <div class="bwin glass hx-win" style="position:relative;inset:auto;right:auto;top:auto"><div class="bar"><i></i><i></i><i></i><span>yourbusiness.com</span></div>{MINI}</div>
-        {PHONE}
+        <div class="bwin2"><div class="bar"><i></i><i></i><i></i><span id="b-url">yourbusiness.com</span></div><div class="tp-fit" id="tp-desk"><div class="tp-canvas"></div></div></div>
+        <div class="bphone2"><div class="notch"></div><div class="tp-fit" id="tp-phone"><div class="tp-canvas"></div></div></div>
+        <p class="tp-note">Sample business and photos for illustration. Your site uses your own name, photos and details.</p>
       </div>
     </div>
   </div>
@@ -404,24 +405,10 @@ f"""<div class="hx">
 
 <section class="hx-sec hx-story">
   <div class="wrap">
-    <div class="center" style="max-width:760px"><span class="kicker reveal">How it works</span><h2 class="reveal">From hello to live, <span class="grad-text">in four steps.</span></h2></div>
-    <div class="story">
-      <div class="story-vis"><div class="svis" data-step="1" aria-hidden="true">
-        <div class="sv-win glass"><div class="hx-win" style="position:absolute;inset:0;border:0;background:none"><div class="bar"><i></i><i></i><i></i><span>greenedgelawn.com</span></div></div>
-          <div class="wire"><i class="r1"></i><i class="r2"></i><div class="r3"><i></i><i></i><i></i></div></div>
-          <div class="sv-mini">{MINI}</div></div>
-        <div class="sv-phone"><div class="hx-phone" style="position:relative;width:100%;max-width:none;right:auto;bottom:auto;transform:none">{MINI}</div></div>
-        <div class="sv-approve glass">{CHECK.replace('<svg','<svg width="16" height="16" style="vertical-align:-3px;color:#22c55e"')} <b>Approved</b> &middot; launching on your domain</div>
-        <div class="sv-stats glass"><small>Visitors this month</small><div class="spark">{"".join(f'<i style="height:{h}%;transition-delay:{i*.06:.2f}s"></i>' for i,h in enumerate([22,30,26,42,38,55,61,58,74,82,90,100]))}</div></div>
-        <div class="sv-lead glass"><b>New lead</b><br><small style="color:rgba(255,255,255,.65)">"Can you quote my backyard?"</small></div>
-      </div></div>
-      <div class="story-steps">
-        <div class="sstep on" data-step="1"><span class="num">01 &middot; 10 MINUTES</span><h3>Tell us about your business.</h3><p>A short intake form: your services, service area, photos and reviews. No meetings, no jargon.</p></div>
-        <div class="sstep" data-step="2"><span class="num">02 &middot; ABOUT 3 DAYS</span><h3>We design your full website.</h3><p>Custom design around your brand and your customers, built mobile-first and tuned for speed and local search.</p></div>
-        <div class="sstep" data-step="3"><span class="num">03 &middot; FREE</span><h3>Review your private preview.</h3><p>See the finished site on your phone and computer. Ask for changes. If you don&rsquo;t love it, you walk away and owe nothing.</p></div>
-        <div class="sstep" data-step="4"><span class="num">04 &middot; LIVE</span><h3>Launch and start getting calls.</h3><p>We connect your domain and keep it fast, secure and monitored. Leads land in your inbox and your client portal, with a monthly report.</p></div>
-      </div>
-    </div>
+    <div class="center" style="max-width:760px"><span class="kicker reveal">How it works</span><h2 class="reveal">From hello to live, <span class="grad-text">in four steps.</span></h2>
+      <p class="sub center reveal">Most sites go live about a week after you fill out the form. You only pay once you&rsquo;ve seen it and love it.</p></div>
+    <div class="hw-line" aria-hidden="true"></div>
+    <div class="hw-grid"><article class="hw-step reveal" style="--d:0.00s"><div class="hw-media"><img src="https://images.unsplash.com/photo-1765648580808-76d75e4f3833?auto=format&fit=crop&w=900&q=75" srcset="https://images.unsplash.com/photo-1765648580808-76d75e4f3833?auto=format&fit=crop&w=600&q=75 600w, https://images.unsplash.com/photo-1765648580808-76d75e4f3833?auto=format&fit=crop&w=900&q=75 900w, https://images.unsplash.com/photo-1765648580808-76d75e4f3833?auto=format&fit=crop&w=1200&q=75 1200w" sizes="(max-width:700px) 100vw, (max-width:1100px) 50vw, 25vw" alt="Small business owner smiling while working on a laptop at a cafe" loading="lazy" decoding="async" width="900" height="675"><div class="hw-ui hw-form"><small>Intake form</small><p><i></i>Business name<b>Done</b></p><p><i></i>Services &amp; areas<b>Done</b></p><p class="on"><i></i>Photos<b>Uploading</b></p></div></div><div class="hw-txt"><span class="hw-n">01<i>10 minutes</i></span><h3>Tell us about your business.</h3><p>A short online form: your services, service area, photos and what makes you different. No meetings, no jargon.</p></div></article><article class="hw-step reveal" style="--d:0.08s"><div class="hw-media"><img src="https://images.unsplash.com/photo-1558655146-d09347e92766?auto=format&fit=crop&w=900&q=75" srcset="https://images.unsplash.com/photo-1558655146-d09347e92766?auto=format&fit=crop&w=600&q=75 600w, https://images.unsplash.com/photo-1558655146-d09347e92766?auto=format&fit=crop&w=900&q=75 900w, https://images.unsplash.com/photo-1558655146-d09347e92766?auto=format&fit=crop&w=1200&q=75 1200w" sizes="(max-width:700px) 100vw, (max-width:1100px) 50vw, 25vw" alt="Designer monitor showing a website design system" loading="lazy" decoding="async" width="900" height="675"><div class="hw-ui hw-design"><small>Designing</small><div class="sw"><i style="background:#7A4DF0"></i><i style="background:#EC4899"></i><i style="background:#F59E0B"></i><i style="background:#22D3A6"></i></div><div class="bar"><b style="width:72%"></b></div><span>72% built</span></div></div><div class="hw-txt"><span class="hw-n">02<i>About 3 days</i></span><h3>We design your full website.</h3><p>A custom design around your brand and customers, built mobile-first and tuned for speed and local search.</p></div></article><article class="hw-step reveal" style="--d:0.16s"><div class="hw-media"><img src="https://images.unsplash.com/photo-1537511446984-935f663eb1f4?auto=format&fit=crop&w=900&q=75" srcset="https://images.unsplash.com/photo-1537511446984-935f663eb1f4?auto=format&fit=crop&w=600&q=75 600w, https://images.unsplash.com/photo-1537511446984-935f663eb1f4?auto=format&fit=crop&w=900&q=75 900w, https://images.unsplash.com/photo-1537511446984-935f663eb1f4?auto=format&fit=crop&w=1200&q=75 1200w" sizes="(max-width:700px) 100vw, (max-width:1100px) 50vw, 25vw" alt="Business owner reviewing his new website on a smartphone" loading="lazy" decoding="async" width="900" height="675"><div class="hw-ui hw-approve"><small>Your preview is ready</small><b>Looks great!</b><em>Approve &amp; launch</em></div></div><div class="hw-txt"><span class="hw-n">03<i>Free</i></span><h3>Review your private preview.</h3><p>See the finished site on your phone and computer and ask for changes. If you don&rsquo;t love it, you walk away and owe nothing.</p></div></article><article class="hw-step reveal" style="--d:0.24s"><div class="hw-media"><img src="https://images.unsplash.com/photo-1576267423048-15c0040fec78?auto=format&fit=crop&w=900&q=75" srcset="https://images.unsplash.com/photo-1576267423048-15c0040fec78?auto=format&fit=crop&w=600&q=75 600w, https://images.unsplash.com/photo-1576267423048-15c0040fec78?auto=format&fit=crop&w=900&q=75 900w, https://images.unsplash.com/photo-1576267423048-15c0040fec78?auto=format&fit=crop&w=1200&q=75 1200w" sizes="(max-width:700px) 100vw, (max-width:1100px) 50vw, 25vw" alt="Team celebrating while looking at results on a laptop" loading="lazy" decoding="async" width="900" height="675"><div class="hw-ui hw-lead"><span class="dot"></span><div><b>New quote request</b><small>from your website, just now</small></div></div></div><div class="hw-txt"><span class="hw-n">04<i>Launch day</i></span><h3>Go live and start getting calls.</h3><p>We connect your domain and keep the site fast, secure and monitored. New leads land in your inbox and client portal.</p></div></article></div>
   </div>
 </section>
 
@@ -438,19 +425,33 @@ f"""<div class="hx">
 
 <section class="hx-sec hx-ba">
   <div class="wrap">
-    <div class="center" style="max-width:760px"><span class="kicker reveal">The difference</span><h2 class="reveal">From outdated <span class="grad-text">to outstanding.</span></h2>
-      <p class="sub center reveal">Drag the slider. Same business, same information, a very different first impression.</p></div>
-    <div class="ba glass reveal" role="group" aria-label="Before and after website comparison">
-      <div class="side old"><div class="o-top">GreenEdge Lawn Service!!!</div><div class="o-mq">*** WELCOME TO OUR WEBSITE *** CALL FOR LOW PRICES *** BEST IN TOWN ***</div>
-        <div class="o-body"><div class="o-side"><a>Home</a><a>About Us</a><a>Our Services</a><a>Pictures</a><a>Guestbook</a><a>Links</a><a>Contact</a></div>
-        <div class="o-main"><h3>Welcome!!</h3><p>We are a lawn service company. We do mowing and other lawn things. We have been in business a long time. Please call us for more information about our services and prices.</p><div class="o-img">[ image loading... ]</div><p>Best viewed in Internet Explorer 6 at 800x600.</p><p>Visitors: <span class="o-count">000412</span></p><p class="o-call">Call: (214) 555-0100 &middot; Fax available</p></div></div></div>
-      <div class="side after"><div class="new"><div class="n-nav">GreenEdge Lawn Co. <span>Get a free estimate</span></div>
-        <div class="n-hero"><div><small>Dallas &middot; Insured &middot; 5-star rated</small><h4>Beautiful lawns, every single week.</h4><p>Mowing, landscaping and seasonal cleanups. Free estimates in 24 hours.</p><span class="b">Get my free estimate</span></div><div class="stars"><b>4.9 &#9733;</b>128 Google reviews</div></div>
-        <div class="n-row"><div><b>Weekly mowing</b>From $35 a visit</div><div><b>Landscape design</b>Free consultation</div><div><b>Cleanups</b>Spring &amp; fall</div></div></div></div>
+    <div class="center" style="max-width:780px"><span class="kicker reveal">The difference</span><h2 class="reveal">From &ldquo;fine, I guess&rdquo; <span class="grad-text">to booked solid.</span></h2>
+      <p class="sub center reveal">Plenty of local businesses still have a site like the one on the left: a builder template, a stock slider and a pop-up before you can read a word. Drag the slider to see the same business, rebuilt by us.</p></div>
+    <div class="ba ba2 reveal" role="group" aria-label="Before and after website comparison">
+      <div class="side b4" aria-hidden="true">
+        <div class="b4-top"><span>f &nbsp;t &nbsp;in &nbsp;&#9654;</span><span>Call us today! (214) 555-0100</span></div>
+        <div class="b4-logo">GreenEdge<small>Lawn Care &amp; Landscaping LLC</small></div>
+        <div class="b4-nav">HOME | ABOUT US | SERVICES | GALLERY | TESTIMONIALS | BLOG | FAQ | CONTACT US</div>
+        <div class="b4-slide"><img src="https://images.unsplash.com/photo-1597201278257-3687be27d954?auto=format&fit=crop&w=900&q=75" alt="" loading="lazy" decoding="async"><div class="b4-cap">WELCOME TO OUR WEBSITE!<small>Quality Service Since 2009</small></div><i class="l">&lsaquo;</i><i class="r">&rsaquo;</i><div class="b4-dots"><b></b><b></b><b></b><b></b></div></div>
+        <div class="b4-text"><h3>About Us</h3><p>GreenEdge Lawn Care &amp; Landscaping LLC is a full service lawn care company serving the area for many years. We offer a wide variety of services for residential and commercial customers including but not limited to mowing, edging, trimming, mulch, sod, irrigation and much more. Please contact us for more information or to schedule an estimate at your convenience.</p></div>
+        <div class="b4-pop"><i>&times;</i><b>WAIT! Don&rsquo;t leave yet!</b><p>Subscribe to our newsletter and get 10% off your first service!</p><span class="in">Enter your email address</span><span class="go">SUBSCRIBE</span></div>
+        <div class="b4-cookie">This website uses cookies to ensure you get the best experience on our website. <u>Learn more</u><span>Got it!</span></div>
+        <div class="ba-notes bad"><span style="left:30%;top:47%">Pop-up blocks the page</span><span style="left:2%;top:63%">8 seconds to load on a phone</span><span style="left:52%;top:4.5%">Phone number buried</span><span style="left:3%;top:30%">Stock slider, vague headline</span></div>
+      </div>
+      <div class="side a4 after" aria-hidden="true">
+        <div class="a4-hero"><img src="https://images.unsplash.com/photo-1668120089662-42642838cfef?auto=format&fit=crop&w=1400&q=75" alt="" loading="lazy" decoding="async">
+          <nav class="a4-nav"><b>GreenEdge Lawn Co.</b><span>Services</span><span>Reviews</span><span>Areas</span><em>Call now</em></nav>
+          <div class="a4-copy"><small>Dallas &middot; Richardson &middot; Plano</small><h3>Beautiful lawns,<br>every single week.</h3><p>Mowing, landscaping and seasonal cleanups. Free estimate within 24 hours.</p><div class="a4-btns"><em>Get my free estimate</em><span>Call (214) 555-0100</span></div></div>
+          <div class="a4-rev"><b>&#9733;&#9733;&#9733;&#9733;&#9733;</b>Google reviews</div>
+        </div>
+        <div class="a4-plans"><div><small>Weekly mowing</small><b>$35<i>/visit</i></b></div><div class="on"><small>Full lawn care</small><b>$129<i>/mo</i></b></div><div><small>Spring cleanup</small><b>Free quote</b></div></div>
+        <div class="ba-notes good"><span style="right:3%;top:16%">Tap-to-call on every page</span><span style="left:57%;top:46%">Loads in about 1.5 seconds</span><span style="right:4%;top:72%">Prices up front</span><span style="left:56%;top:30%">Real photo, clear promise</span></div>
+      </div>
       <span class="tag l">Before</span><span class="tag r">After DataSpark</span>
       <div class="handle" aria-hidden="true"></div>
       <input type="range" min="0" max="100" value="50" aria-label="Drag to compare the old and new website">
     </div>
+    <p class="center reveal tp-note" style="text-align:center;margin-top:16px">Illustration of a typical outdated small business site. GreenEdge is a sample business.</p>
   </div>
 </section>
 

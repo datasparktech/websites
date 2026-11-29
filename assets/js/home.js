@@ -101,18 +101,71 @@
   var st = $('.hx-stage'); if (st) tilt(st, $('.tilt', st), 12);
   $$('.hx-work .proj').forEach(function (p) { tilt(p, p, 6); });
 
-  /* ---------- 3. live builder ---------- */
+  /* ---------- 3. live builder: every industry gets its own layout, photos and personality ---------- */
   (function () {
     var box = $('#builder'); if (!box) return;
-    var view = $('.build-view', box), minis = $$('.mini', view);
+    var U = function (id, w) { return 'https://images.unsplash.com/' + id + '?auto=format&fit=crop&w=' + (w || 900) + '&q=70'; };
+    var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var X = {
+      plumbing: { lay: 'pro', img: 'photo-1749532125405-70950966b0e5', img2: 'photo-1676210134188-4c05dd172f89', strip: '24/7 emergency plumbing · No overtime charges', float: ['Arrives in', '60 min'], icons: ['drop', 'flame', 'wrench'] },
+      hvac: { lay: 'pro', img: 'photo-1718203862467-c33159fdc504', img2: 'photo-1770625467384-304e461ef1be', strip: 'Summer AC tune-ups now booking · Same-day repairs', float: ['Tune-up', 'Book online'], icons: ['snow', 'flame', 'wrench'] },
+      auto: { lay: 'garage', img: 'photo-1625047509248-ec889cbff17f', img2: 'photo-1645445522156-9ac06bc7a767' },
+      salon: { lay: 'luxe', img: 'photo-1580618672591-eb180b1a973f', img2: 'photo-1781450090585-1a511b7066d9', menu: [['Women’s cut & style', '$45'], ['Men’s cut', '$30'], ['Full color', '$120'], ['Balayage', '$180'], ['Blowout', '$40']] },
+      restaurant: { lay: 'menu', img: 'photo-1414235077428-338989a2e8c0', img2: 'photo-1504674900247-0877df9cc836', menu: [['Saffron lamb bowl', '$16'], ['Wood-fired flatbread', '$13'], ['Seasonal salad', '$11']] },
+      landscaping: { lay: 'bleed', img: 'photo-1668120089662-42642838cfef', img2: 'photo-1734303023491-db8037a21f09', plans: [['Weekly', '$35'], ['Every 2 weeks', '$45'], ['Full care', '$129/mo']] },
+      cleaning: { lay: 'fresh', img: 'photo-1758273238415-01ec03d9ef27', img2: 'photo-1773579305267-8d75e0af5be4' },
+      fitness: { lay: 'bold', img: 'photo-1761839258420-5c3e2f2e2a74', img2: 'photo-1689877020200-403d8542d95d', sched: [['Mon', 'HIIT', '6:00'], ['Tue', 'Strength', '7:00'], ['Wed', 'Boxing', '6:30'], ['Thu', 'Mobility', '7:00']] }
+    };
+    var ICO = { drop: '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>', flame: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 2 1 3 3 3 3s0-4 0-7z"/>', wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5z"/>', snow: '<path d="M12 2v20M4 7l16 10M20 7 4 17"/>', spark: '<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>', home: '<path d="M3 11l9-7 9 7v9H3z"/>', box: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10"/>' };
+    var ic = function (k) { return k ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICO[k] + '</svg>' : ''; };
     var state = { ind: 'plumbing', pal: null, style: 'bold', name: '', city: '' };
+    function svcCards(p, x) { return p.svc.map(function (s, i) { return '<div class="tp-svc"><i>' + ic(x.icons && x.icons[i]) + '</i><b>' + esc(s[0]) + '</b><small>' + esc(s[1]) + '</small></div>'; }).join(''); }
+    function trust(p) { return p.trust.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join(''); }
+    function desk(p, x, name, city) {
+      var nav = '<nav class="tp-nav"><b>' + esc(name) + '</b><span>Services</span><span>About</span><span>Reviews</span><em>' + esc(p.cta) + '</em></nav>';
+      var img = function (id, cls) { return '<div class="tp-img ' + (cls || '') + '" style="background-image:url(' + U(id) + ')"></div>'; };
+      switch (x.lay) {
+        case 'pro': return '<div class="tp-strip">' + esc(x.strip) + '</div>' + nav +
+          '<section class="tp-hero"><div><small class="tp-pill">' + esc(city) + ' · ' + esc(p.trust[0]) + '</small><h1>' + esc(p.tag) + '</h1><p>' + esc(p.line) + '</p><div class="tp-btns"><em>' + esc(p.cta) + '</em><span>Call now</span></div><div class="tp-trust">' + trust(p) + '</div></div>' +
+          '<div class="tp-photo">' + img(x.img) + '<div class="tp-float"><small>' + x.float[0] + '</small><b>' + x.float[1] + '</b></div><div class="tp-rev">★★★★★ <small>Google reviews</small></div></div></section>' +
+          '<section class="tp-row">' + svcCards(p, x) + '</section>';
+        case 'garage': return nav + '<section class="tp-hero">' + img(x.img, 'bg') + '<div class="tp-over"><small class="tp-pill">' + esc(city) + '</small><h1>' + esc(p.tag) + '</h1><p>' + esc(p.line) + '</p><div class="tp-btns"><em>' + esc(p.cta) + '</em><span>See prices</span></div></div></section>' +
+          '<section class="tp-row">' + p.svc.map(function (s, i) { return '<div class="tp-svc"><u>0' + (i + 1) + '</u><b>' + esc(s[0]) + '</b><small>' + esc(s[1]) + '</small></div>'; }).join('') + '<div class="tp-badge">' + esc(p.trust[0]) + '<small>' + esc(p.trust[1]) + '</small></div></section>';
+        case 'luxe': return '<nav class="tp-nav"><span>Services</span><span>Stylists</span><b>' + esc(name) + '</b><span>Gallery</span><em>' + esc(p.cta) + '</em></nav>' +
+          '<section class="tp-hero"><div><small>' + esc(city) + '</small><h1>' + esc(p.tag) + '</h1><p>' + esc(p.line) + '</p><div class="tp-btns"><em>' + esc(p.cta) + '</em><span>View the menu</span></div></div><div class="tp-arch">' + img(x.img) + '</div></section>' +
+          '<section class="tp-prices"><div>' + x.menu.map(function (m) { return '<p><span>' + esc(m[0]) + '</span><i></i><b>' + m[1] + '</b></p>'; }).join('') + '</div>' + img(x.img2, 'side') + '</section>';
+        case 'menu': return '<section class="tp-hero">' + img(x.img, 'bg') + '<div class="tp-over">' + nav + '<div class="tp-c"><small>' + esc(city) + ' · ' + esc(p.trust[1]) + '</small><h1>' + esc(p.tag) + '</h1><div class="tp-btns"><em>' + esc(p.cta) + '</em><span>Order online</span></div></div></div></section>' +
+          '<section class="tp-dishes">' + x.menu.map(function (m, i) { return '<div>' + img(i === 1 ? x.img2 : x.img, 'th' + i) + '<b>' + esc(m[0]) + '</b><small>' + m[1] + '</small></div>'; }).join('') + '<div class="tp-hours"><b>Open today</b><small>11am – 10pm</small><small>Patio · Takeout · Delivery</small></div></section>';
+        case 'bleed': return '<section class="tp-hero">' + img(x.img, 'bg') + '<div class="tp-over">' + nav + '<div class="tp-big"><small>' + esc(city) + '</small><h1>' + esc(p.tag) + '</h1><div class="tp-btns"><em>' + esc(p.cta) + '</em></div></div></div></section>' +
+          '<section class="tp-plans">' + x.plans.map(function (pl, i) { return '<div' + (i === 1 ? ' class="on"' : '') + '><small>' + pl[0] + '</small><b>' + pl[1] + '</b><span>' + esc(p.svc[i] ? p.svc[i][0] : '') + '</span></div>'; }).join('') + img(x.img2, 'side') + '</section>';
+        case 'fresh': return nav + '<section class="tp-hero"><div><small class="tp-pill">' + esc(city) + ' · ' + esc(p.trust[0]) + '</small><h1>' + esc(p.tag) + '</h1><p>' + esc(p.line) + '</p><div class="tp-quote"><label>Bedrooms<b>3</b></label><label>Bathrooms<b>2</b></label><label>Every<b>2 weeks</b></label><em>' + esc(p.cta) + '</em></div></div>' +
+          '<div class="tp-blob">' + img(x.img) + '<span class="tp-sticker">' + esc(p.trust[2]) + '</span></div></section><section class="tp-row">' + svcCards(p, { icons: ['spark', 'home', 'box'] }) + '</section>';
+        case 'bold': return nav + '<section class="tp-hero"><div><small>' + esc(city) + '</small><h1>' + esc(p.tag) + '</h1><p>' + esc(p.line) + '</p><div class="tp-btns"><em>' + esc(p.cta) + '</em><span>See classes</span></div></div><div class="tp-slash">' + img(x.img) + '</div></section>' +
+          '<section class="tp-sched"><b>This week</b>' + x.sched.map(function (r) { return '<div><small>' + r[0] + '</small><b>' + r[1] + '</b><span>' + r[2] + '</span></div>'; }).join('') + '<div class="tp-free">' + esc(p.trust[1]) + '</div></section>';
+      }
+      return '';
+    }
+    function phone(p, x, name, city) {
+      return '<nav class="tp-pn"><b>' + esc(name) + '</b><i></i></nav><div class="tp-pimg" style="background-image:url(' + U(x.img, 600) + ')"></div>' +
+        '<div class="tp-pbody"><small>' + esc(city) + '</small><h2>' + esc(p.tag) + '</h2><em>' + esc(p.cta) + '</em>' +
+        p.svc.slice(0, 2).map(function (s) { return '<div class="tp-pc"><b>' + esc(s[0]) + '</b><small>' + esc(s[1]) + '</small></div>'; }).join('') + '</div><div class="tp-pbar">Call now</div>';
+    }
+    function fit(el, w) { var c = el.firstElementChild, s = el.clientWidth / w; c.style.transform = 'scale(' + s + ')'; el.style.height = (c.offsetHeight * s) + 'px'; }
+    var desk$ = $('#tp-desk'), phone$ = $('#tp-phone');
     function render(anim) {
-      var p = IND[state.ind];
-      minis.forEach(function (m) { paint(m, p, { pal: state.pal, style: state.style, name: state.name.trim(), city: state.city.trim() }); });
-      var url = $('.bar span', view); if (url) url.textContent = ((state.name.trim() || p.name).toLowerCase().replace(/[^a-z0-9]+/g, '') || 'yourbusiness') + '.com';
-      if (anim && !RM) $$('.bwin, .hx-phone .mini', view).forEach(function (w) { w.classList.remove('building'); void w.offsetWidth; w.classList.add('building'); });
-      var pal = PAL[state.pal != null ? state.pal : p.pal];
-      var q = new URLSearchParams({ business: state.name.trim() || '', industry: $('#b-ind [aria-pressed=true]').textContent, areas: state.city.trim() || '', colors: pal.join(', '), style: state.style === 'clean' ? 'Modern & clean' : 'Bold & energetic' });
+      var p = IND[state.ind], x = X[state.ind], pal = PAL[state.pal != null ? state.pal : p.pal];
+      var name = state.name.trim() || p.name, city = state.city.trim() || 'Dallas, TX';
+      [desk$, phone$].forEach(function (el) {
+        var c = el.firstElementChild;
+        c.className = 'tp-canvas tp-' + x.lay + (state.style === 'clean' ? ' tp-clean' : '');
+        c.style.setProperty('--a', pal[0]); c.style.setProperty('--b', pal[1]);
+      });
+      desk$.firstElementChild.innerHTML = desk(p, x, name, city);
+      phone$.firstElementChild.innerHTML = phone(p, x, name, city);
+      fit(desk$, 900); fit(phone$, 300);
+      $('#b-url').textContent = (name.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'yourbusiness') + '.com';
+      if (anim && !RM) [desk$, phone$].forEach(function (w) { w.classList.remove('tp-in'); void w.offsetWidth; w.classList.add('tp-in'); });
+      var q = new URLSearchParams({ business: state.name.trim(), industry: $('#b-ind [aria-pressed=true]').textContent, areas: state.city.trim(), colors: pal.join(', '), style: state.style === 'clean' ? 'Modern & clean' : 'Bold & energetic' });
       $('#b-go').href = 'preview.html?' + q.toString();
       $$('#b-pal button').forEach(function (b, i) { b.setAttribute('aria-pressed', String(i === (state.pal != null ? state.pal : p.pal))); });
     }
@@ -126,6 +179,11 @@
     }
     group('b-ind', 'ind'); group('b-pal', 'pal'); group('b-style', 'style');
     var t; ['b-name', 'b-city'].forEach(function (id) { $('#' + id).addEventListener('input', function (e) { state[id === 'b-name' ? 'name' : 'city'] = e.target.value.slice(0, 40); clearTimeout(t); t = setTimeout(function () { render(false); }, 60); }); });
+    if (window.ResizeObserver) new ResizeObserver(function () { fit(desk$, 900); fit(phone$, 300); }).observe(box);
+    // display fonts for the templates load only when the builder comes into view
+    var fontsOn = false;
+    function loadFonts() { if (fontsOn) return; fontsOn = true; var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Bebas+Neue&family=Fraunces:opsz,wght@9..144,700&display=swap'; document.head.appendChild(l); }
+    if (window.IntersectionObserver) new IntersectionObserver(function (es) { if (es[0].isIntersecting) loadFonts(); }, { rootMargin: '400px' }).observe(box); else loadFonts();
     render(false);
   })();
 
