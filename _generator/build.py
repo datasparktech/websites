@@ -15,6 +15,7 @@ EMAIL = 'connect@datasparktech.com'
 PSI_KEY = 'AIzaSyAb5H1gIRpo4oR7h1oKF7LLskrtRudGGTw'  # Google PageSpeed Insights API key (free) for the audit tool. Restrict it to websites.datasparktech.com in Google Cloud.
 GSC_VERIFY = ''   # optional Google Search Console HTML-tag code (the property can also be verified by DNS)
 # AdSense: leave blank until Google approves the site. When set (ca-pub-...), ads load on blog pages only, after cookie consent, and ads.txt is written.
+ADSENSE_PUB = 'ca-pub-2742837566701449'  # account ID: verification meta + ads.txt on every build
 ADSENSE_CLIENT = ''
 ADSENSE_SLOT = ''  # optional display ad unit ID; blank uses Auto ads inside the reserved slots
 GA_ID = 'G-LW0PMXX916'  # Google Analytics 4 measurement ID (G-XXXXXXX). Loads only after visitor consent.
@@ -87,6 +88,7 @@ def layout(page, title, desc, body):
 <meta name="twitter:description" content="{html.escape(desc)}">
 <meta name="twitter:image" content="{M.get('image') or src('desk', 1200)}">{M.get('head', '')}
 <meta name="theme-color" content="#0B0920">
+<meta name="google-adsense-account" content="{ADSENSE_PUB}">
 <meta name="robots" content="{"noindex, nofollow" if page in globals().get("NOINDEX", set()) else "index, follow, max-image-preview:large, max-snippet:-1"}">{f'<meta name="google-site-verification" content="{GSC_VERIFY}">' if GSC_VERIFY else ''}
 <link rel="icon" type="image/png" href="assets/img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">

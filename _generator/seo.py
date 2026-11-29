@@ -163,6 +163,7 @@ def write_sitemap(pages, skip):
 
 def write_ads_txt():
     p_ = os.path.join(OUT, 'ads.txt')
-    if ADSENSE_CLIENT:
-        with open(p_, 'w') as f: f.write(f'google.com, {ADSENSE_CLIENT.replace("ca-", "")}, DIRECT, f08c47fec0942fa0\n')
+    pub = ADSENSE_CLIENT or globals().get('ADSENSE_PUB', '')
+    if pub:
+        with open(p_, 'w') as f: f.write(f'google.com, {pub.replace("ca-", "")}, DIRECT, f08c47fec0942fa0\n')
     elif os.path.exists(p_): os.remove(p_)
