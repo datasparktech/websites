@@ -363,4 +363,5 @@ body.home .hx-work .proj h3{color:#fff}
 /* story step labels in different colours */
 .story-steps .sstep:nth-child(1) .num{color:#5FE3EE}.story-steps .sstep:nth-child(2) .num{color:#FF7AB0}
 .story-steps .sstep:nth-child(3) .num{color:#FFD166}.story-steps .sstep:nth-child(4) .num{color:#4FF0C4}
-.hx-hero h1{font-size:clamp(40px,5.4vw,76px)}
+.hx-hero h1{font-size:clamp(40px,4.7vw,68px)}
+.hx-hero-grid>div:first-child{position:relative;z-index:3}.h3d-col{z-index:1}

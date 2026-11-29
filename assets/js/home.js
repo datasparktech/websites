@@ -263,7 +263,7 @@
   hero.addEventListener('pointerleave', function () { tx = -14; ty = 8; });
   if (!RM) {
     var w = 0; setInterval(function () { if (!hero.matches(':hover')) { w += 0.05; tx = -14 + Math.sin(w) * 10; } }, 60);
-    setInterval(function () { if (!userPicked && visible && !forced && scrollEx < 0.05 && !hero.matches(':hover')) skin(ORDER[(ORDER.indexOf(cur) + 1) % 4], true); }, 7000);
+    setInterval(function () { if (!userPicked && visible && !forced && scrollEx < 0.05 && !hero.matches(':hover')) skin(ORDER[(ORDER.indexOf(cur) + 1) % 4], false); }, 6000);
   }
   addEventListener('scroll', function () {
     var r = hero.getBoundingClientRect();
