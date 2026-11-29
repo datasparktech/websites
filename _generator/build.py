@@ -429,14 +429,14 @@ f"""<div class="hx">
       <p class="sub center reveal">Plenty of local businesses still have a site like the one on the left: a builder template, a stock slider and a pop-up before you can read a word. Drag the slider to see the same business, rebuilt by us.</p></div>
     <div class="ba ba2 reveal" role="group" aria-label="Before and after website comparison">
       <div class="side b4" aria-hidden="true">
-        <div class="b4-top"><span>f &nbsp;t &nbsp;in &nbsp;&#9654;</span><span>Call us today! (214) 555-0100</span></div>
+        <div class="b4-top"><span>Call us today! (214) 555-0100</span><span>f &nbsp;t &nbsp;in &nbsp;&#9654;</span></div>
         <div class="b4-logo">GreenEdge<small>Lawn Care &amp; Landscaping LLC</small></div>
         <div class="b4-nav">HOME | ABOUT US | SERVICES | GALLERY | TESTIMONIALS | BLOG | FAQ | CONTACT US</div>
         <div class="b4-slide"><img src="https://images.unsplash.com/photo-1597201278257-3687be27d954?auto=format&fit=crop&w=900&q=75" alt="" loading="lazy" decoding="async"><div class="b4-cap">WELCOME TO OUR WEBSITE!<small>Quality Service Since 2009</small></div><i class="l">&lsaquo;</i><i class="r">&rsaquo;</i><div class="b4-dots"><b></b><b></b><b></b><b></b></div></div>
         <div class="b4-text"><h3>About Us</h3><p>GreenEdge Lawn Care &amp; Landscaping LLC is a full service lawn care company serving the area for many years. We offer a wide variety of services for residential and commercial customers including but not limited to mowing, edging, trimming, mulch, sod, irrigation and much more. Please contact us for more information or to schedule an estimate at your convenience.</p></div>
         <div class="b4-pop"><i>&times;</i><b>WAIT! Don&rsquo;t leave yet!</b><p>Subscribe to our newsletter and get 10% off your first service!</p><span class="in">Enter your email address</span><span class="go">SUBSCRIBE</span></div>
         <div class="b4-cookie">This website uses cookies to ensure you get the best experience on our website. <u>Learn more</u><span>Got it!</span></div>
-        <div class="ba-notes bad"><span style="left:30%;top:47%">Pop-up blocks the page</span><span style="left:2%;top:63%">8 seconds to load on a phone</span><span style="left:52%;top:4.5%">Phone number buried</span><span style="left:3%;top:30%">Stock slider, vague headline</span></div>
+        <div class="ba-notes bad"><span style="left:24%;top:52%">Pop-up blocks the page</span><span style="left:2%;top:63%">8 seconds to load on a phone</span><span style="left:19%;top:4.6%">Phone number buried</span><span style="left:3%;top:30%">Stock slider, vague headline</span></div>
       </div>
       <div class="side a4 after" aria-hidden="true">
         <div class="a4-hero"><img src="https://images.unsplash.com/photo-1668120089662-42642838cfef?auto=format&fit=crop&w=1400&q=75" alt="" loading="lazy" decoding="async">
@@ -445,7 +445,7 @@ f"""<div class="hx">
           <div class="a4-rev"><b>&#9733;&#9733;&#9733;&#9733;&#9733;</b>Google reviews</div>
         </div>
         <div class="a4-plans"><div><small>Weekly mowing</small><b>$35<i>/visit</i></b></div><div class="on"><small>Full lawn care</small><b>$129<i>/mo</i></b></div><div><small>Spring cleanup</small><b>Free quote</b></div></div>
-        <div class="ba-notes good"><span style="right:3%;top:16%">Tap-to-call on every page</span><span style="left:57%;top:46%">Loads in about 1.5 seconds</span><span style="right:4%;top:72%">Prices up front</span><span style="left:56%;top:30%">Real photo, clear promise</span></div>
+        <div class="ba-notes good"><span style="right:3%;top:15%">Tap-to-call on every page</span><span style="left:54%;top:62%">Loads in about 1.5 seconds</span><span style="left:54%;top:88%">Prices up front</span><span style="left:54%;top:22%">Real photo, clear promise</span></div>
       </div>
       <span class="tag l">Before</span><span class="tag r">After DataSpark</span>
       <div class="handle" aria-hidden="true"></div>

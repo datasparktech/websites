@@ -621,3 +621,9 @@ body.home .hx-work .proj h3{color:#fff}
 .ba-notes.good span{background:#22c55e;color:#052e14}
 .ba-notes.good span::before{content:"✓ "}
 @media(max-width:700px){.ba2{aspect-ratio:3/4}.b4-slide{height:40cqw}.a4-copy{max-width:90%}.a4-copy h3{font-size:8cqw}.a4-copy p,.a4-btns span{display:none}.ba-notes span{font-size:10px}}
+.ba2 .b4{z-index:0}.ba2 .a4{z-index:1}
+.a4-hero::after{background:linear-gradient(270deg,rgba(6,22,10,.9) 0%,rgba(6,22,10,.6) 45%,rgba(6,22,10,.05) 85%)}
+.a4-copy{margin-left:auto;max-width:44%;padding-right:3cqw}
+.a4-rev{right:auto;left:3cqw}
+.tp-plans{margin-top:-6px}.tp-big{padding-bottom:40px}.tp-bleed .tp-hero{height:340px}
+@media(max-width:700px){.a4-copy{max-width:60%}}
