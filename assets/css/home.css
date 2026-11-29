@@ -627,3 +627,6 @@ body.home .hx-work .proj h3{color:#fff}
 .a4-rev{right:auto;left:3cqw}
 .tp-plans{margin-top:-6px}.tp-big{padding-bottom:40px}.tp-bleed .tp-hero{height:340px}
 @media(max-width:700px){.a4-copy{max-width:60%}}
+.a4-hero{height:76%}
+.ba2 .tag.r{top:auto;bottom:14px;right:auto;left:calc(var(--pos,50%) + 14px)}
+.ba2 .tag.l{top:auto;bottom:calc(14px + 3.4cqw);left:14px}

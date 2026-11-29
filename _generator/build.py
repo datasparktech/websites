@@ -445,7 +445,7 @@ f"""<div class="hx">
           <div class="a4-rev"><b>&#9733;&#9733;&#9733;&#9733;&#9733;</b>Google reviews</div>
         </div>
         <div class="a4-plans"><div><small>Weekly mowing</small><b>$35<i>/visit</i></b></div><div class="on"><small>Full lawn care</small><b>$129<i>/mo</i></b></div><div><small>Spring cleanup</small><b>Free quote</b></div></div>
-        <div class="ba-notes good"><span style="right:3%;top:15%">Tap-to-call on every page</span><span style="left:54%;top:62%">Loads in about 1.5 seconds</span><span style="left:54%;top:88%">Prices up front</span><span style="left:54%;top:22%">Real photo, clear promise</span></div>
+        <div class="ba-notes good"><span style="right:3%;top:15%">Tap-to-call on every page</span><span style="left:55%;top:91%">Loads in about 1.5 seconds</span><span style="left:80%;top:91%">Prices up front</span><span style="left:55%;top:6.5%">Real photo, clear promise</span></div>
       </div>
       <span class="tag l">Before</span><span class="tag r">After DataSpark</span>
       <div class="handle" aria-hidden="true"></div>
