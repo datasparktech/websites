@@ -36,6 +36,7 @@ INDUSTRIES = [
  ('contractors','General Contractors & Remodelers','contractor','Remodeling is a big decision. Homeowners hire the contractor whose portfolio and process make them feel safe.',
   ['Project portfolio by type (kitchens, baths, additions)','Step-by-step process page','Free estimate request with photo notes','Licensing, insurance and warranty info','Financing options','Reviews and project testimonials']),
 ]
+exec(open(os.path.join(SRC, 'local.py')).read())
 def ind_page(i):
     slug, name, word, pain, feats = i
     others = ''.join(f'<li><a href="websites-for-{x[0]}.html">Websites for {x[1]}</a></li>' for x in INDUSTRIES if x[0] != slug)[:2000]
@@ -50,16 +51,17 @@ def ind_page(i):
     <div class="card reveal"><h3>Included on every {word} site</h3><ul class="ticks">{''.join(f'<li>{f}</li>' for f in feats)}</ul></div>
   </div>
 </div></section>
-<section class="sec tint"><div class="wrap">
+<section class="sec tint"><div class="wrap narrow"><div class="sec-head"><h2 class="split-words">What makes a great {word} website</h2></div><div class="prose reveal">{IND_GUIDE[slug][0]}</div></div></section>
+<section class="sec"><div class="wrap">
   <div class="sec-head center"><span class="kicker reveal">Simple pricing</span><h2 class="split-words">Choose what fits your business</h2></div>
   {PLANS}
 </div></section>
-<section class="sec"><div class="wrap">
+<section class="sec tint"><div class="wrap">
   <div class="sec-head center"><span class="kicker reveal">Serving DFW and beyond</span><h2 class="split-words">{name} websites across Dallas&ndash;Fort Worth</h2></div>
   <div class="chips reveal" style="justify-content:center">{cities}</div>
 </div></section>
-<section class="sec tint"><div class="wrap"><div class="sec-head center"><h2 class="split-words">Questions from {name.lower()}</h2></div>
-{faq([(f'How much does a website for {name.lower()} cost?', 'Starter is $350 one-time. Care is $39/month with hosting, updates and monthly edits. Pro is $59/month and adds online payments and booking. You pay only after you approve a free preview.'),
+<section class="sec"><div class="wrap"><div class="sec-head center"><h2 class="split-words">Questions from {name.lower()}</h2></div>
+{faq(IND_GUIDE[slug][1] + [(f'How much does a website for {name.lower()} cost?', 'Starter is $350 one-time. Care is $39/month with hosting, updates and monthly edits. Pro is $59/month and adds online payments and booking. You pay only after you approve a free preview.'),
       ('How long does it take?', 'Most sites go live in about 7 days after we receive your details.'),
       ('Will it show up on Google?', 'Every site includes local SEO basics: city and service pages, business schema markup, fast load times and alignment with your Google Business Profile.'),
       ('Do I own it?', 'Yes. Your domain and content are yours, and the site transfers to you once it&rsquo;s paid in full.')])}
@@ -97,9 +99,11 @@ def city_page(c):
     <div class="card reveal"><h3>What {name} businesses get</h3><ul class="ticks"><li>Custom design, not a cookie-cutter template</li><li>{name} and nearby city pages for local SEO</li><li>Google Business Profile alignment</li><li>Click-to-call, quote and booking forms</li><li>Hosting, SSL, security and monthly edits (Care)</li><li>Online payments and booking (Pro)</li></ul></div>
   </div>
 </div></section>
-<section class="sec tint"><div class="wrap"><div class="sec-head center"><span class="kicker reveal">Industries</span><h2 class="split-words">Websites for {name} service businesses</h2></div><div class="chips reveal" style="justify-content:center">{inds}</div></div></section>
-<section class="sec"><div class="wrap"><div class="sec-head center"><span class="kicker reveal">Pricing</span><h2 class="split-words">Simple plans for {name} businesses</h2></div>{PLANS}</div></section>
-<section class="sec tint"><div class="wrap"><div class="sec-head center"><h3>We also build websites in</h3></div><div class="chips reveal" style="justify-content:center">{near}</div></div></section>
+<section class="sec tint"><div class="wrap narrow"><div class="sec-head"><h2 class="split-words">Doing business in {name}</h2></div><div class="prose reveal">{CITY_LOCAL[slug][0]}</div></div></section>
+<section class="sec"><div class="wrap"><div class="sec-head center"><span class="kicker reveal">Industries</span><h2 class="split-words">Websites for {name} service businesses</h2></div><div class="chips reveal" style="justify-content:center">{inds}</div></div></section>
+<section class="sec tint"><div class="wrap"><div class="sec-head center"><span class="kicker reveal">Pricing</span><h2 class="split-words">Simple plans for {name} businesses</h2></div>{PLANS}</div></section>
+<section class="sec"><div class="wrap"><div class="sec-head center"><h2 class="split-words">{name} website questions</h2></div>{faq(CITY_LOCAL[slug][1] + [('How much does a website cost in ' + name + '?', 'Starter is $350 one-time, Care is $39/month with hosting and monthly edits, and Pro is $59/month with online payments and booking. You only pay after approving a free preview.'), ('How long until my site is live?', 'Most sites launch about a week after we receive your details and photos.')])}
+<div class="sec-head center" style="margin-top:40px"><h3>We also build websites in</h3></div><div class="chips reveal" style="justify-content:center">{near}</div></div></section>
 {CTA}'''
     return (f'Website Design in {name}, TX | From $350 | DataSpark Tech LLC', f'Affordable website design for {name}, TX small businesses. Mobile-first, local-SEO ready, from $350 or $39/mo. See a free preview before you pay.', body)
 

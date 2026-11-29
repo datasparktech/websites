@@ -641,3 +641,5 @@ img.broken{opacity:0}
 /* ad slots (only rendered once AdSense is approved and configured) */
 .ad-slot{margin:36px 0;padding:14px;border:1px dashed rgba(120,120,160,.35);border-radius:12px;min-height:120px}
 .ad-slot>span{display:block;font-size:12px;color:#6b6a80;margin-bottom:6px}
+.prose{max-width:68ch;font-size:17px;line-height:1.75}
+.prose p{margin:0 0 1.1em}
