@@ -117,7 +117,7 @@ async function sendEmail(to: string[], subject: string, html: string, text: stri
   await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": idem },
-    body: JSON.stringify({ from: "DataSpark Domains <connect@datasparktech.com>", to, reply_to: "connect@datasparktech.com", subject, html, text }),
+    body: JSON.stringify({ from: "DataSpark Domains <domains@datasparktech.com>", to, reply_to: "domains@datasparktech.com", subject, html, text }),
   }).catch(() => {});
 }
 const wrap = (inner: string) => `<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;color:#1d1a2b;max-width:560px">${inner}<p style="margin:24px 0 0;color:#555;font-size:13px">DataSpark Domains · a service of DataSpark Tech LLC<br><a href="https://domain.datasparktech.com" style="color:#0b6e4f">domain.datasparktech.com</a> · reply to this email for help</p></div>`;

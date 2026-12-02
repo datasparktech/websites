@@ -142,7 +142,7 @@ input[type=text],input[type=email],input[type=tel],select{width:100%;border:1px 
 <section id="faq">
   <h2>Questions</h2>
   <details><summary>Who actually registers the domain?</summary><p>DataSpark Domains is a service of DataSpark Tech LLC, registered through Dynadot, an ICANN-accredited registrar. The domain is registered in your name.</p></details>
-  <details><summary>Can I get a refund?</summary><p>If the registration doesn't go through, you're refunded in full automatically. Once a domain is registered the registry fee is already paid, so registrations can't be refunded. If you made a typo, email us right away and we'll do what we can.</p></details>
+  <details><summary>Can I get a refund?</summary><p>Yes. Changed your mind within 5 days of buying? Email us and we'll refund you in full, no questions asked, back to the way you paid. If a registration doesn't go through, you're refunded automatically.</p></details>
   <details><summary>Does it renew automatically?</summary><p>No. We email you before it expires with a link to renew at the same price. Nothing is charged without you saying yes.</p></details>
   <details><summary>Can you build my website too?</summary><p>Yes, that's our main business. See <a href="https://websites.datasparktech.com/">websites.datasparktech.com</a>. We connect the domain for free when we build your site.</p></details>
   <details><summary>I already have a domain somewhere else.</summary><p>You can keep it there, or move it to us. Email <a href="mailto:domains@datasparktech.com">domains@datasparktech.com</a> and we'll walk you through it.</p></details>
@@ -221,7 +221,7 @@ input[type=text],input[type=email],input[type=tel],select{width:100%;border:1px 
       '<div class="row" id="mailrow" hidden><select id="f_prov" aria-label="Email provider">' + Object.keys(EMAIL).map(function (k) { return '<option value="' + k + '">' + EMAIL[k][0] + ' - $' + EMAIL[k][1] + '/user/mo</option>'; }).join('') + '</select>' +
       '<select id="f_users" aria-label="Mailboxes">' + [1, 2, 3, 4, 5, 10].map(function (n) { return '<option>' + n + '</option>'; }).join('') + '</select></div>' +
       '<div class="tag" id="mailnote" hidden style="margin-top:6px">Not charged today. We\'ll email you to set it up and send the first monthly invoice then.</div></div>' +
-      '<label class="check"><input type="checkbox" id="f_agree" required> <span>I agree to the <a href="terms.html" target="_blank">domain terms</a>, including that registrations can\'t be refunded once complete.</span></label>' +
+      '<label class="check"><input type="checkbox" id="f_agree" required> <span>I agree to the <a href="terms.html" target="_blank">domain terms</a>. Full refund if I ask within 5 days.</span></label>' +
       '<div class="total"><span>Due today</span><span id="tot">' + money(price) + '</span></div>' +
       '<p class="err" id="cerr" role="alert"></p><div id="pp"></div>' +
       '</form>';
