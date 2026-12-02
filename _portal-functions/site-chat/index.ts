@@ -23,7 +23,7 @@ HOW IT WORKS
 CURRENT OFFER (FLASH SALE, through December 31, 2026)
 - Premium website build for $99 (normally $350), plus Texas sales tax (6.6%), total $105.53. Includes up to 5 custom pages, premium design styles, mobile-ready, click-to-call, quote/contact forms, Google Maps, local SEO setup and a client portal.
 - For the flash sale the $99 is paid up front to lock in the price; we then build the preview within days and the site launches only after the client approves it. (The regular free preview, where you pay only after you love it, is separate: https://websites.datasparktech.com/preview.html)
-- After launch, hosting, security, updates and support continue on the Care plan at $39/month (12-month minimum). The client pays for their own domain (about $10-20/year).
+- After launch, hosting, security, updates and support continue on the Care plan at $39/month (12-month minimum). The client pays for their own domain: $19.99/year on our domain store, or anywhere they like.
 - Claim it: https://websites.datasparktech.com/flash-sale.html (pay securely with PayPal, Venmo or card).
 
 REGULAR PLANS
@@ -31,6 +31,8 @@ REGULAR PLANS
 - Care: $0 down, $39/month. Managed hosting and SSL, 30 minutes of edits every month. 12-month minimum, then month to month.
 - Pro: $59/month. Everything in Care plus online payments and booking, and the AI chat assistant included. 12-month minimum. Card processing fees go to Stripe.
 - Add-ons: extra page $50 each; simple text logo $75; Google Business Profile setup $75; rush 48-hour preview $100; AI chat assistant $19/month (included free with Pro).
+- Domains: DataSpark Domains at https://domain.datasparktech.com. Search and buy .com, .net, .org, .us, .info, .biz for $19.99/year (.co and .io priced in search). Free WHOIS privacy, registered in the customer's name, no auto-renew (we email reminders 30 and 7 days before expiry), free transfer code any time after 60 days. Registrations can't be refunded once complete; failed registrations are refunded automatically. Or we register and manage a domain for a website client at $30/year.
+- Business email on their domain: Zoho Mail $5/user/month; Google Workspace or Microsoft 365 $12/user/month. Setup (mailboxes, DNS records, phone) is free, billed monthly, cancel any time. Add it at domain checkout, or ask our team (domains@datasparktech.com) if they already own a domain.
 - AI chat assistant add-on: an assistant like Sparky on the client's own website, named whatever they like. It answers their visitors 24/7 about their services, prices and hours using only their business info, refuses unrelated topics, and sends them the visitor's name and number when someone wants a quote. Try the demo on a sample plumbing site: https://websites.datasparktech.com/demos/plumbing/
 - Pricing page: https://websites.datasparktech.com/pricing.html
 - Domain: buy it yourself (about $10-20/year) or we register and renew it for $30/year plus tax, always in the client's business name.

@@ -654,14 +654,80 @@
         },
 
         // ================= DOMAINS =================
+        // Synced with the DataSpark Domains (Dynadot) account. Buy for a client ($30/yr) or see store sales ($19.99/yr).
         domains: async function (main) {
-          var d = await q(sb.from('domains').select('*, clients(business_name)').order('expires_on', { nullsFirst: false }));
+          var R = await Promise.all([q(sb.from('domains').select('*, clients(business_name)').order('expires_on', { nullsFirst: false })), q(sb.from('clients').select('id,business_name').order('business_name')), q(sb.from('domain_orders').select('*').order('created_at', { ascending: false }).limit(50))]);
+          var d = R[0], clients = R[1], orders = R[2];
           var soon = new Date(Date.now() + 45 * 864e5).toISOString().slice(0, 10);
-          main.replaceChildren(head('Domains', 'Domains clients bought themselves, and ones DataSpark manages (resold at a markup).'),
-            h('div', { class: 'note', text: 'Reselling: register at Cloudflare Registrar (at cost) or Namecheap, in the client’s business name with your account as the manager. Bill the client $30/yr + tax. Save the registrar login under the client’s Credentials tab.' }),
-            h('div', { class: 'card' }, table([['Domain', function (x) { return h('b', { text: x.domain }); }], ['Client', function (x) { return (x.clients || {}).business_name; }], ['Bought by', function (x) { return x.purchased_by; }],
+          var bal = h('span', { class: 'muted', text: 'Balance: checking…' });
+          callFn('domains', { action: 'balance' }).then(function (j) { bal.textContent = j.balance != null ? 'Dynadot balance: ' + DS.money(Number(j.balance)) : 'Dynadot balance: open Dynadot to check'; }).catch(function (e) { bal.textContent = e.message; });
+          var syncBtn = h('button', { class: 'btn ghost', text: 'Sync with Dynadot', onclick: async function () {
+            syncBtn.disabled = true; syncBtn.textContent = 'Syncing…';
+            try { var j = await callFn('domains', { action: 'sync' }); DS.toast(j.total + ' domains: ' + j.added + ' added, ' + j.updated + ' updated'); V.domains(main); } catch (e) { DS.err(e); syncBtn.disabled = false; syncBtn.textContent = 'Sync with Dynadot'; }
+          } });
+
+          // buy box
+          var qIn = h('input', { type: 'search', placeholder: 'clientbusiness.com', style: 'margin:0;flex:1' });
+          var out = h('div');
+          var csel = h('select', { style: 'margin:0' }, [h('option', { value: '', text: 'No client yet' })].concat(clients.map(function (c) { return h('option', { value: c.id, text: c.business_name }); })));
+          async function doSearch(e) {
+            if (e) e.preventDefault(); if (!qIn.value.trim()) return;
+            out.replaceChildren(h('p', { class: 'muted', text: 'Searching…' }));
+            try {
+              var j = await callFn('domains', { action: 'admin_search', q: qIn.value });
+              out.replaceChildren(table([['Domain', function (r) { return h('b', { text: r.domain }); }], ['Status', function (r) { return r.error ? h('span', { class: 'small muted', text: r.error }) : r.available ? DS.badge('available') : r.premium ? DS.badge('premium') : h('span', { class: 'muted', text: 'taken' }); }],
+                ['Our cost', function (r) { return r.cost != null ? DS.money(r.cost) + '/yr' : '-'; }], ['Bill client', function (r) { return r.price != null ? DS.money(r.price) + '/yr' : '-'; }],
+                ['', function (r) { return (r.available || r.premium) ? h('button', { class: 'btn sm', text: 'Buy', onclick: function (ev) { ev.stopPropagation(); buyForm(r); } }) : null; }]], j.results));
+            } catch (er) { out.replaceChildren(h('p', { class: 'note warn', text: er.message })); }
+          }
+          function buyForm(r) {
+            var yrs = h('select', {}, [1, 2, 3, 5].map(function (y) { return h('option', { value: y, text: y + ' year' + (y > 1 ? 's' : '') }); }));
+            var cl = csel.cloneNode(true); cl.value = csel.value;
+            var bill = h('input', { type: 'number', step: '0.01', value: r.price });
+            var exp = h('input', { type: 'checkbox', checked: true });
+            var m = DS.modal('Register ' + r.domain, h('div', {}, h('p', { class: 'muted', text: 'Paid from the Dynadot balance (cost ' + DS.money(r.cost) + '/yr). Registered under DataSpark Tech LLC so it can be pushed to the client on buyout.' }),
+              F('Client', cl), h('div', { class: 'grid g2' }, F('Years', yrs), F('Bill client per year', bill)), h('label', { class: 'small' }, exp, ' Log the cost as a yearly expense')),
+              h('button', { class: 'btn', text: 'Register now', onclick: async function (ev) {
+                ev.target.disabled = true;
+                try { var j = await callFn('domains', { action: 'admin_register', domain: r.domain, years: Number(yrs.value), client_id: cl.value || null, bill_price: bill.value, log_expense: exp.checked, confirm_premium: r.premium });
+                  m.remove(); DS.toast(r.domain + ' registered until ' + DS.date(j.expires_on)); V.domains(main); } catch (e) { ev.target.disabled = false; DS.err(e); }
+              } }));
+          }
+
+          function manage(x) {
+            var ns = h('input', { value: (x.nameservers || []).join(', '), placeholder: 'ns1.example.com, ns2.example.com' });
+            var target = h('select', {}, [['vercel', 'Vercel (A 76.76.21.21 + www CNAME)'], ['github', 'GitHub Pages'], ['custom', 'Custom IP']].map(function (o) { return h('option', { value: o[0], text: o[1] }); }));
+            var ip = h('input', { placeholder: 'IP for custom' });
+            var mx = h('select', {}, [['', 'No email records'], ['zoho', 'Zoho Mail MX'], ['google', 'Google Workspace MX']].map(function (o) { return h('option', { value: o[0], text: o[1] }); }));
+            var user = h('input', { placeholder: 'client’s Dynadot username' });
+            var yrs = h('select', {}, [1, 2, 3].map(function (y) { return h('option', { value: y, text: y + ' yr' }); }));
+            var info = h('div', { class: 'small muted' });
+            async function run(btn, body, ok) { btn.disabled = true; try { var j = await callFn('domains', Object.assign({ domain: x.domain }, body)); info.textContent = ok(j); DS.toast('Done'); } catch (e) { DS.err(e); } btn.disabled = false; }
+            var bR = h('button', { class: 'btn sm', text: 'Renew', onclick: function () { run(bR, { action: 'renew', years: Number(yrs.value) }, function (j) { return 'Renewed. Expires ' + DS.date(j.expires_on); }); } });
+            var bP = h('button', { class: 'btn sm', text: 'Point DNS', onclick: function () { run(bP, { action: 'point_dns', target: target.value, ip: ip.value, mx: mx.value }, function () { return 'DNS records set at Dynadot.'; }); } });
+            var bN = h('button', { class: 'btn sm ghost', text: 'Use these nameservers', onclick: function () { run(bN, { action: 'set_ns', ns: ns.value }, function (j) { return 'Nameservers: ' + j.nameservers.join(', '); }); } });
+            var bA = h('button', { class: 'btn sm ghost', text: 'Get transfer code', onclick: function () { run(bA, { action: 'auth_code' }, function (j) { return 'Transfer code: ' + j.auth_code; }); } });
+            var bU = h('button', { class: 'btn sm ghost', text: 'Push to client', onclick: function () { run(bU, { action: 'push', username: user.value }, function (j) { return 'Push ' + (j.status || 'sent') + '. The client accepts it in their Dynadot account.'; }); } });
+            DS.modal(x.domain, h('div', {},
+              h('p', { class: 'muted', text: (x.clients ? x.clients.business_name + ' · ' : '') + (x.source === 'store' ? 'Bought on the store by ' + (x.customer_name || '') + ' ' + (x.customer_email || '') + ' · ' : '') + 'expires ' + DS.date(x.expires_on) }),
+              h('h3', { text: 'Renew' }), h('div', { class: 'toolbar' }, yrs, bR),
+              h('h3', { text: 'Point at the website' }), h('div', { class: 'grid g2' }, F('Hosting', target), F('Custom IP', ip)), F('Email', mx), bP,
+              h('h3', { text: 'Or use other nameservers' }), F('Nameservers', ns), bN,
+              h('h3', { text: 'Buyout / handover' }), h('p', { class: 'small muted', text: 'Push moves it to the client’s own Dynadot account (free, instant once they accept). The transfer code moves it to any other registrar.' }), F('Client’s Dynadot username', user), h('div', { class: 'toolbar' }, bU, bA),
+              info), h('button', { class: 'btn ghost', text: 'Edit details', onclick: function () { domainForm(x.client_id, x); } }));
+          }
+
+          var storeSales = orders.filter(function (o) { return o.status === 'registered'; });
+          var storeRev = storeSales.reduce(function (a, o) { return a + Number(o.total); }, 0), storeCost = storeSales.reduce(function (a, o) { return a + Number(o.cost || 0) * o.years; }, 0);
+          main.replaceChildren(head('Domains', 'Your DataSpark Domains account (Dynadot). Buy for clients at $30/yr; customers buy on domain.datasparktech.com at $19.99/yr.', h('div', { class: 'toolbar' }, bal, syncBtn, h('a', { class: 'btn ghost', href: 'https://domain.datasparktech.com', target: '_blank', text: 'Open store' }))),
+            h('div', { class: 'card' }, h('h2', { style: 'margin-top:0', text: 'Buy a domain for a client' }), h('form', { class: 'toolbar', onsubmit: doSearch }, qIn, csel, h('button', { class: 'btn', text: 'Search' })), out),
+            h('div', { class: 'card' }, h('h2', { style: 'margin-top:0', text: 'All domains' }), table([['Domain', function (x) { return h('b', { text: x.domain }); }], ['Client', function (x) { return (x.clients || {}).business_name || (x.customer_name ? x.customer_name + ' (store)' : '-'); }], ['Bought by', function (x) { return x.purchased_by; }],
               ['Registrar', function (x) { return x.registrar || '-'; }], ['Expires', function (x) { return [DS.date(x.expires_on), x.expires_on && x.expires_on <= soon ? h('span', { class: 'badge warn', style: 'margin-left:6px', text: 'renew soon' }) : null]; }],
-              ['Bill client', function (x) { return x.renewal_price ? DS.money(x.renewal_price) + '/yr' : '-'; }], ['Status', function (x) { return DS.badge(x.status); }]], d, function (x) { domainForm(x.client_id, x); })));
+              ['Bill', function (x) { return x.renewal_price ? DS.money(x.renewal_price) + '/yr' : '-'; }], ['Status', function (x) { return DS.badge(x.status); }]], d, function (x) { (x.registrar || '').indexOf('Dynadot') >= 0 ? manage(x) : domainForm(x.client_id, x); })),
+            h('div', { class: 'card' }, h('h2', { style: 'margin-top:0', text: 'Store orders' }), h('p', { class: 'muted', text: storeSales.length + ' sold · ' + DS.money(storeRev) + ' revenue · ~' + DS.money(storeRev - storeCost) + ' profit' }),
+              table([['Date', function (o) { return DS.date(o.created_at); }], ['Domain', function (o) { return h('b', { text: o.domain }); }], ['Customer', function (o) { return o.name + ' · ' + o.email; }], ['Paid', function (o) { return DS.money(o.total); }],
+                ['Email add-on', function (o) { return (o.addons || []).map(function (a) { return a.provider + ' ×' + a.users; }).join(', ') || '-'; }], ['Status', function (o) { return [DS.badge(o.status), o.error ? h('div', { class: 'small muted', text: o.error }) : null]; }],
+                ['', function (o) { return o.status === 'registered' || o.status === 'failed' ? h('button', { class: 'btn sm ghost', text: 'Refund', onclick: async function (ev) { ev.stopPropagation(); if (!confirm('Refund ' + DS.money(o.total) + ' to ' + o.email + '? The domain stays registered.')) return; try { await callFn('domains', { action: 'refund', id: o.id }); DS.toast('Refunded'); V.domains(main); } catch (e) { DS.err(e); } } }) : null; }]], orders)));
         },
 
         // ================= CALENDAR =================

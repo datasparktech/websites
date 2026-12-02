@@ -125,7 +125,7 @@ def layout(page, title, desc, body):
         <p><a href="mailto:{EMAIL}" style="color:#fff;font-weight:600">{EMAIL}</a></p>
       </div>
       <div><h2 class="fh">Explore</h2><ul><li><a href="services.html">Services</a></li><li><a href="work.html">Our work</a></li><li><a href="demos.html">Demo sites</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="compare.html">Compare</a></li><li><a href="process.html">Process</a></li><li><a href="preview.html">Free preview</a></li></ul></div>
-      <div><h2 class="fh">Resources</h2><ul><li><a href="audit.html">Free website audit</a></li><li><a href="book-call.html">Book a call</a></li><li><a href="blog.html">Blog</a></li><li><a href="industries.html">Industries</a></li><li><a href="areas.html">Areas we serve</a></li><li><a href="referral.html">Refer &amp; earn $50</a></li></ul></div>
+      <div><h2 class="fh">Resources</h2><ul><li><a href="audit.html">Free website audit</a></li><li><a href="book-call.html">Book a call</a></li><li><a href="blog.html">Blog</a></li><li><a href="industries.html">Industries</a></li><li><a href="areas.html">Areas we serve</a></li><li><a href="referral.html">Refer &amp; earn $50</a></li><li><a href="https://domain.datasparktech.com">Domains &amp; business email</a></li></ul></div>
       <div><h2 class="fh">Company</h2><ul><li><a href="about.html">About</a></li><li><a href="contact.html">Contact</a></li><li><a href="portal/">Client login</a></li><li><a href="portal/admin.html">Admin login</a></li><li><a href="https://datasparktech.com">datasparktech.com</a></li></ul></div>
       <div><h2 class="fh">Legal</h2><ul><li><a href="terms.html">Terms &amp; Conditions</a></li><li><a href="terms-of-use.html">Terms of Use</a></li><li><a href="privacy.html">Privacy Policy</a></li><li><a href="https://datasparktech.com/accessibility.html">Accessibility</a></li></ul></div>
     </div>
@@ -220,7 +220,7 @@ def faq(items):
 
 FAQ_PRICING = [
  ('Is the preview really free?', 'Yes. We design your site and send a private preview link. If you don&rsquo;t love it, you owe nothing. We just ask you to fill out a short intake form first so we have what we need.'),
- ('What else do I pay for?', 'Only your domain name (like yourbusiness.com). Buy it yourself, usually $10&ndash;20 per year, or let us register and renew it for you for $30 per year (plus tax). Either way it&rsquo;s registered in your business name. Pro sites also pay standard card processing fees to Stripe.'),
+ ('What else do I pay for?', 'Only your domain name (like yourbusiness.com). Buy it yourself on our domain store at domain.datasparktech.com for $19.99 a year (or at any registrar), or let us register and renew it for you for $30 per year (plus tax). Business email on your domain is optional: $5 per user a month for Zoho Mail, or $12 for Google Workspace or Microsoft 365, set up free. Either way it&rsquo;s registered in your business name. Pro sites also pay standard card processing fees to Stripe.'),
  ('Can I track my site and make changes myself?', 'Yes. Every client gets a login to our client portal, where you can see your site&rsquo;s status, update your text, hours, services and photos, send requests, and see your invoices and payments.'),
  ('Do I own my website?', 'Yes. Once it&rsquo;s paid in full (the Starter fee, or the 12-month minimum on a monthly plan) we transfer the code, domain and hosting to you on request, and you can keep it with us or take it anywhere.'),
  ('What&rsquo;s the difference between Starter and Care?', 'Starter is a one-time $350 and the site is yours; later edits are $40/hr. Care is $0 down and $39/month with managed hosting and 30 minutes of edits every month.'),
@@ -575,7 +575,7 @@ page_hero('Pricing', 'Simple pricing. <span class="grad-text">Zero risk.</span>'
   <div class="wrap">
     <a class="sale-card reveal" href="flash-sale.html" data-sale-end="2026-12-31T23:59:59-06:00"><span class="sc-tag">Flash sale &middot; ends Dec 31</span><b>Premium website build for $99</b><span>Normally $350. Then $39/month for hosting, updates and support. See the deal {ARROW}</span></a>
     {PLANS}
-    <p class="reveal" style="text-align:center;margin-top:30px;color:var(--ink-soft)">Domain: buy your own (usually $10&ndash;20/year) or we register and manage it for $30/year. Always in your business name. All plans are subject to our <a href="terms.html" style="color:var(--violet);font-weight:600">Terms &amp; Conditions</a>.</p>
+    <p class="reveal" style="text-align:center;margin-top:30px;color:var(--ink-soft)">Domain: get your own on <a href="https://domain.datasparktech.com" style="color:var(--violet);font-weight:600">DataSpark Domains</a> for $19.99/year (or anywhere you like), or we register and manage it for you for $30/year. Always in your business name. All plans are subject to our <a href="terms.html" style="color:var(--violet);font-weight:600">Terms &amp; Conditions</a>.</p>
     <div class="sec-head center" style="margin:90px auto 0"><span class="kicker reveal">Add-ons</span><h2 class="split-words" style="font-size:clamp(28px,3.4vw,42px)">Optional extras</h2></div>
     <div class="addons" data-stagger>
       <div class="addon reveal"><b>$50</b><span>Extra page beyond 5</span></div>
@@ -583,8 +583,11 @@ page_hero('Pricing', 'Simple pricing. <span class="grad-text">Zero risk.</span>'
       <div class="addon reveal"><b>$75</b><span>Google Business Profile setup</span></div>
       <div class="addon reveal"><b>$100</b><span>Rush 48-hour preview</span></div>
       <div class="addon reveal"><b>$19/mo</b><span>AI chat assistant (free with Pro)</span></div>
+      <div class="addon reveal"><b>$5/user/mo</b><span>Business email (Zoho Mail)</span></div>
+      <div class="addon reveal"><b>$12/user/mo</b><span>Google Workspace or Microsoft 365 email</span></div>
     </div>
     <div class="ai-addon reveal"><div><span class="sc-tag">New</span><h3>An AI assistant for your website</h3><p>It answers your visitors 24/7 about your services, prices and hours, only talks about your business, and sends you their name and number when they want a quote. $19/month, or included free with the Pro plan.</p><p><a href="demos/plumbing/">Try it on our demo plumbing site {ARROW}</a></p></div></div>
+    <div class="ai-addon reveal"><div><h3>Email that matches your website</h3><p>you@yourbusiness.com instead of a Gmail address. Pick Zoho Mail ($5 per user a month), Google Workspace or Microsoft 365 ($12 per user a month). We set up the mailboxes, the DNS records and your phone for free, and bill monthly with no contract.</p><p><a href="contact.html?topic=business-email">Ask us to set up email {ARROW}</a> &nbsp; <a href="https://domain.datasparktech.com">Find a domain {ARROW}</a></p></div></div>
   </div>
 </section>
 <section class="sec">
