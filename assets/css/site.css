@@ -790,3 +790,25 @@ img.broken{opacity:0}
 @media(max-width:560px){.st-bars{grid-template-columns:repeat(45,1fr)}.st-bars i:nth-child(-n+45){display:none}}
 .dark .st-overall{background:rgba(255,255,255,.08);color:#fff}.dark .st-overall.is-up{background:rgba(34,176,107,.18)}.dark .st-overall.is-down{background:rgba(220,64,56,.22)}
 .status-hero{padding-bottom:60px}.status-hero + section{padding-top:40px!important}
+/* service pages */
+.sr-only{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}
+.svc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px}
+.svc-incl{display:flex;gap:16px;align-items:flex-start;padding:24px;border:1px solid var(--line);border-radius:20px;background:#fff}
+.svc-incl h3{font-size:1.08rem;margin:0 0 6px}.svc-incl p{margin:0;color:var(--muted);font-size:15px;line-height:1.6}
+.svc-ico{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#f1ecff;color:var(--violet)}
+.svc-ico svg{width:22px;height:22px}
+.svc-plans{grid-template-columns:repeat(var(--n),minmax(0,360px));justify-content:center}
+@media(max-width:760px){.svc-plans{grid-template-columns:1fr}}
+.svc-buy h2,.svc-ticket h2{margin:0 0 18px;font-size:1.5rem}
+.svc-opts{display:grid;gap:10px;margin-bottom:18px}
+.form label.svc-opt{display:flex;align-items:center;gap:12px;margin:0;padding:14px 16px;border:1px solid #D9D4EA;border-radius:14px;cursor:pointer;font-weight:500}
+.form label.svc-opt input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--violet)}
+.form label.svc-opt:has(input:checked){border-color:var(--violet);background:#f7f3ff}
+.svc-buy .small,.svc-ticket .small{font-size:13px;margin-top:12px}
+.svc-more{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.svc-mini{display:flex;flex-direction:column;gap:6px;padding:20px;border:1px solid var(--line);border-radius:18px;background:#fff;color:inherit;text-decoration:none;transition:border-color .2s}
+.svc-mini:hover,.svc-mini:focus-visible{border-color:var(--violet)}
+.svc-mini b{margin-top:6px}.svc-mini span:last-child{color:var(--muted);font-size:14px}
+.svc-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.svc-table th,.svc-table td{padding:12px 16px;text-align:left;border-bottom:1px solid var(--line)}
+.svc-table th{background:#f7f5fc;font-size:14px}

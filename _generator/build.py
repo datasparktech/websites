@@ -1011,6 +1011,7 @@ el.textContent=t+' If you chose a monthly plan, the same amount is charged to yo
 exec(open(os.path.join(SRC, 'growth.py')).read())
 exec(open(os.path.join(SRC, 'free.py')).read())
 exec(open(os.path.join(SRC, 'status.py')).read())
+exec(open(os.path.join(SRC, 'svc.py')).read())
 for _p in ('index.html', 'work.html'):
     t, d, b = PAGES[_p]; i = b.rfind(CTA)
     PAGES[_p] = (t, d, (b[:i] + '''<section class="sec tint" id="reviews-sec" hidden><div class="wrap"><div class="sec-head center"><span class="kicker">Reviews</span><h2>What our clients say</h2></div><div class="grid-3 reviews-grid"></div></div></section>''' + b[i:]) if i > -1 else b + '''<section class="sec tint" id="reviews-sec" hidden><div class="wrap"><div class="sec-head center"><span class="kicker">Reviews</span><h2>What our clients say</h2></div><div class="grid-3 reviews-grid"></div></div></section>''')

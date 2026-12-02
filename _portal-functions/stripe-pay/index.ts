@@ -23,6 +23,9 @@ const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
 const ONE_TIME: Record<string, { name: string; price: number }> = {
   starter: { name: "Starter Website (one-time)", price: 350 },
   flash: { name: "Premium Website - Flash Sale (one-time build)", price: 99 },
+  store_build: { name: "Online Store Build (one-time)", price: 699 },
+  branding: { name: "Branding Kit (logo, colors, fonts)", price: 249 },
+  migration: { name: "Website & Email Move (one-time)", price: 99 },
 };
 const ADDONS: Record<string, { name: string; price: number; max: number }> = {
   extra_page: { name: "Extra Page", price: 50, max: 20 },
@@ -30,11 +33,19 @@ const ADDONS: Record<string, { name: string; price: number; max: number }> = {
   gbp: { name: "Google Business Profile Setup", price: 75, max: 1 },
   rush: { name: "Rush Delivery (48-hour preview)", price: 100, max: 1 },
 };
-const PLANS: Record<string, { name: string; price: number }> = {
-  care: { name: "Care Plan", price: 39 },
-  pro: { name: "Pro Plan", price: 59 },
-  template: { name: "Template Plan", price: 19 },
+const PLANS: Record<string, { name: string; price: number; min?: number; site?: boolean }> = {
+  care: { name: "Care Plan", price: 39, min: 12, site: true },
+  pro: { name: "Pro Plan", price: 59, min: 12, site: true },
+  template: { name: "Template Plan", price: 19, min: 12, site: true },
+  store_monthly: { name: "Online Store Plan", price: 79, min: 12 },
+  booking: { name: "Online Booking Add-on", price: 15 },
+  seo: { name: "Local SEO (monthly)", price: 149 },
+  gbp_mgmt: { name: "Google Business Profile Management", price: 49 },
+  care_any: { name: "Website Care (any site)", price: 29 },
 };
+// Service pages on websites.datasparktech.com that can start a checkout (used for the cancel/back link).
+const SERVICE_PAGES = ["online-store", "online-booking", "local-seo", "google-business-profile-management", "branding", "website-care", "website-migration"];
+const SERVICE_ITEMS = ["store_build", "branding", "migration", "store_monthly", "booking", "seo", "gbp_mgmt", "care_any"];
 export const HOSTING: Record<string, { name: string; month: number }> = {
   free: { name: "Free", month: 0 },
   starter: { name: "Starter", month: 5 },
@@ -142,12 +153,12 @@ Deno.serve(async (req) => {
       const item = String(b.item || ""), biz = clip(b.biz, 160), email = clip(b.email, 200).toLowerCase();
       if (!biz || !okEmail(email)) return json({ error: "Add your business name and a valid email." }, 400);
       if (!b.agree) return json({ error: "Please accept the terms." }, 400);
-      const back = b.from === "flash" ? `${MAIN}/flash-sale.html` : `${MAIN}/pay.html`;
+      const back = b.from === "flash" ? `${MAIN}/flash-sale.html` : SERVICE_PAGES.includes(b.from) ? `${MAIN}/${b.from}.html` : `${MAIN}/pay.html`;
       const meta: Record<string, string> = { kind: "pay", item, business: biz, ...consentMeta(b.consent) };
       const base: Record<string, unknown> = {
         customer: await customerFor(email, biz, { business: biz }),
         success_url: `${MAIN}/payment-thanks.html?session_id={CHECKOUT_SESSION_ID}`, cancel_url: back + "?cancelled=1",
-        metadata: meta, allow_promotion_codes: false, billing_address_collection: "auto",
+        metadata: meta, allow_promotion_codes: SERVICE_ITEMS.includes(item), billing_address_collection: "auto",
       };
       let items: any[] = [], mode = "payment", desc = "";
       if (ONE_TIME[item]) {
@@ -173,7 +184,9 @@ Deno.serve(async (req) => {
       } else if (PLANS[item]) {
         const p = PLANS[item]; mode = "subscription"; desc = `${p.name} ($${p.price}/month + tax)`;
         items = [lineItem(p.name, p.price, 1, "month"), lineItem("Texas sales tax (6.6%)", r2(p.price * TAX), 1, "month")];
-        base.subscription_data = { metadata: { ...meta, plan: item, min_term: "12 months" }, description: `${p.name} for ${biz}. 12-month minimum term.` };
+        base.subscription_data = p.min
+          ? { metadata: { ...meta, plan: item, min_term: `${p.min} months` }, description: `${p.name} for ${biz}. ${p.min}-month minimum term.` }
+          : { metadata: { ...meta, plan: item }, description: `${p.name} for ${biz}. Cancel any time.` };
       } else return json({ error: "Unknown item" }, 400);
       meta.desc = desc.slice(0, 450);
       if (mode === "payment") base.payment_intent_data = { description: `DataSpark Tech LLC - ${desc}`.slice(0, 1000), metadata: meta, statement_descriptor_suffix: "DATASPARK" };
@@ -399,10 +412,15 @@ async function fulfillSession(s: any) {
       await db.from("activity").insert({ client_id: inv.client_id, action: "invoice_paid_online", detail: { invoice: inv.number, amount } });
     }
   }
-  if (s.mode === "subscription" && siteId && s.subscription) {
+  if (s.mode === "subscription" && siteId && s.subscription && PLANS[m.item]?.site) {
     await db.from("sites").update({ stripe_subscription_id: s.subscription, stripe_customer_id: s.customer, subscription_status: "active" }).eq("id", siteId);
   }
   if (clientId && s.customer) await db.from("clients").update({ stripe_customer_id: s.customer }).eq("id", clientId).is("stripe_customer_id", null);
+  if (SERVICE_ITEMS.includes(m.item)) {
+    // New service order: open a support ticket so onboarding is tracked (reply promised within 1 business day).
+    await db.from("support_tickets").insert({ ref: "DS-" + Math.random().toString(36).slice(2, 8).toUpperCase(), name: m.business || null, email: s.customer_details?.email || "unknown", topic: "New order",
+      message: `New order: ${m.desc || m.item} (${money(amount)}${s.mode === "subscription" ? " first month" : ""}). Stripe session ${s.id}. Contact the customer to start onboarding.`, site: "websites" });
+  }
   await adminMail(`${s.mode === "subscription" ? "New subscription" : "Payment received"} - ${m.business || ""} - ${money(amount)}`,
     `<p><b>${esc(m.desc || "")}</b></p><p>Business: ${esc(m.business)}<br>Email: ${esc(s.customer_details?.email)}<br>Total: ${money(amount)}${s.mode === "subscription" ? " (first month)" : ""}<br>Stripe: ${esc(s.payment_intent || s.subscription || s.id)}<br>Matched client: ${clientId ? "yes" : "<b>no, match it in the admin portal</b>"}</p>` +
     `<p style="color:#666;font-size:13px">Terms accepted: ${esc(m.consent_terms || "")} at ${esc(m.consent_at || "")} (ref ${esc(m.consent_ref || "")}) on ${esc(m.consent_page || "")}</p>`, "pay-" + s.id);

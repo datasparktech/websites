@@ -59,6 +59,10 @@
 "d": "2026-11-28",
 "h": "5541e7cb7e11"
 },
+"branding.html": {
+"d": "2026-12-02",
+"h": "b9ee0ad28090"
+},
 "compare.html": {
 "d": "2026-11-28",
 "h": "6fcf4db54ce3"
@@ -79,6 +83,10 @@
 "d": "2026-12-02",
 "h": "8d2295a0a22d"
 },
+"google-business-profile-management.html": {
+"d": "2026-12-02",
+"h": "0fc79671e685"
+},
 "index.html": {
 "d": "2026-12-02",
 "h": "e724915e1b6e"
@@ -87,13 +95,25 @@
 "d": "2026-11-28",
 "h": "32384c045ba5"
 },
+"local-seo.html": {
+"d": "2026-12-02",
+"h": "65f6bfdb5484"
+},
+"online-booking.html": {
+"d": "2026-12-02",
+"h": "9c2017aec4c8"
+},
+"online-store.html": {
+"d": "2026-12-02",
+"h": "0e3f1119480f"
+},
 "preview.html": {
 "d": "2026-11-28",
 "h": "da3fc8de34af"
 },
 "pricing.html": {
 "d": "2026-12-02",
-"h": "ce4ea45c3f7b"
+"h": "5f20dedbefae"
 },
 "privacy.html": {
 "d": "2026-12-02",
@@ -107,9 +127,13 @@
 "d": "2026-11-28",
 "h": "f90225f3ce96"
 },
+"reseller.html": {
+"d": "2026-12-02",
+"h": "711915c9e2c3"
+},
 "services.html": {
-"d": "2026-11-28",
-"h": "7339bc75791d"
+"d": "2026-12-02",
+"h": "02db75a250ff"
 },
 "status.html": {
 "d": "2026-12-02",
@@ -166,6 +190,14 @@
 "web-design-richardson-tx.html": {
 "d": "2026-12-01",
 "h": "deabc365bf74"
+},
+"website-care.html": {
+"d": "2026-12-02",
+"h": "f1a2b3e92f81"
+},
+"website-migration.html": {
+"d": "2026-12-02",
+"h": "bbf4f8fd1a16"
 },
 "websites-for-auto-repair.html": {
 "d": "2026-12-01",
