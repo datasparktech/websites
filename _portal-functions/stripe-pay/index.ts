@@ -191,6 +191,7 @@ Deno.serve(async (req) => {
       if (!name || !okEmail(email)) return json({ error: "Add your name and a valid email." }, 400);
       if (!b.agree) return json({ error: "Please accept the terms." }, 400);
       if (p.type === "ssl" && !/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(domain.replace(/^\*\./, ""))) return json({ error: "Enter the domain the certificate is for." }, 400);
+      if (p.type === "ssl" && (await hasFreeSsl(email, domain))) return json({ error: "Good news: SSL is already included free with your DataSpark website or hosting plan, and it renews automatically. There's nothing to buy. Questions? Email connect@datasparktech.com." }, 409);
       if (p.type === "dedicated" && (await dedicatedStock(p.rp)) === 0) return json({ error: "That server is sold out right now. Pick another, or email connect@datasparktech.com and we'll tell you when it's back." }, 409);
       const price = productPrice(p, interval);
       const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || null;
@@ -328,6 +329,26 @@ Deno.serve(async (req) => {
     return json({ error: (e as Error).message || "Something went wrong" }, 500);
   }
 });
+
+// Website clients and hosting customers already get free, auto-renewing SSL, so they shouldn't pay for a certificate.
+async function hasFreeSsl(email: string, domain: string) {
+  const bare = domain.replace(/^\*\./, "").replace(/^www\./, "");
+  const { data: cl } = await db.from("clients").select("id").ilike("email", email);
+  const ids = (cl || []).map((c: any) => c.id);
+  if (ids.length) {
+    const { data: st } = await db.from("sites").select("id").in("client_id", ids).neq("status", "cancelled").limit(1);
+    if (st?.length) return true;
+  }
+  const { data: h } = await db.from("hosting_accounts").select("id").ilike("email", email).eq("status", "active").in("type", ["static", "wordpress"]).limit(1);
+  if (h?.length) return true;
+  if (bare) {
+    const { data: sd } = await db.from("sites").select("id").ilike("domain", `%${bare}%`).neq("status", "cancelled").limit(1);
+    if (sd?.length) return true;
+    const { data: hd } = await db.from("hosting_accounts").select("id").ilike("domain", bare).eq("status", "active").in("type", ["static", "wordpress"]).limit(1);
+    if (hd?.length) return true;
+  }
+  return false;
+}
 
 // ================= fulfilment =================
 async function recordPayment(row: Record<string, unknown>) {
