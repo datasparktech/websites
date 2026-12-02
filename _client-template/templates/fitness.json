@@ -56,7 +56,7 @@
       "light": "#F5F6F2",
       "font": "Barlow"
     },
-    "style": "motion",
+    "style": "pulse",
     "motion": "rich"
   },
   "services": [

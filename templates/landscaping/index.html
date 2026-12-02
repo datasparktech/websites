@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="s-motion">
+<html lang="en" class="s-grove">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -19,7 +19,7 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <link rel="preload" as="image" href="https://images.unsplash.com/photo-1734303023491-db8037a21f09?auto=format&amp;fit=crop&amp;w=900&amp;q=70" media="(max-width:700px)" fetchpriority="high"><link rel="preload" as="image" href="https://images.unsplash.com/photo-1734303023491-db8037a21f09?auto=format&amp;fit=crop&amp;w=1600&amp;q=80" media="(min-width:701px)" fetchpriority="high">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"HomeAndConstructionBusiness","@id":"/#business","name":"GreenEdge Lawn Care","description":"Weekly mowing, seasonal cleanups and landscape upgrades with the same crew every visit.","telephone":"(972) 555-0119","email":"hello@example.com","image":"https://images.unsplash.com/photo-1734303023491-db8037a21f09?auto=format&fit=crop&w=1600&q=80","foundingDate":"2015","address":{"@type":"PostalAddress","addressLocality":"Dallas","addressRegion":"TX","postalCode":"75201","addressCountry":"US"},"areaServed":[{"@type":"City","name":"Garland"},{"@type":"City","name":"Richardson"},{"@type":"City","name":"Plano"},{"@type":"City","name":"Rowlett"},{"@type":"City","name":"Mesquite"},{"@type":"City","name":"Sachse"},{"@type":"City","name":"Wylie"}],"sameAs":[],"hasOfferCatalog":{"@type":"OfferCatalog","name":"Services","itemListElement":[{"@type":"Offer","itemOffered":{"@type":"Service","name":"Weekly Mowing"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Seasonal Cleanups"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Landscape Design"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Irrigation Repair"}}]}},{"@type":"WebSite","@id":"/#website","name":"GreenEdge Lawn Care","publisher":{"@id":"/#business"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Do I need a contract?","acceptedAnswer":{"@type":"Answer","text":"No long-term contract. Weekly service is month to month."}},{"@type":"Question","name":"Do you offer one-time cleanups?","acceptedAnswer":{"@type":"Answer","text":"Yes. Request a free estimate and we’ll quote it within a day."}}]}]}</script>
@@ -43,16 +43,13 @@
 <main id="main">
 
 <section class="hero">
-  <div class="hero-photo"><img class="hero-img" src="https://images.unsplash.com/photo-1734303023491-db8037a21f09?auto=format&amp;fit=crop&amp;w=1600&amp;q=80" srcset="https://images.unsplash.com/photo-1734303023491-db8037a21f09?auto=format&amp;fit=crop&amp;w=900&amp;q=70 900w, https://images.unsplash.com/photo-1734303023491-db8037a21f09?auto=format&amp;fit=crop&amp;w=1600&amp;q=80 1600w" sizes="(max-width:700px) 100vw, 60vw" alt="GreenEdge Lawn Care in Dallas, TX" width="1600" height="1067" fetchpriority="high" decoding="async"></div>
-  <div class="hero-band">
-    <p class="mega" aria-hidden="true"><span>Reliable weekly lawn care and landscaping for DFW homes</span></p>
-    <div class="wrap hero-grid">
-      <h1>Reliable weekly lawn care and landscaping for DFW homes</h1>
-      <div><p class="lead">Weekly mowing, seasonal cleanups and landscape upgrades with the same crew every visit.</p><div class="ctas"><a class="btn btn-main" href="tel:+19725550119">Call (972) 555-0119</a><a class="btn btn-alt" href="#contact">Get a free estimate</a></div></div>
-    </div>
+  <div class="wrap hero-copy">
+    <h1>Reliable weekly lawn care and landscaping for DFW homes</h1>
+    <p class="lead">Weekly mowing, seasonal cleanups and landscape upgrades with the same crew every visit.</p>
+    <div class="ctas"><a class="btn btn-main" href="tel:+19725550119">Call (972) 555-0119</a><a class="btn btn-alt" href="#contact">Get a free estimate</a></div>
   </div>
+  <div class="wrap"><div class="pano"><img class="hero-img" src="https://images.unsplash.com/photo-1734303023491-db8037a21f09?auto=format&amp;fit=crop&amp;w=1600&amp;q=80" srcset="https://images.unsplash.com/photo-1734303023491-db8037a21f09?auto=format&amp;fit=crop&amp;w=900&amp;q=70 900w, https://images.unsplash.com/photo-1734303023491-db8037a21f09?auto=format&amp;fit=crop&amp;w=1600&amp;q=80 1600w" sizes="(max-width:700px) 100vw, 60vw" alt="GreenEdge Lawn Care in Dallas, TX" width="1600" height="1067" fetchpriority="high" decoding="async"><ul class="chips"><li>Same crew every visit</li><li>Month-to-month</li><li>Licensed &amp; insured</li></ul></div></div>
 </section>
-<div class="ticker" aria-hidden="true"><div><span>Weekly Mowing</span><span>Seasonal Cleanups</span><span>Landscape Design</span><span>Irrigation Repair</span><span>Weekly Mowing</span><span>Seasonal Cleanups</span><span>Landscape Design</span><span>Irrigation Repair</span><span>Weekly Mowing</span><span>Seasonal Cleanups</span><span>Landscape Design</span><span>Irrigation Repair</span></div></div>
 
 <section id="services" class="band services">
   <div class="wrap">
@@ -60,24 +57,32 @@
     <div class="svc">
       
       <a class="svc-item" href="services/weekly-mowing.html">
+        
+        <span class="n" aria-hidden="true">01</span>
         <h3>Weekly Mowing</h3>
         <p>Mow, edge, trim and blow every week.</p>
         <span class="price">From $45/visit</span>
         <span class="go">Details</span>
       </a>
       <a class="svc-item" href="services/seasonal-cleanups.html">
+        
+        <span class="n" aria-hidden="true">02</span>
         <h3>Seasonal Cleanups</h3>
         <p>Spring and fall cleanups.</p>
         <span class="price">Free estimate</span>
         <span class="go">Details</span>
       </a>
       <a class="svc-item" href="services/landscape-design.html">
+        
+        <span class="n" aria-hidden="true">03</span>
         <h3>Landscape Design</h3>
         <p>Beds, shrubs and curb appeal.</p>
         <span class="price">Free estimate</span>
         <span class="go">Details</span>
       </a>
       <a class="svc-item" href="services/irrigation-repair.html">
+        
+        <span class="n" aria-hidden="true">04</span>
         <h3>Irrigation Repair</h3>
         <p>Sprinkler checks and fixes.</p>
         <span class="price">From $85</span>

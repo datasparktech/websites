@@ -53,7 +53,7 @@
       "light": "#FFF8F1",
       "font": "Outfit"
     },
-    "style": "fresh",
+    "style": "bistro",
     "motion": "rich"
   },
   "services": [
@@ -113,7 +113,7 @@
     },
     {
       "q": "Can you cater large events?",
-      "a": "Yes, from office lunches to weddings. Request a quote and we\u2019ll reply within a day."
+      "a": "Yes, from office lunches to weddings. Request a quote and we’ll reply within a day."
     }
   ],
   "contactForm": {

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="s-luxe">
+<html lang="en" class="s-estate">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -19,7 +19,7 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <link rel="preload" as="image" href="https://images.pexels.com/photos/7578866/pexels-photo-7578866.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900" media="(max-width:700px)" fetchpriority="high"><link rel="preload" as="image" href="https://images.pexels.com/photos/7578866/pexels-photo-7578866.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1600" media="(min-width:701px)" fetchpriority="high">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"RealEstateAgent","@id":"/#business","name":"Harper & Co. Realty","description":"Local real estate guidance for buyers, sellers and investors, with honest advice, sharp marketing and calm negotiation.","telephone":"(704) 555-0188","email":"hello@example.com","image":"https://images.pexels.com/photos/7578866/pexels-photo-7578866.jpeg?auto=compress&cs=tinysrgb&w=1600","foundingDate":"2014","address":{"@type":"PostalAddress","addressLocality":"Charlotte","addressRegion":"NC","postalCode":"28203","addressCountry":"US"},"areaServed":[{"@type":"City","name":"Charlotte"},{"@type":"City","name":"Dilworth"},{"@type":"City","name":"Myers Park"},{"@type":"City","name":"South End"},{"@type":"City","name":"NoDa"},{"@type":"City","name":"Ballantyne"}],"sameAs":[],"hasOfferCatalog":{"@type":"OfferCatalog","name":"Services","itemListElement":[{"@type":"Offer","itemOffered":{"@type":"Service","name":"Buying a Home"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Selling a Home"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Relocation"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Investment Property"}}]}},{"@type":"WebSite","@id":"/#website","name":"Harper & Co. Realty","publisher":{"@id":"/#business"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How much is my home worth?","acceptedAnswer":{"@type":"Answer","text":"Request a free valuation and we will send a detailed market report within 48 hours."}},{"@type":"Question","name":"Do buyers pay you?","acceptedAnswer":{"@type":"Answer","text":"In most cases our fee is covered by the seller. We will explain everything up front."}},{"@type":"Question","name":"How long does it take to sell?","acceptedAnswer":{"@type":"Answer","text":"It depends on price and season. We will share recent local data at our first meeting."}}]}]}</script>
@@ -43,15 +43,11 @@
 <main id="main">
 
 <section class="hero">
-  <div class="wrap hero-grid">
-    <div class="hero-copy">
-      <h1>Find the place you will call home</h1>
-      <p class="lead">Local real estate guidance for buyers, sellers and investors, with honest advice, sharp marketing and calm negotiation.</p>
-      <div class="ctas"><a class="btn btn-main" href="tel:+17045550188">Call (704) 555-0188</a><a class="btn btn-alt" href="#contact">Book a consultation</a></div>
-      <dl class="hero-hours"><div><dt>Mon - Fri</dt><dd>9:00 AM - 5:00 PM</dd></div><div><dt>Saturday</dt><dd>By appointment</dd></div><div><dt>Sunday</dt><dd>Closed</dd></div></dl>
-    </div>
-    <div class="arch"><img class="hero-img" src="https://images.pexels.com/photos/7578866/pexels-photo-7578866.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1600" srcset="https://images.pexels.com/photos/7578866/pexels-photo-7578866.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900 900w, https://images.pexels.com/photos/7578866/pexels-photo-7578866.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1600 1600w" sizes="(max-width:700px) 100vw, 60vw" alt="Smiling real estate agent with a for sale sign" width="1600" height="1067" fetchpriority="high" decoding="async"></div>
+  <div class="wrap">
+    <h1>Find the place you will call home</h1>
+    <div class="hero-row"><p class="lead">Local real estate guidance for buyers, sellers and investors, with honest advice, sharp marketing and calm negotiation.</p><div class="ctas"><a class="btn btn-main" href="tel:+17045550188">Call (704) 555-0188</a><a class="btn btn-alt" href="#contact">Book a consultation</a></div></div>
   </div>
+  <figure class="wide-shot"><img class="hero-img" src="https://images.pexels.com/photos/7578866/pexels-photo-7578866.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1600" srcset="https://images.pexels.com/photos/7578866/pexels-photo-7578866.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900 900w, https://images.pexels.com/photos/7578866/pexels-photo-7578866.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1600 1600w" sizes="(max-width:700px) 100vw, 60vw" alt="Smiling real estate agent with a for sale sign" width="1600" height="1067" fetchpriority="high" decoding="async"><figcaption class="wrap">Charlotte, NC</figcaption></figure>
 </section>
 
 <section id="services" class="band services">
@@ -60,24 +56,32 @@
     <div class="svc">
       
       <a class="svc-item" href="services/buying-a-home.html">
+        
+        <span class="n" aria-hidden="true">01</span>
         <h3>Buying a Home</h3>
         <p>Find it, win it.</p>
         <span class="price">No cost to buyers</span>
         <span class="go">Details</span>
       </a>
       <a class="svc-item" href="services/selling-a-home.html">
+        
+        <span class="n" aria-hidden="true">02</span>
         <h3>Selling a Home</h3>
         <p>Top dollar, less stress.</p>
         <span class="price">Free valuation</span>
         <span class="go">Details</span>
       </a>
       <a class="svc-item" href="services/relocation.html">
+        
+        <span class="n" aria-hidden="true">03</span>
         <h3>Relocation</h3>
         <p>Moving to Charlotte?</p>
         <span class="price">Consultation</span>
         <span class="go">Details</span>
       </a>
       <a class="svc-item" href="services/investment-property.html">
+        
+        <span class="n" aria-hidden="true">04</span>
         <h3>Investment Property</h3>
         <p>Build your portfolio.</p>
         <span class="price">Consultation</span>

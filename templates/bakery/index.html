@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="s-fresh">
+<html lang="en" class="s-artisan">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -19,7 +19,7 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Karla:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <link rel="preload" as="image" href="https://images.pexels.com/photos/3341067/pexels-photo-3341067.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900" media="(max-width:700px)" fetchpriority="high"><link rel="preload" as="image" href="https://images.pexels.com/photos/3341067/pexels-photo-3341067.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1600" media="(min-width:701px)" fetchpriority="high">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Bakery","@id":"/#business","name":"Golden Crust Bakery","description":"Artisan bread, croissants, celebration cakes and coffee from a neighborhood bakery that starts baking before sunrise.","telephone":"(503) 555-0133","email":"hello@example.com","image":"https://images.pexels.com/photos/3341067/pexels-photo-3341067.jpeg?auto=compress&cs=tinysrgb&w=1600","foundingDate":"2016","address":{"@type":"PostalAddress","addressLocality":"Portland","addressRegion":"OR","postalCode":"97214","addressCountry":"US"},"areaServed":[{"@type":"City","name":"Portland"},{"@type":"City","name":"Hawthorne"},{"@type":"City","name":"Buckman"},{"@type":"City","name":"Sunnyside"},{"@type":"City","name":"Laurelhurst"},{"@type":"City","name":"Kerns"}],"sameAs":[],"hasOfferCatalog":{"@type":"OfferCatalog","name":"Services","itemListElement":[{"@type":"Offer","itemOffered":{"@type":"Service","name":"Artisan Bread"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Pastries"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Custom Cakes"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Catering"}}]}},{"@type":"WebSite","@id":"/#website","name":"Golden Crust Bakery","publisher":{"@id":"/#business"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How far ahead should I order a cake?","acceptedAnswer":{"@type":"Answer","text":"We recommend 3 to 5 days for custom cakes, and 2 weeks for weddings."}},{"@type":"Question","name":"Do you have gluten-free options?","acceptedAnswer":{"@type":"Answer","text":"Yes, we bake a rotating selection of gluten-free treats daily."}},{"@type":"Question","name":"Do you deliver?","acceptedAnswer":{"@type":"Answer","text":"We deliver catering orders within 10 miles."}}]}]}</script>
@@ -44,16 +44,12 @@
 
 <section class="hero">
   <div class="wrap hero-grid">
+    <figure class="frame"><img class="hero-img" src="https://images.pexels.com/photos/3341067/pexels-photo-3341067.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1600" srcset="https://images.pexels.com/photos/3341067/pexels-photo-3341067.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900 900w, https://images.pexels.com/photos/3341067/pexels-photo-3341067.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1600 1600w" sizes="(max-width:700px) 100vw, 60vw" alt="Pastries and bread in a warm bakery" width="1600" height="1067" fetchpriority="high" decoding="async"><figcaption>Since 2016</figcaption></figure>
     <div class="hero-copy">
       <h1>Baked fresh every morning</h1>
       <p class="lead">Artisan bread, croissants, celebration cakes and coffee from a neighborhood bakery that starts baking before sunrise.</p>
       <div class="ctas"><a class="btn btn-main" href="tel:+15035550133">Call (503) 555-0133</a><a class="btn btn-alt" href="#contact">Order a cake</a></div>
-      <ul class="proof"><li><b data-count="10">10</b><span>years in Portland</span></li><li><b data-count="6">6</b><span>areas served</span></li></ul>
-    </div>
-    <div class="hero-media">
-      <div class="blob" aria-hidden="true"></div>
-      <img class="hero-img" src="https://images.pexels.com/photos/3341067/pexels-photo-3341067.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1600" srcset="https://images.pexels.com/photos/3341067/pexels-photo-3341067.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900 900w, https://images.pexels.com/photos/3341067/pexels-photo-3341067.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1600 1600w" sizes="(max-width:700px) 100vw, 60vw" alt="Pastries and bread in a warm bakery" width="1600" height="1067" fetchpriority="high" decoding="async">
-      <p class="sticker" title="Baked from scratch daily"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><path id="c" d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0"/></defs><text><textPath href="#c" textLength="272" lengthAdjust="spacing">Baked from scratch dai • Baked from scratch dai • </textPath></text></svg><span aria-hidden="true">&#9733;</span></p>
+      <dl class="hero-hours"><div><dt>Tue - Fri</dt><dd>7:00 AM - 3:00 PM</dd></div><div><dt>Sat - Sun</dt><dd>8:00 AM - 2:00 PM</dd></div><div><dt>Monday</dt><dd>Closed</dd></div></dl>
     </div>
   </div>
 </section>
@@ -64,24 +60,32 @@
     <div class="svc">
       
       <a class="svc-item" href="services/artisan-bread.html">
+        
+        <span class="n" aria-hidden="true">01</span>
         <h3>Artisan Bread</h3>
         <p>Slow-fermented loaves.</p>
         <span class="price">From $6</span>
         <span class="go">Details</span>
       </a>
       <a class="svc-item" href="services/pastries.html">
+        
+        <span class="n" aria-hidden="true">02</span>
         <h3>Pastries</h3>
         <p>Buttery and flaky.</p>
         <span class="price">From $3.50</span>
         <span class="go">Details</span>
       </a>
       <a class="svc-item" href="services/custom-cakes.html">
+        
+        <span class="n" aria-hidden="true">03</span>
         <h3>Custom Cakes</h3>
         <p>For every celebration.</p>
         <span class="price">From $45</span>
         <span class="go">Details</span>
       </a>
       <a class="svc-item" href="services/catering.html">
+        
+        <span class="n" aria-hidden="true">04</span>
         <h3>Catering</h3>
         <p>Feed the whole office.</p>
         <span class="price">Quote</span>

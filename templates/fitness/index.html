@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="s-motion">
+<html lang="en" class="s-pulse">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -19,7 +19,7 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <link rel="preload" as="image" href="https://images.pexels.com/photos/13451904/pexels-photo-13451904.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900" media="(max-width:700px)" fetchpriority="high"><link rel="preload" as="image" href="https://images.pexels.com/photos/13451904/pexels-photo-13451904.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1600" media="(min-width:701px)" fetchpriority="high">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"ExerciseGym","@id":"/#business","name":"Forge Strength Studio","description":"Small-group training, personal coaching and nutrition guidance in a welcoming gym built for real results.","telephone":"(512) 555-0109","email":"hello@example.com","image":"https://images.pexels.com/photos/13451904/pexels-photo-13451904.jpeg?auto=compress&cs=tinysrgb&w=1600","foundingDate":"2019","address":{"@type":"PostalAddress","addressLocality":"Austin","addressRegion":"TX","postalCode":"78704","addressCountry":"US"},"areaServed":[{"@type":"City","name":"Austin"},{"@type":"City","name":"South Congress"},{"@type":"City","name":"Zilker"},{"@type":"City","name":"Barton Hills"},{"@type":"City","name":"Travis Heights"},{"@type":"City","name":"Bouldin"}],"sameAs":[],"hasOfferCatalog":{"@type":"OfferCatalog","name":"Services","itemListElement":[{"@type":"Offer","itemOffered":{"@type":"Service","name":"Small-Group Training"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Personal Training"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Nutrition Coaching"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Online Programs"}}]}},{"@type":"WebSite","@id":"/#website","name":"Forge Strength Studio","publisher":{"@id":"/#business"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"I am a beginner. Is this for me?","acceptedAnswer":{"@type":"Answer","text":"Absolutely. Every workout is scaled to your level and coaches teach every movement."}},{"@type":"Question","name":"What should I bring?","acceptedAnswer":{"@type":"Answer","text":"Comfortable clothes, shoes and a water bottle. We have everything else."}},{"@type":"Question","name":"Can I try before I join?","acceptedAnswer":{"@type":"Answer","text":"Yes, your first class is free."}}]}]}</script>
@@ -43,16 +43,14 @@
 <main id="main">
 
 <section class="hero">
-  <div class="hero-photo"><img class="hero-img" src="https://images.pexels.com/photos/13451904/pexels-photo-13451904.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1600" srcset="https://images.pexels.com/photos/13451904/pexels-photo-13451904.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900 900w, https://images.pexels.com/photos/13451904/pexels-photo-13451904.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1600 1600w" sizes="(max-width:700px) 100vw, 60vw" alt="Two fitness trainers posing in a modern gym" width="1600" height="1067" fetchpriority="high" decoding="async"></div>
-  <div class="hero-band">
-    <p class="mega" aria-hidden="true"><span>Stronger every week</span></p>
-    <div class="wrap hero-grid">
-      <h1>Stronger every week</h1>
-      <div><p class="lead">Small-group training, personal coaching and nutrition guidance in a welcoming gym built for real results.</p><div class="ctas"><a class="btn btn-main" href="tel:+15125550109">Call (512) 555-0109</a><a class="btn btn-alt" href="#contact">Book a free class</a></div></div>
-    </div>
+  <div class="hero-bg"><img class="hero-img" src="https://images.pexels.com/photos/13451904/pexels-photo-13451904.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1600" srcset="https://images.pexels.com/photos/13451904/pexels-photo-13451904.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900 900w, https://images.pexels.com/photos/13451904/pexels-photo-13451904.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1600 1600w" sizes="(max-width:700px) 100vw, 60vw" alt="Two fitness trainers posing in a modern gym" width="1600" height="1067" fetchpriority="high" decoding="async"></div>
+  <div class="wrap hero-in">
+    <h1 class="stack"><span style="--i:0">Stronger</span> <span style="--i:1">every</span> <span style="--i:2">week</span></h1>
+    <p class="lead">Small-group training, personal coaching and nutrition guidance in a welcoming gym built for real results.</p>
+    <div class="ctas"><a class="btn btn-main" href="tel:+15125550109">Call (512) 555-0109</a><a class="btn btn-alt" href="#contact">Book a free class</a></div>
+    <ul class="proof"><li><b data-count="7">7</b><span>years in Austin</span></li><li><b data-count="6">6</b><span>areas served</span></li></ul>
   </div>
 </section>
-<div class="ticker" aria-hidden="true"><div><span>Small-Group Training</span><span>Personal Training</span><span>Nutrition Coaching</span><span>Online Programs</span><span>Small-Group Training</span><span>Personal Training</span><span>Nutrition Coaching</span><span>Online Programs</span><span>Small-Group Training</span><span>Personal Training</span><span>Nutrition Coaching</span><span>Online Programs</span></div></div>
 
 <section id="services" class="band services">
   <div class="wrap">
@@ -60,24 +58,32 @@
     <div class="svc">
       
       <a class="svc-item" href="services/small-group-training.html">
+        
+        <span class="n" aria-hidden="true">01</span>
         <h3>Small-Group Training</h3>
         <p>Coached, fun, effective.</p>
         <span class="price">From $149/mo</span>
         <span class="go">Details</span>
       </a>
       <a class="svc-item" href="services/personal-training.html">
+        
+        <span class="n" aria-hidden="true">02</span>
         <h3>Personal Training</h3>
         <p>One-on-one coaching.</p>
         <span class="price">From $65/session</span>
         <span class="go">Details</span>
       </a>
       <a class="svc-item" href="services/nutrition-coaching.html">
+        
+        <span class="n" aria-hidden="true">03</span>
         <h3>Nutrition Coaching</h3>
         <p>Fuel your results.</p>
         <span class="price">$99/mo</span>
         <span class="go">Details</span>
       </a>
       <a class="svc-item" href="services/online-programs.html">
+        
+        <span class="n" aria-hidden="true">04</span>
         <h3>Online Programs</h3>
         <p>Train anywhere.</p>
         <span class="price">$49/mo</span>
