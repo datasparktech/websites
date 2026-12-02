@@ -994,7 +994,7 @@ exec(open(os.path.join(SRC, 'growth.py')).read())
 for _p in ('index.html', 'work.html'):
     t, d, b = PAGES[_p]; i = b.rfind(CTA)
     PAGES[_p] = (t, d, (b[:i] + '''<section class="sec tint" id="reviews-sec" hidden><div class="wrap"><div class="sec-head center"><span class="kicker">Reviews</span><h2>What our clients say</h2></div><div class="grid-3 reviews-grid"></div></div></section>''' + b[i:]) if i > -1 else b + '''<section class="sec tint" id="reviews-sec" hidden><div class="wrap"><div class="sec-head center"><span class="kicker">Reviews</span><h2>What our clients say</h2></div><div class="grid-3 reviews-grid"></div></div></section>''')
-NOINDEX = {'pay.html', 'payment-thanks.html', '404.html', 'post.html'}
+NOINDEX = {'pay.html', 'payment-thanks.html', '404.html', 'post.html', 'unsubscribe.html'}
 exec(open(os.path.join(SRC, 'seo.py')).read())
 
 # ------------------------------------------------------------------ write
@@ -1006,4 +1006,9 @@ with open(os.path.join(OUT, 'robots.txt'), 'w') as f: f.write(f'User-agent: *\nA
 with open(os.path.join(OUT, 'CNAME'), 'w') as f: f.write('websites.datasparktech.com\n')
 with open(os.path.join(OUT, '404.html'), 'w') as f:
     f.write(layout('404.html', 'Page not found | DataSpark Tech LLC', 'Page not found.', page_hero('404', 'This page <span class="grad-text">wandered off.</span>', 'Let&rsquo;s get you back on track.', f'<p class="reveal" style="--d:.4s;margin-top:30px"><a href="index.html" class="btn btn-primary">Back to home {ARROW}</a></p>')))
+with open(os.path.join(OUT, 'unsubscribe.html'), 'w') as f:
+    f.write(layout('unsubscribe.html', 'Unsubscribe | DataSpark Tech LLC', 'Stop emails from DataSpark Tech.', page_hero('Email preferences', 'Unsubscribe', 'One click and we won&rsquo;t email you again.',
+      '''<div class="card" style="max-width:520px;margin:30px auto 0;text-align:center"><p id="un-msg">Click below to stop all sales emails from DataSpark Tech.</p><p><button class="btn btn-primary" id="un-btn" type="button">Unsubscribe me</button></p></div>
+<script>(function(){var q=new URLSearchParams(location.search),b=document.getElementById('un-btn'),m=document.getElementById('un-msg');if(!q.get('e')||!q.get('t')){m.textContent='This link is incomplete. Reply to our email with "unsubscribe" and we will remove you.';b.hidden=true;return;}
+b.onclick=function(){b.disabled=true;fetch('https://toptsrkvtjckqjeiplfa.supabase.co/functions/v1/sales-agent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'unsub',e:q.get('e'),t:q.get('t')})}).then(function(r){return r.json()}).then(function(j){m.textContent=j.ok?'Done. You are unsubscribed and won\\'t hear from us again.':'This link is invalid. Reply to our email with "unsubscribe" and we will remove you.';b.hidden=true;}).catch(function(){b.disabled=false;m.textContent='Something went wrong. Please try again.';});};})();</script>''')))
 print('Built', len(PAGES) + 1, 'pages ->', OUT)

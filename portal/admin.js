@@ -88,7 +88,7 @@
       }
       var hash0 = (location.hash || '').slice(1).split('/');
       var nav = DS.shell(root, prof, [
-        { id: 'dash', label: 'Dashboard' }, { id: 'leads', label: 'Leads' }, { id: 'clients', label: 'Clients' }, { id: 'tasks', label: 'Tasks' }, { id: 'invoices', label: 'Invoices' }, { id: 'quotes', label: 'Quotes' }, { id: 'payments', label: 'Payments' },
+        { id: 'dash', label: 'Dashboard' }, { id: 'leads', label: 'Leads' }, { id: 'sales', label: 'Sales assistant' }, { id: 'clients', label: 'Clients' }, { id: 'tasks', label: 'Tasks' }, { id: 'invoices', label: 'Invoices' }, { id: 'quotes', label: 'Quotes' }, { id: 'payments', label: 'Payments' },
         { id: 'expenses', label: 'Expenses' }, { id: 'time', label: 'Time' }, { id: 'reports', label: 'Reports' }, { id: 'edits', label: 'Content edits' }, { id: 'requests', label: 'Requests' }, { id: 'domains', label: 'Domains' }, { id: 'reviews', label: 'Reviews' }, { id: 'blog', label: 'Blog' }, { id: 'referrals', label: 'Referrals' }, { id: 'calendar', label: 'Calendar' }, { id: 'accounting', label: 'Sales tax & books' }, { id: 'audit', label: 'Audit log' }, { id: 'setup', label: 'Setup & rules' }
       ], function (id, main) {
         if (hash0[0] === 'client' && hash0[1]) { var c = hash0; hash0 = []; return openClient(c[1], c[2]); }
@@ -401,6 +401,91 @@
           }
           draw();
           main.replaceChildren(head('Reports', 'Profit & loss, client profitability, sales tax and exports.'), h('div', { class: 'toolbar' }, pbar, h('span')), box);
+        },
+
+        // ================= SALES ASSISTANT =================
+        sales: async function (main) {
+          var R = await Promise.all([
+            q(sb.from('agent_settings').select('*').eq('id', 1).single()),
+            q(sb.from('leads').select('*').eq('source', 'prospecting').order('created_at', { ascending: false }).limit(500)),
+            q(sb.from('outreach').select('*').order('step')),
+            q(sb.from('agent_log').select('*, leads(business)').order('created_at', { ascending: false }).limit(25))
+          ]);
+          var S = R[0], leads = R[1], out = R[2], logs = R[3];
+          var by = {}; out.forEach(function (o) { (by[o.lead_id] = by[o.lead_id] || []).push(o); });
+          var reload = function () { V.sales(main); };
+          var act = async function (body, msg, btn) { if (btn) { btn.disabled = true; btn.textContent = 'Working...'; } try { var j = await callFn('sales-agent', body); if (msg) DS.toast(msg); return j; } catch (e) { DS.err(e); if (btn) { btn.disabled = false; } throw e; } };
+          function seqState(l) {
+            var o = by[l.id] || [];
+            if (l.details && l.details.replied) return 'replied';
+            if (!o.length) return 'no emails yet';
+            var sent = o.filter(function (x) { return x.status === 'sent'; }).length;
+            if (o.some(function (x) { return x.status === 'draft'; })) return 'needs review';
+            if (o.some(function (x) { return x.status === 'approved' || x.status === 'sending'; })) return sent ? 'sent ' + sent + ' of 3' : 'scheduled';
+            if (o.some(function (x) { return x.status === 'failed'; })) return 'failed';
+            if (sent) return 'sent ' + sent + ' of 3';
+            return 'stopped';
+          }
+          function review(l) {
+            var rows = (by[l.id] || []).filter(function (o) { return o.status === 'draft'; });
+            var eds = rows.map(function (o) {
+              var s = h('input', { value: o.subject }); var b = h('textarea', { rows: 8 }); b.value = o.body;
+              return { o: o, s: s, b: b, el: h('div', { class: 'card', style: 'margin:0 0 12px' }, h('b', { text: o.step === 1 ? 'Email 1 · sends when approved (weekdays 9-4)' : 'Email ' + o.step + ' · sends ' + (o.step === 2 ? S.followup_days[0] : S.followup_days[1]) + ' days after the first, unless they reply' }), DS.field('Subject', s), DS.field('Message', b)) };
+            });
+            var email = h('input', { type: 'email', value: l.email || '', placeholder: 'their business email' });
+            var m = DS.modal('Emails for ' + l.business, h('div', {},
+              h('p', { class: 'small muted', text: 'Your name, website, address and an unsubscribe link are added under every email automatically.' }),
+              DS.field('Send to', email), eds.map(function (e) { return e.el; })),
+              [h('button', { class: 'btn ghost', text: 'Rewrite all', onclick: async function (ev) { await act({ action: 'draft', lead_id: l.id }, 'Rewritten', ev.target); m.remove(); reload(); } }),
+               h('button', { class: 'btn', text: 'Approve & schedule', onclick: async function (ev) {
+                 var btn = ev.target; btn.disabled = true;
+                 try {
+                   if (email.value.trim() !== (l.email || '')) await q(sb.from('leads').update({ email: email.value.trim().toLowerCase() || null }).eq('id', l.id));
+                   for (var i = 0; i < eds.length; i++) await callFn('sales-agent', { action: 'save', outreach_id: eds[i].o.id, subject: eds[i].s.value.trim(), body: eds[i].b.value });
+                   await callFn('sales-agent', { action: 'approve', lead_id: l.id });
+                   DS.toast(S.postal_address ? 'Approved. Email 1 goes out in the next business-hours slot.' : 'Approved. Sending starts once you add your postal address.');
+                   m.remove(); reload();
+                 } catch (e) { DS.err(e); btn.disabled = false; }
+               } })]);
+          }
+          function importer() {
+            var ta = h('textarea', { rows: 10, placeholder: 'Paste rows from the prospect list (tab or comma separated):\nBusiness, Trade, City, Rating, Reviews, Phone, Email' });
+            var m = DS.modal('Import prospects', h('div', {}, h('p', { class: 'small muted', text: 'One business per line. Columns: Business, Trade, City, Rating, Reviews, Phone, Email (email optional). Duplicates are skipped.' }), ta),
+              h('button', { class: 'btn', text: 'Import', onclick: async function (ev) {
+                var rows = ta.value.split(/\n/).map(function (line) { return line.split(line.indexOf('\t') > -1 ? '\t' : ',').map(function (x) { return x.trim(); }); })
+                  .filter(function (c) { return c[0] && !/^business$/i.test(c[0]); })
+                  .map(function (c) { return { business: c[0], industry: c[1], city: c[2], rating: c[3] ? Number(c[3]) : null, reviews: c[4] ? Number(c[4]) : null, phone: c[5], email: c[6] }; });
+                var j = await act({ action: 'import', prospects: rows }, null, ev.target); DS.toast('Added ' + j.added + ', skipped ' + j.skipped); m.remove(); reload();
+              } }));
+          }
+          var addr = h('input', { value: S.postal_address || '', placeholder: 'P.O. Box 123, Dallas, TX 75201' });
+          var offer = h('textarea', { rows: 3 }); offer.value = S.offer;
+          var limit = h('input', { type: 'number', min: 1, max: 100, value: S.daily_limit });
+          var paused = h('input', { type: 'checkbox', checked: !!S.paused });
+          var settings = h('details', { class: 'card' }, h('summary', {}, h('b', { text: 'Settings' }), h('span', { class: 'small muted', text: ' · signs as ' + S.sender_name + ' · ' + S.daily_limit + '/day · follow-ups after ' + S.followup_days.join(' and ') + ' days' })),
+            h('div', { class: 'grid g2', style: 'margin-top:12px' }, DS.field('Postal address', addr, 'required by anti-spam law; a P.O. box works'), DS.field('Emails per day', limit), DS.field('Offer the assistant pitches', offer), h('label', { class: 'f' }, h('span', {}, paused, ' Pause all sending'))),
+            h('button', { class: 'btn sm', text: 'Save settings', onclick: async function (ev) { await act({ action: 'settings', postal_address: addr.value.trim() || null, offer: offer.value.trim(), daily_limit: Number(limit.value) || 20, paused: paused.checked }, 'Saved', ev.target); reload(); } }));
+          var sent = out.filter(function (o) { return o.status === 'sent'; }).length;
+          var needs = leads.filter(function (l) { return seqState(l) === 'needs review'; }).length;
+          main.replaceChildren(head('Sales assistant', 'Claude researches prospects and writes personal emails. You approve each one; follow-ups go out on their own and stop when someone replies.',
+            h('div', { class: 'quick' }, h('button', { class: 'btn ghost', text: 'Import prospects', onclick: importer }))),
+            !S.postal_address ? h('div', { class: 'card', style: 'border-left:4px solid #e0a800' }, h('b', { text: 'Sending is locked.' }), ' Add a postal address in Settings (a P.O. box or virtual mailbox is fine). US law requires one in every sales email. You can still research prospects and approve emails now.') : null,
+            h('div', { class: 'grid g4' }, h('div', { class: 'stat accent' }, h('b', { text: leads.length }), h('span', { text: 'Prospects' })), h('div', { class: 'stat' }, h('b', { text: needs }), h('span', { text: 'Need your review' })),
+              h('div', { class: 'stat' }, h('b', { text: sent }), h('span', { text: 'Emails sent' })), h('div', { class: 'stat' }, h('b', { text: leads.filter(function (l) { return l.details && l.details.replied; }).length }), h('span', { text: 'Replied' }))),
+            settings,
+            h('div', { class: 'card' }, h('h2', { text: 'Prospects' }), table([
+              ['Business', function (l) { return [h('b', { text: l.business }), h('div', { class: 'small muted', text: [l.industry, l.city, l.details && l.details.rating ? l.details.rating + '★ (' + (l.details.reviews || 0) + ')' : ''].filter(Boolean).join(' · ') })]; }],
+              ['Contact', function (l) { return [l.email ? h('div', { class: 'small', text: l.email }) : h('div', { class: 'small muted', text: 'no email yet' }), l.phone ? h('a', { class: 'small', href: 'tel:' + l.phone, text: l.phone }) : null]; }],
+              ['Emails', function (l) { return DS.badge(seqState(l)); }],
+              ['', function (l) {
+                var st = seqState(l), b = [];
+                b.push(h('button', { class: 'btn ghost sm', text: 'Research', title: 'Claude searches the web for their public email, Facebook page and details', onclick: async function (ev) { var j = await act({ action: 'research', lead_id: l.id }, null, ev.target); DS.toast(j.saved_email ? 'Found email: ' + j.saved_email : 'No public email found. Notes saved.'); reload(); } }));
+                if (st === 'no emails yet' || st === 'stopped') b.push(h('button', { class: 'btn sm', text: 'Write emails', onclick: async function (ev) { await act({ action: 'draft', lead_id: l.id }, null, ev.target); var all = await q(sb.from('outreach').select('*').eq('lead_id', l.id).order('step')); by[l.id] = all; review(l); } }));
+                if (st === 'needs review') b.push(h('button', { class: 'btn sm', text: 'Review', onclick: function () { review(l); } }));
+                if (/^(scheduled|sent [12] of 3)$/.test(st)) { b.push(h('button', { class: 'btn ghost sm', text: 'They replied', onclick: async function () { await act({ action: 'replied', lead_id: l.id }, 'Follow-ups stopped'); reload(); } })); b.push(h('button', { class: 'btn ghost sm', text: 'Stop', onclick: async function () { await act({ action: 'cancel', lead_id: l.id }, 'Stopped'); reload(); } })); }
+                return h('div', { class: 'row', style: 'gap:6px;justify-content:flex-end;flex-wrap:wrap' }, b);
+              }, 'right']], leads)),
+            h('div', { class: 'card' }, h('h2', { text: 'Recent activity' }), logs.length ? h('ul', { class: 'timeline' }, logs.map(function (x) { return h('li', {}, h('b', { text: DS.when(x.created_at) }), ' · ' + x.action.replace('_', ' ') + (x.leads ? ' · ' + x.leads.business : '')); })) : h('p', { class: 'empty', text: 'Nothing yet.' })));
         },
 
         // ================= LEADS / CRM =================
@@ -1155,7 +1240,7 @@
         var form = h('form', {}, h('div', { class: 'grid g2' },
           F('Business', inp('business', l.business)), F('Contact name', inp('name', l.name)), F('Email', inp('email', l.email, 'email')), F('Phone', inp('phone', l.phone, 'tel')),
           F('Website', inp('website', l.website)), F('Industry', inp('industry', l.industry)), F('City', inp('city', l.city)),
-          F('Source', h('select', { name: 'source' }, opt(['preview_form', 'contact', 'audit', 'call', 'chat', 'referral', 'manual'], l.source || 'manual'))),
+          F('Source', h('select', { name: 'source' }, opt(['preview_form', 'contact', 'audit', 'call', 'chat', 'referral', 'manual', 'prospecting'], l.source || 'manual'))),
           F('Stage', h('select', { name: 'stage' }, opt(['new', 'contacted', 'preview_building', 'preview_sent', 'approved', 'won', 'lost'], l.stage || 'new'))),
           F('Estimated value', inp('est_value', l.est_value, 'number', { step: '0.01', min: '0', placeholder: '350 or 468 (12 x $39)' })),
           F('Next follow-up', inp('next_follow_up', l.next_follow_up, 'date')), F('Lost reason', inp('lost_reason', l.lost_reason))),
