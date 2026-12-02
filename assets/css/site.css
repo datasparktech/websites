@@ -737,3 +737,13 @@ img.broken{opacity:0}
 .chat-panel .chat-alt{color:#444}
 .chat-panel .chat-msg.me{color:#fff}
 .chat-panel .chat-head,.chat-panel .chat-head b{color:#fff}
+/* chat: force readable dark text on light surfaces */
+.chat-panel{color:#16131f;background:#fff}
+.chat-log .chat-msg.bot,.chat-body .chat-msg{color:#16131f;background:#f1eff7}
+.chat-msg.me{color:#fff}
+.chat-in textarea,.chat-body input,.chat-body textarea{color:#16131f;background:#fff}
+.chat-in textarea::placeholder{color:#6b6780}
+.chat-chips button{color:#16131f;background:#fff}
+.chat-panel .chat-alt{color:#55516a}
+.chat-body .f,.chat-body .f span{color:#16131f}
+.chat-head,.chat-head b{color:#fff}
