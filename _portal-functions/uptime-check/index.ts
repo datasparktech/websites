@@ -1,8 +1,34 @@
 // Checks every live client website and records whether it is up. Scheduled every 30 minutes.
 import { admin, json } from "./mini.ts";
 
+// Our own services, shown on the public status page.
+const CORE: { name: string; url: string; body?: unknown }[] = [
+  { name: "Main website", url: "https://datasparktech.com/" },
+  { name: "Websites", url: "https://websites.datasparktech.com/" },
+  { name: "Domains", url: "https://domain.datasparktech.com/" },
+  { name: "Client portal", url: "https://websites.datasparktech.com/portal/" },
+  { name: "Forms and checkout API", url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/intake`, body: { action: "free_spots" } },
+];
+
+async function checkCore(db: any) {
+  const day = new Date().toISOString().slice(0, 10);
+  await Promise.all(CORE.map(async (c) => {
+    const t0 = Date.now(); let ok = false, code = 0;
+    try {
+      const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 12000);
+      const r = await fetch(c.url, c.body ? { method: "POST", body: JSON.stringify(c.body), headers: { "Content-Type": "application/json" }, signal: ctl.signal } : { redirect: "follow", signal: ctl.signal, headers: { "User-Agent": "DataSparkUptime/1.0" } });
+      clearTimeout(timer); code = r.status; ok = r.status < 400; await r.body?.cancel();
+    } catch { ok = false; }
+    const ms = Date.now() - t0;
+    await db.from("status_current").upsert({ service: c.name, ok, code: code || null, ms, checked_at: new Date().toISOString() });
+    const { data: d } = await db.from("status_daily").select("checks,ok,avg_ms").eq("service", c.name).eq("day", day).maybeSingle();
+    await db.from("status_daily").upsert({ service: c.name, day, checks: (d?.checks || 0) + 1, ok: (d?.ok || 0) + (ok ? 1 : 0), avg_ms: Math.round((((d?.avg_ms || 0) * (d?.checks || 0)) + ms) / ((d?.checks || 0) + 1)) });
+  }));
+}
+
 Deno.serve(async () => {
   const db = admin();
+  await checkCore(db).catch(() => {});
   const cutoff = new Date(Date.now() - 10 * 60 * 1000).toISOString(); // ignore repeat triggers within 10 min
   const { data: sites } = await db.from("sites").select("id,client_id,live_url,last_check_ok,checks_total,checks_ok,last_check_at")
     .eq("status", "live").not("live_url", "is", null).or(`last_check_at.is.null,last_check_at.lt.${cutoff}`).limit(200);

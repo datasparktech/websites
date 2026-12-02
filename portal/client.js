@@ -537,6 +537,11 @@
 
         domains: async function (main) {
           main.replaceChildren(head('Domains', 'Your web addresses: renew, manage DNS and get transfer codes.'), h('div', { class: 'card' }, h('p', { class: 'muted', text: 'Loading…' })));
+          var arq = new URLSearchParams(location.search).get('autorenew'), ard = sessionStorage.getItem('ds_ar_domain');
+          if (arq && ard) {
+            history.replaceState(null, '', location.pathname + '#domains'); sessionStorage.removeItem('ds_ar_domain');
+            try { await fn('domains', { action: 'auto_renew_confirm', session_id: arq, domain_id: ard }); DS.toast('Auto-renew is on. We’ll renew 14 days before expiry and email you a receipt.'); } catch (e) { DS.err(e); }
+          }
           var rq = new URLSearchParams(location.search).get('renewed');
           if (rq) {
             history.replaceState(null, '', location.pathname + '#domains');
@@ -556,6 +561,13 @@
             var m = DS.modal('Manage ' + d.domain, h('div', {},
               h('h3', { text: 'Renew' }), h('p', { class: 'small muted', text: 'Expires ' + DS.date(d.expires_on) + '. Renewing adds time to the current expiry date. Renewals are non-refundable.' }),
               h('div', { class: 'row' }, yrs, h('button', { class: 'btn', text: 'Renew now', onclick: async function () { this.disabled = true; try { var r = await fn('domains', { action: 'renew_checkout', domain_id: d.id, years: Number(yrs.value) }); location.href = r.url; } catch (e) { DS.err(e); this.disabled = false; } } })),
+              h('label', { style: 'display:flex;gap:8px;align-items:center;margin:10px 0 0;font-weight:500' }, (function () { var cb = h('input', { type: 'checkbox', checked: !!d.auto_renew }); cb.onchange = async function () { cb.disabled = true; try { if (cb.checked) { var r = await fn('domains', { action: 'auto_renew', domain_id: d.id, on: true }); sessionStorage.setItem('ds_ar_domain', d.id); location.href = r.url; } else { await fn('domains', { action: 'auto_renew', domain_id: d.id, on: false }); DS.toast('Auto-renew is off. We’ll still email reminders.'); cb.disabled = false; } } catch (e) { DS.err(e); cb.checked = !cb.checked; cb.disabled = false; } }; return cb; })(), 'Auto-renew with a saved card (charged 14 days before expiry)'),
+              h('h3', { text: 'Forwarding', style: 'margin-top:18px' }),
+              h('p', { class: 'small muted', text: 'Send visitors to another page, like your Facebook or Google Business page. This replaces any website or DNS records on the domain.' }),
+              (function () { var u = h('input', { placeholder: 'https://facebook.com/yourpage', value: d.url_forward || '' }); return h('div', { class: 'row' }, u, h('button', { class: 'btn ghost', text: 'Save forwarding', onclick: async function () { try { var r = await fn('domains', { action: 'forwarding', domain_id: d.id, mode: 'url', url: u.value }); out.className = 'small'; out.textContent = d.domain + ' now forwards to ' + r.url_forward + '. Allow up to an hour to take effect.'; } catch (e) { out.textContent = e.message; out.className = 'small err'; } } })); })(),
+              h('p', { class: 'small muted', style: 'margin-top:12px', text: 'Email forwarding: receive mail at you@' + d.domain + ' in your existing inbox (up to 10 addresses; use * to catch everything). This replaces any email provider set up on the domain.' }),
+              (function () { var box = h('div'); function row(a) { var u = h('input', { placeholder: 'info', value: (a && a.user) || '', style: 'max-width:130px' }), t = h('input', { placeholder: 'you@gmail.com', value: (a && a.to) || '' }); var r = h('div', { class: 'row', style: 'gap:6px;margin-bottom:6px' }, u, h('span', { class: 'muted', text: '@' + d.domain + ' →' }), t); r._get = function () { return { user: u.value.trim(), to: t.value.trim() }; }; box.append(r); } (d.email_forwards && d.email_forwards.length ? d.email_forwards : [null]).forEach(row);
+                return h('div', {}, box, h('button', { class: 'btn ghost sm', text: '+ Add address', onclick: function () { row(); } }), ' ', h('button', { class: 'btn ghost', text: 'Save email forwarding', onclick: async function () { var al = Array.prototype.map.call(box.children, function (r) { return r._get(); }).filter(function (a) { return a.user && a.to; }); try { var r = await fn('domains', { action: 'forwarding', domain_id: d.id, mode: 'email', aliases: al }); out.className = 'small'; out.textContent = 'Saved. ' + r.note; } catch (e) { out.textContent = e.message; out.className = 'small err'; } } })); })(),
               h('h3', { text: 'DNS records', style: 'margin-top:18px' }), h('p', { class: 'small muted', text: 'Point your domain at a website or email provider. Using DataSpark hosting? Connect the domain from the Hosting tab and it shows the exact records.' }),
               recRows, h('button', { class: 'btn ghost sm', text: '+ Add record', onclick: recRow }),
               h('label', { style: 'display:flex;gap:8px;align-items:center;margin:8px 0;font-weight:500' }, keep, 'Keep my existing records'),
@@ -567,7 +579,7 @@
                 : h('p', { class: 'small muted', text: 'Domains can be transferred 60 days after registration (a registry rule).' }),
               out));
           }
-          main.replaceChildren(head('Domains', 'Your web addresses: renew, manage DNS and get transfer codes.', h('a', { class: 'btn ghost', href: 'https://domain.datasparktech.com/domains.html', target: '_blank', text: 'Buy another domain' })),
+          main.replaceChildren(head('Domains', 'Your web addresses: renew, auto-renew, forwarding, DNS and transfers.', h('a', { class: 'btn ghost', href: 'https://domain.datasparktech.com/domains.html', target: '_blank', text: 'Buy another domain' })),
             h('div', { class: 'card' }, h('h2', { text: 'Your domains' }), doms.length ? h('table', {}, h('tr', {}, ['Domain', 'Managed by', 'Expires', 'Status', ''].map(function (t) { return h('th', { text: t }); })),
               doms.map(function (d) {
                 var expSoon = d.expires_on && d.expires_on <= soon;
