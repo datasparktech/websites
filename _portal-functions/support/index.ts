@@ -1,5 +1,5 @@
 // Support desk for the admin portal: read a ticket thread, reply to the customer by branded email, add internal
-// notes, and log a reply the customer sent by email. Admins only (two-step verified). Secret: RESEND_API_KEY.
+// notes, log a reply the customer sent by email, and suggest saved replies (Sparky drafts) from the support_answers library. Admins only (two-step verified). Secret: RESEND_API_KEY.
 import { admin, cors, json } from "./mini.ts";
 
 const db = admin();
@@ -40,6 +40,39 @@ We reply within 1 business day, Monday to Friday, 9am to 5pm Central. <a href="h
 </table></td></tr></table></body></html>`;
 }
 
+
+// ---------- reply library + Sparky drafts (keyword matching, no AI tokens) ----------
+const TOPIC_CAT: Record<string, string> = {
+  "Domain": "Domains", "Connect my domain": "Domains", "Premium domain quote": "Domains",
+  "Transfer": "Transfers", "Transfer a domain": "Transfers", "Business email": "Email",
+  "Hosting": "Hosting", "Site is down (urgent)": "Hosting", "Site move": "Hosting",
+  "Website": "Websites", "Online store": "Websites", "Booking": "Websites", "Website care": "Websites",
+  "Local SEO": "Marketing", "Google Business Profile": "Marketing", "Branding": "Marketing", "Logo or Google profile": "Marketing",
+  "Billing": "Billing", "Reseller program": "Account",
+};
+const norm = (x: string) => " " + String(x || "").toLowerCase().replace(/[^a-z0-9@.'\- ]+/g, " ").replace(/\s+/g, " ") + " ";
+function fill(a: any, t: any) {
+  const first = String(t.name || "").trim().split(/\s+/)[0] || "there";
+  const body = String(a.body).replace(/\{domain\}/g, t.domain || "your domain").replace(/\{ref\}/g, t.ref).replace(/\{first_name\}/g, first);
+  const closing = a.category === "General" ? "" : "\n\nLet me know if you have any other questions.";
+  return `Hi ${first},\n\n${body}${closing}`;
+}
+function rank(answers: any[], t: any, latest: string) {
+  const text = norm(`${t.topic || ""} ${latest}`);
+  const cat = TOPIC_CAT[t.topic] || "";
+  return answers.map((a) => {
+    let score = 0;
+    for (const k of a.keywords || []) {
+      const kw = String(k).toLowerCase().trim(); if (!kw) continue;
+      if (kw.includes(" ")) { if (text.includes(" " + kw)) score += 4; }
+      else if (text.includes(" " + kw)) score += kw.length > 4 ? 2 : 1.5;
+    }
+    if (cat && a.category === cat) score += 2;
+    if (a.category === "General") score -= 1;
+    return { a, score: score + Math.min(1, (a.uses || 0) / 50) };
+  }).sort((x, y) => y.score - x.score);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
@@ -51,8 +84,23 @@ Deno.serve(async (req) => {
   if (!t) return json({ error: "Ticket not found" }, 404);
 
   if (b.action === "thread") {
-    const { data } = await db.from("support_replies").select("*").eq("ticket_id", id).order("created_at");
-    return json({ ok: true, ticket: t, replies: data || [] });
+    const [{ data }, { data: lib }] = await Promise.all([
+      db.from("support_replies").select("*").eq("ticket_id", id).order("created_at"),
+      db.from("support_answers").select("id,category,title,keywords,body,uses").eq("active", true).order("category").order("sort"),
+    ]);
+    const lastCust = [...(data || [])].reverse().find((r: any) => r.kind === "customer");
+    const ranked = rank(lib || [], t, String(lastCust?.body || t.message || ""));
+    const library = (lib || []).map((a: any) => ({ id: a.id, category: a.category, title: a.title, draft: fill(a, t) }));
+    let picked = ranked.filter((x) => x.score >= 2.5).slice(0, 3);
+    if (!picked.length) picked = ranked.filter((x) => x.a.title === "Need more information").slice(0, 1);
+    const suggestions = picked.map((x) => ({ id: x.a.id, title: x.a.title, category: x.a.category, score: Math.round(x.score * 10) / 10 }));
+    return json({ ok: true, ticket: t, replies: data || [], library, suggestions });
+  }
+  if (b.action === "used") {
+    const aid = Number(b.answer_id);
+    const { data: a } = await db.from("support_answers").select("uses").eq("id", aid).maybeSingle();
+    if (a) await db.from("support_answers").update({ uses: (a.uses || 0) + 1 }).eq("id", aid);
+    return json({ ok: true });
   }
 
   const body = String(b.body || "").trim().slice(0, 10000);

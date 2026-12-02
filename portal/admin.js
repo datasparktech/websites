@@ -665,7 +665,7 @@
 
         // ================= SUPPORT TICKETS (public contact form, service orders) + STATUS INCIDENTS =================
         support: async function (main) {
-          var R = await Promise.all([q(sb.from('support_tickets').select('*').order('created_at', { ascending: false }).limit(200)), q(sb.from('status_incidents').select('*').order('started_at', { ascending: false }).limit(20))]);
+          var R = await Promise.all([q(sb.from('support_tickets').select('*').order('created_at', { ascending: false }).limit(200)), q(sb.from('status_incidents').select('*').order('started_at', { ascending: false }).limit(20)), q(sb.from('support_answers').select('*').order('category').order('sort'))]);
           var t = R[0], inc = R[1], order = { open: 0, answered: 1, closed: 2 };
           t.sort(function (a, b) { return (order[a.status] - order[b.status]) || ((b.urgent ? 1 : 0) - (a.urgent ? 1 : 0)); });
           var setStatus = function (x, st) { return async function (e) { e.stopPropagation(); try { await q(sb.from('support_tickets').update({ status: st, updated_at: new Date().toISOString() }).eq('id', x.id)); V.support(main); } catch (er) { DS.err(er); } }; };
@@ -679,6 +679,9 @@
                 x.status !== 'answered' ? h('button', { class: 'btn ghost sm', text: 'Answered', onclick: setStatus(x, 'answered') }) : null,
                 x.status !== 'closed' ? h('button', { class: 'btn ghost sm', text: 'Close', onclick: setStatus(x, 'closed') }) : h('button', { class: 'btn ghost sm', text: 'Reopen', onclick: setStatus(x, 'open') })); }]], t,
               function (x) { ticketView(x, function () { V.support(main); }); })),
+            h('div', { class: 'card' }, h('div', { class: 'toolbar' }, h('h2', { style: 'margin:0', text: 'Reply library' }), h('button', { class: 'btn sm', text: '+ Saved reply', onclick: function () { answerForm(null, function () { V.support(main); }); } })),
+              h('p', { class: 'small muted', text: 'Saved replies Sparky uses to draft answers. Keywords decide when a reply is suggested. Use {domain} and {ref} in the text; the greeting and sign-off are added for you.' }),
+              table([['Reply', function (a) { return [h('b', { text: a.title }), h('div', { class: 'small muted', text: (a.keywords || []).join(', ') })]; }], ['Category', function (a) { return a.category; }], ['Used', function (a) { return String(a.uses || 0); }], ['', function (a) { return a.active ? '' : DS.badge('off'); }]], R[2], function (a) { answerForm(a, function () { V.support(main); }); })),
             h('div', { class: 'card' }, h('div', { class: 'toolbar' }, h('h2', { style: 'margin:0', text: 'Status page incidents' }), h('button', { class: 'btn sm', text: '+ Incident', onclick: function () { incidentForm(function () { V.support(main); }); } })),
               h('p', { class: 'small muted', text: 'Shown on websites.datasparktech.com/status.html for 30 days. Uptime bars update automatically every 30 minutes.' }),
               inc.length ? table([['Incident', function (x) { return [h('b', { text: x.title }), h('div', { class: 'small', text: x.body || '' })]; }], ['Type', function (x) { return DS.badge(x.severity); }], ['Started', function (x) { return DS.when(x.started_at); }],
@@ -1592,11 +1595,46 @@
         };
         setMode('reply');
         var info = h('p', { class: 'small muted', text: [t.name, t.email, t.phone, t.domain, 'via ' + (t.site || 'site')].filter(Boolean).join(' · ') });
-        var body = h('div', {}, h('div', { class: 'row', style: 'justify-content:space-between;align-items:center' }, info, DS.badge(t.status)), thread, tabs, box,
+        // Sparky drafts + saved replies (picked from the reply library by keyword matching; no AI cost)
+        var lib = data.library || [], byId = {}; lib.forEach(function (a) { byId[a.id] = a; });
+        var useAnswer = function (id) {
+          var a = byId[id]; if (!a) return;
+          if (box.value.trim() && !window.confirm('Replace what you have written with "' + a.title + '"?')) return;
+          setMode('reply'); box.value = a.draft; box.focus();
+          callFn('support', { action: 'used', ticket_id: t.id, answer_id: id }).catch(function () {});
+        };
+        var sugg = h('div', { class: 'tk-sparky' });
+        if ((data.suggestions || []).length) {
+          sugg.append(h('b', { text: 'Sparky suggests' }));
+          data.suggestions.forEach(function (sg, i) {
+            sugg.append(h('button', { type: 'button', class: 'btn sm ' + (i ? 'ghost' : ''), text: (i ? '' : 'Draft: ') + sg.title, title: sg.category, onclick: function () { useAnswer(sg.id); } }));
+          });
+        }
+        var cats = {}; lib.forEach(function (a) { (cats[a.category] = cats[a.category] || []).push(a); });
+        var saved = h('select', { style: 'margin:0;width:auto;max-width:260px', onchange: function () { if (saved.value) useAnswer(Number(saved.value)); saved.value = ''; } },
+          h('option', { value: '', text: 'Saved replies (' + lib.length + ')' }));
+        Object.keys(cats).forEach(function (c) { var g = h('optgroup', { label: c }); cats[c].forEach(function (a) { g.append(h('option', { value: a.id, text: a.title })); }); saved.append(g); });
+        sugg.append(saved);
+        var body = h('div', {}, h('div', { class: 'row', style: 'justify-content:space-between;align-items:center' }, info, DS.badge(t.status)), thread, tabs, sugg, box,
           h('div', { class: 'row', style: 'margin-top:10px;align-items:center;gap:8px' }, after, preview));
         var m = DS.modal((t.urgent ? 'URGENT · ' : '') + t.ref + ' · ' + (t.topic || ''), body, [sendBtn]);
         m.querySelector('.modal').classList.add('wide');
         setTimeout(function () { thread.scrollTop = thread.scrollHeight; }, 0);
+      }
+
+      function answerForm(a, done) {
+        a = a || { active: true };
+        var bodyEl = h('textarea', { name: 'body', required: true, style: 'min-height:180px', placeholder: 'The answer only. "Hi name," and the sign-off are added automatically.' }); bodyEl.value = a.body || '';
+        var form = h('form', {}, h('div', { class: 'grid g2' }, F('Title', inp('title', a.title, 'text', { required: true, placeholder: 'Connect a domain to a website' })),
+            F('Category', h('select', { name: 'category' }, opt(['Domains', 'Transfers', 'Email', 'Hosting', 'Websites', 'Marketing', 'Billing', 'Account', 'General'], a.category || 'General')))),
+          F('Keywords (comma separated)', inp('keywords', (a.keywords || []).join(', '), 'text', { placeholder: 'dns, point, connect, not showing' })), F('Reply', bodyEl),
+          h('label', { class: 'f' }, h('input', { type: 'checkbox', name: 'active', checked: a.active !== false }), 'Active (Sparky can suggest it)'));
+        var actions = [h('button', { class: 'btn', text: 'Save', onclick: async function () {
+          if (!form.reportValidity()) return;
+          var d = DS.formData(form); d.keywords = String(d.keywords || '').split(',').map(function (x) { return x.trim().toLowerCase(); }).filter(Boolean); d.updated_at = new Date().toISOString();
+          try { if (a.id) await q(sb.from('support_answers').update(d).eq('id', a.id)); else await q(sb.from('support_answers').insert(d)); m.remove(); DS.toast('Saved'); done(); } catch (e) { DS.err(e); }
+        } })];
+        var m = DS.modal(a.id ? 'Edit saved reply' : 'New saved reply', form, actions);
       }
 
       function postForm(p, done) {

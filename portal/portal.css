@@ -192,3 +192,5 @@ table.mini td{padding:6px 4px;border-bottom:1px solid var(--line);font-size:14px
 .tk-msg.note{align-self:center;background:#fff8e6;border-color:#f3dfa6;max-width:96%}
 .tk-meta{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:#6b6585;margin-bottom:6px}
 .tk-body{white-space:pre-wrap;font-size:14.5px;line-height:1.55}
+.tk-sparky{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 10px;padding:10px 12px;border-radius:12px;background:#f1ecff}
+.tk-sparky b{font-size:13px;color:#4b2bb0;margin-right:2px}
