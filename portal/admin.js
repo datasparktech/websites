@@ -497,6 +497,16 @@
                  } catch (e) { DS.err(e); btn.disabled = false; }
                } })]);
           }
+          function finder() {
+            var tr = h('input', { placeholder: 'e.g. Barber, Food truck, Handyman' }), ci = h('input', { placeholder: 'e.g. Plano', value: 'Dallas' }), n = h('input', { type: 'number', min: 3, max: 15, value: 10 });
+            var m = DS.modal('Find prospects', h('div', {}, h('p', { class: 'small muted', text: 'Claude searches Google Maps, Yelp, Facebook and local directories for real DFW businesses with no website of their own, and adds them here. Takes about a minute. Nothing is emailed.' }),
+              h('label', { class: 'f' }, h('span', { text: 'Type of business' }), tr), h('label', { class: 'f' }, h('span', { text: 'City' }), ci), h('label', { class: 'f' }, h('span', { text: 'How many (3-15)' }), n)),
+              h('button', { class: 'btn', text: 'Find prospects', onclick: async function (ev) {
+                if (!tr.value.trim() || !ci.value.trim()) { DS.toast('Enter a type of business and a city'); return; }
+                var j = await act({ action: 'find', trade: tr.value.trim(), city: ci.value.trim(), count: Number(n.value) || 10 }, null, ev.target);
+                DS.toast('Found ' + j.found + ': added ' + j.added + ', skipped ' + j.skipped + ' duplicates'); m.remove(); reload();
+              } }));
+          }
           function importer() {
             var ta = h('textarea', { rows: 10, placeholder: 'Paste rows from the prospect list (tab or comma separated):\nBusiness, Trade, City, Rating, Reviews, Phone, Email' });
             var m = DS.modal('Import prospects', h('div', {}, h('p', { class: 'small muted', text: 'One business per line. Columns: Business, Trade, City, Rating, Reviews, Phone, Email (email optional). Duplicates are skipped.' }), ta),
@@ -517,7 +527,7 @@
           var sent = out.filter(function (o) { return o.status === 'sent'; }).length;
           var needs = leads.filter(function (l) { return seqState(l) === 'needs review'; }).length;
           main.replaceChildren(head('Sales assistant', 'Claude researches prospects and writes personal emails. You approve each one; follow-ups go out on their own and stop when someone replies.',
-            h('div', { class: 'quick' }, h('button', { class: 'btn ghost', text: 'Import prospects', onclick: importer }))),
+            h('div', { class: 'quick' }, h('button', { class: 'btn', text: 'Find prospects', onclick: finder }), h('button', { class: 'btn ghost', text: 'Import prospects', onclick: importer }))),
             !S.postal_address ? h('div', { class: 'card', style: 'border-left:4px solid #e0a800' }, h('b', { text: 'Sending is locked.' }), ' Add a postal address in Settings (a P.O. box or virtual mailbox is fine). US law requires one in every sales email. You can still research prospects and approve emails now.') : null,
             h('div', { class: 'grid g4' }, h('div', { class: 'stat accent' }, h('b', { text: leads.length }), h('span', { text: 'Prospects' })), h('div', { class: 'stat' }, h('b', { text: needs }), h('span', { text: 'Need your review' })),
               h('div', { class: 'stat' }, h('b', { text: sent }), h('span', { text: 'Emails sent' })), h('div', { class: 'stat' }, h('b', { text: leads.filter(function (l) { return l.details && l.details.replied; }).length }), h('span', { text: 'Replied' }))),

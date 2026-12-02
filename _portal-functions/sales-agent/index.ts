@@ -1,4 +1,4 @@
-// AI sales assistant. Claude researches prospects and writes a 3-email sequence; Keyur approves each
+// AI sales assistant. Claude researches prospects and writes a 3-email sequence; the admin approves each
 // prospect's sequence in the admin portal; approved emails go out through Resend on weekdays in business hours.
 //
 // Admin actions (signed-in admin with two-step verification): import, research, draft, save, approve, cancel,
@@ -32,11 +32,11 @@ function chicagoNow() {
   return { weekday: p.weekday, hour: Number(p.hour) % 24, date: `${p.year}-${p.month}-${p.day}` };
 }
 
-async function claude(system: string, user: string, opts: { search?: boolean; max?: number } = {}) {
+async function claude(system: string, user: string, opts: { search?: boolean; max?: number; uses?: number } = {}) {
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) throw new Error("ANTHROPIC_API_KEY secret is not set in Supabase yet");
   const body: Record<string, unknown> = { model: MODEL, max_tokens: opts.max ?? 1500, system, messages: [{ role: "user", content: user }] };
-  if (opts.search) body.tools = [{ type: "web_search_20250305", name: "web_search", max_uses: 5 }];
+  if (opts.search) body.tools = [{ type: "web_search_20250305", name: "web_search", max_uses: opts.uses ?? 5 }];
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST", headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" }, body: JSON.stringify(body),
   });
@@ -54,7 +54,7 @@ const leadFacts = (l: any) => {
     `Business: ${l.business || l.name}`, `Trade: ${l.industry || "local service"}`, `City: ${l.city || "Dallas area"}`,
     l.website ? `Current website: ${l.website}` : "Current website: none found on their Google listing",
     d.rating ? `Google rating: ${d.rating} from ${d.reviews || "?"} reviews` : "", d.facebook ? `Facebook: ${d.facebook}` : "",
-    d.research ? `Research notes: ${d.research}` : "", l.notes ? `Keyur's notes: ${l.notes}` : "",
+    d.research ? `Research notes: ${d.research}` : "", l.notes ? `Notes: ${l.notes}` : "",
   ].filter(Boolean).join("\n");
 };
 
@@ -86,6 +86,30 @@ async function importProspects(list: any[]) {
     error ? skipped++ : added++;
   }
   return { added, skipped };
+}
+
+// Finds real local businesses with no website (or only a Facebook/directory page) and adds them as prospects.
+async function findProspects(trade: string, city: string, n: number) {
+  trade = String(trade || "").trim().slice(0, 60); city = String(city || "").trim().slice(0, 60);
+  if (!trade || !city) throw new Error("Enter a type of business and a city");
+  n = Math.min(Math.max(Number(n) || 10, 3), 15);
+  const r = await claude(
+    "You find real small local businesses for a web designer's outreach. Use web search (Google Maps listings, Yelp, Facebook pages, BBB, Nextdoor, local directories). " +
+    "Only include businesses you actually found in a source, with details copied from that source. Never invent a business, phone number, email or rating. " +
+    "Prefer independent owner-run businesses with no website of their own (only a Facebook page or directory listing) or a clearly broken/outdated site. " +
+    "Skip franchises and chains. Reply with only <json>{...}</json>.",
+    `Find up to ${n} ${trade} businesses in or near ${city}, Texas (Dallas-Fort Worth area) that have no real website.\n` +
+    `Return <json>{"prospects":[{"business": string, "industry": string, "city": string, "phone": string|null, "email": string|null, "rating": number|null, "reviews": number|null, "website": string|null, "source": string, "notes": string}]}</json>\n` +
+    `"website" is null unless they have their own site (a Facebook or Yelp page is not a website; put it in notes). "email" only if the business publishes it.`,
+    { search: true, max: 4000, uses: 8 },
+  );
+  const list = (Array.isArray(r.prospects) ? r.prospects : []).filter((p: any) => p && p.business && p.source).map((p: any) => ({
+    ...p, email: p.email && /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(p.email) ? p.email : null,
+    notes: [p.notes, p.source ? `Found via: ${p.source}` : ""].filter(Boolean).join(" | ").slice(0, 600),
+  }));
+  const res = await importProspects(list);
+  await log(null, "find", { trade, city, found: list.length, ...res });
+  return { found: list.length, ...res };
 }
 
 async function research(lead_id: string) {
@@ -121,7 +145,7 @@ async function draft(lead_id: string) {
     "(those are added automatically); end each email with just the first name on its own line. Subject lines: short, lowercase-friendly, not clickbait. " +
     "Reply with only <json>{...}</json>.",
     `${leadFacts(l)}\n\nCurrent offer: ${s.offer}\n\nWrite a 3-email sequence:\n` +
-    `1) First touch: noticed they have great reviews but no website (or a weak one), explain the offer in one or two lines, ask if they'd like a free preview of what their site could look like.\n` +
+    `1) First touch: noticed they don't have a website of their own (or only a weak one), explain the offer in one or two lines, include the offer link once as a plain URL, and ask if they'd like one of the free spots.\n` +
     `2) Follow-up ~${s.followup_days[0]} days later: short and friendly, add one useful point (e.g. people search on their phone before calling), same offer.\n` +
     `3) Last note ~${s.followup_days[1]} days in: polite close-the-loop, easy to reply "not now".\n` +
     `Return <json>{"emails":[{"subject":"...","body":"..."},{"subject":"...","body":"..."},{"subject":"...","body":"..."}]}</json>`,
@@ -244,6 +268,7 @@ Deno.serve(async (req) => {
 
     switch (action) {
       case "import": return json(await importProspects(body.prospects));
+      case "find": return json(await findProspects(body.trade, body.city, body.count));
       case "research": return json(await research(body.lead_id));
       case "draft": return json(await draft(body.lead_id));
       case "save": {
@@ -253,7 +278,7 @@ Deno.serve(async (req) => {
         return json({ ok: true });
       }
       case "approve": return json(await approve(body.lead_id));
-      case "cancel": await stopSequence(body.lead_id, "stopped by Keyur"); await log(body.lead_id, "cancel"); return json({ ok: true });
+      case "cancel": await stopSequence(body.lead_id, "stopped by admin"); await log(body.lead_id, "cancel"); return json({ ok: true });
       case "replied": {
         const { data: l } = await db.from("leads").select("details").eq("id", body.lead_id).single();
         await db.from("leads").update({ details: { ...(l?.details || {}), replied: true, replied_at: new Date().toISOString() } }).eq("id", body.lead_id);
