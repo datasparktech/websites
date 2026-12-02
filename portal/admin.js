@@ -88,7 +88,7 @@
       }
       var hash0 = (location.hash || '').slice(1).split('/');
       var nav = DS.shell(root, prof, [
-        { id: 'dash', label: 'Dashboard' }, { id: 'leads', label: 'Leads' }, { id: 'sales', label: 'Sales assistant' }, { id: 'clients', label: 'Clients' }, { id: 'tasks', label: 'Tasks' }, { id: 'invoices', label: 'Invoices' }, { id: 'quotes', label: 'Quotes' }, { id: 'payments', label: 'Payments' },
+        { id: 'dash', label: 'Dashboard' }, { id: 'approvals', label: 'Approvals' }, { id: 'leads', label: 'Leads' }, { id: 'sales', label: 'Sales assistant' }, { id: 'clients', label: 'Clients' }, { id: 'tasks', label: 'Tasks' }, { id: 'invoices', label: 'Invoices' }, { id: 'quotes', label: 'Quotes' }, { id: 'payments', label: 'Payments' },
         { id: 'expenses', label: 'Expenses' }, { id: 'time', label: 'Time' }, { id: 'reports', label: 'Reports' }, { id: 'edits', label: 'Content edits' }, { id: 'requests', label: 'Requests' }, { id: 'domains', label: 'Domains' }, { id: 'reviews', label: 'Reviews' }, { id: 'blog', label: 'Blog' }, { id: 'referrals', label: 'Referrals' }, { id: 'calendar', label: 'Calendar' }, { id: 'accounting', label: 'Sales tax & books' }, { id: 'audit', label: 'Audit log' }, { id: 'setup', label: 'Setup & rules' }
       ], function (id, main) {
         if (hash0[0] === 'client' && hash0[1]) { var c = hash0; hash0 = []; return openClient(c[1], c[2]); }
@@ -108,6 +108,8 @@
         var t = await sb.from('tasks').select('id', { count: 'exact', head: true }).neq('status', 'done').lte('due_date', today());
         var ld = await sb.from('leads').select('id', { count: 'exact', head: true }).eq('stage', 'new');
         var rf = await sb.from('referrals').select('id', { count: 'exact', head: true }).eq('status', 'pending');
+        var ap = await sb.from('approval_queue').select('id', { count: 'exact', head: true }).eq('status', 'pending');
+        nav.count('approvals', ap.count || 0);
         nav.count('leads', ld.count || 0); nav.count('referrals', rf.count || 0);
         nav.count('edits', e.count || 0); nav.count('requests', r.count || 0); nav.count('invoices', o.count || 0); nav.count('tasks', t.count || 0);
       }
@@ -401,6 +403,53 @@
           }
           draw();
           main.replaceChildren(head('Reports', 'Profit & loss, client profitability, sales tax and exports.'), h('div', { class: 'toolbar' }, pbar, h('span')), box);
+        },
+
+        // ================= APPROVALS (one inbox for everything the assistant drafted) =================
+        approvals: async function (main) {
+          var R = await Promise.all([
+            q(sb.from('approval_queue').select('*').eq('status', 'pending').order('created_at', { ascending: true })),
+            q(sb.from('approval_queue').select('*').neq('status', 'pending').order('created_at', { ascending: false }).limit(25)),
+            q(sb.from('outreach').select('lead_id').eq('status', 'draft'))
+          ]);
+          var pending = R[0], recent = R[1], outLeads = {}; R[2].forEach(function (o) { outLeads[o.lead_id] = 1; });
+          var outCount = Object.keys(outLeads).length;
+          var KIND = { email_reply: ['Email reply', 'Sends from connect@ right away'], fb_post: ['Facebook Page post', 'Publishes on your Page within a few hours'], fb_reply: ['Facebook Page reply', 'Posts on your Page within a few hours'], group_post: ['Group post', 'Claude posts it as your Page from your browser'], group_reply: ['Group reply', 'Claude posts it as your Page from your browser'], other: ['Other', ''] };
+          function card(it) {
+            var k = KIND[it.kind] || KIND.other;
+            var tgt = h('input', { value: it.target || '', placeholder: it.kind === 'email_reply' ? 'name@business.com' : 'where it goes' });
+            var subj = it.kind === 'email_reply' ? h('input', { value: it.subject || '' }) : null;
+            var body = h('textarea', { rows: Math.min(14, Math.max(5, Math.ceil((it.body || '').length / 70))) }); body.value = it.body || '';
+            var act = async function (action, btn) {
+              btn.disabled = true; var t = btn.textContent; btn.textContent = 'Working...';
+              try { var j = await callFn('approvals', { id: it.id, action: action, body: body.value, subject: subj ? subj.value : undefined, target: tgt.value }); DS.toast(j.message || (action === 'reject' ? 'Rejected' : 'Approved')); counts(); V.approvals(main); }
+              catch (e) { DS.err(e); btn.disabled = false; btn.textContent = t; }
+            };
+            return h('div', { class: 'card', style: 'margin-bottom:14px' },
+              h('div', { class: 'toolbar' }, h('div', {}, h('span', { class: 'badge', text: k[0] }), ' ', h('b', { text: it.title })), h('span', { class: 'small muted', text: DS.when(it.created_at) })),
+              it.context ? h('div', { class: 'small', style: 'background:#f6f4fb;border-radius:10px;padding:10px 12px;margin:10px 0;white-space:pre-wrap' }, h('b', { text: 'Replying to: ' }), it.context) : null,
+              h('div', { class: 'grid g2', style: 'margin-top:8px' }, DS.field(it.kind === 'email_reply' ? 'To' : 'Where', tgt), subj ? DS.field('Subject', subj) : h('div')),
+              DS.field(it.kind === 'email_reply' ? 'Message (your signature is added automatically)' : 'Text', body),
+              it.image_url ? h('img', { src: it.image_url, alt: '', style: 'max-width:260px;border-radius:12px;margin:6px 0;display:block' }) : null,
+              h('div', { class: 'row', style: 'gap:8px;justify-content:space-between;align-items:center;margin-top:10px;flex-wrap:wrap' },
+                h('span', { class: 'small muted', text: k[1] }),
+                h('div', { class: 'row', style: 'gap:8px' },
+                  h('button', { class: 'btn ghost sm', text: 'Reject', onclick: function (e) { act('reject', e.target); } }),
+                  h('button', { class: 'btn sm', text: it.kind === 'email_reply' ? 'Approve & send' : 'Approve', onclick: function (e) { act('approve', e.target); } }))));
+          }
+          main.replaceChildren(head('Approvals', 'Everything your assistant drafted, in one place. Edit anything, then approve or reject. Nothing goes out until you approve it.'),
+            h('div', { class: 'grid g4' },
+              h('div', { class: 'stat accent' }, h('b', { text: pending.length }), h('span', { text: 'Waiting for you' })),
+              h('div', { class: 'stat' }, h('b', { text: pending.filter(function (x) { return x.kind === 'email_reply'; }).length }), h('span', { text: 'Email replies' })),
+              h('div', { class: 'stat' }, h('b', { text: pending.filter(function (x) { return /^(fb|group)_/.test(x.kind); }).length }), h('span', { text: 'Facebook posts & replies' })),
+              h('div', { class: 'stat' }, h('b', { text: outCount }), h('span', { text: 'Sales emails to review' }))),
+            outCount ? h('div', { class: 'card', style: 'border-left:4px solid #6d3ce8' }, h('div', { class: 'toolbar' }, h('div', {}, h('b', { text: outCount + ' prospect email sequence' + (outCount > 1 ? 's' : '') + ' ready for review' }), h('div', { class: 'small muted', text: 'Cold outreach emails written by the Sales assistant.' })), h('button', { class: 'btn sm', text: 'Review in Sales assistant', onclick: function () { nav.select('sales'); } }))) : null,
+            pending.length ? h('div', {}, pending.map(card)) : h('div', { class: 'card' }, h('p', { class: 'empty', text: 'All caught up. New drafts from your assistant show up here every weekday morning.' })),
+            h('div', { class: 'card' }, h('h2', { text: 'Recently decided' }), table([
+              ['Item', function (x) { return [h('b', { text: x.title }), h('div', { class: 'small muted', text: (KIND[x.kind] || KIND.other)[0] + (x.target ? ' · ' + x.target : '') })]; }],
+              ['Status', function (x) { return DS.badge(x.status === 'done' ? 'published' : x.status); }],
+              ['Result', function (x) { return h('span', { class: 'small muted', text: x.result || (x.status === 'approved' ? 'Waiting to be posted' : '') }); }],
+              ['When', function (x) { return DS.when(x.decided_at || x.created_at); }]], recent)));
         },
 
         // ================= SALES ASSISTANT =================
