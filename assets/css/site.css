@@ -728,3 +728,12 @@ img.broken{opacity:0}
 .chat-panel .chat-alt{font-size:11.5px;margin:0;padding:0 12px 10px}
 .chat-id{display:flex;align-items:center;gap:10px}
 .chat-av{width:34px;height:34px;border-radius:50%;background:var(--grad-hot,linear-gradient(135deg,#8B5CF6,#EC4899));display:grid;place-items:center;font-size:17px;flex:none}
+/* chat: always dark text on light backgrounds, whatever the page theme */
+.chat-panel{color:#111}
+.chat-panel .chat-msg.bot,.chat-panel .chat-body,.chat-panel .chat-body .f,.chat-panel .chat-body .chat-msg{color:#111}
+.chat-panel textarea,.chat-panel input{color:#111;background:#fff}
+.chat-panel textarea::placeholder,.chat-panel input::placeholder{color:#666;opacity:1}
+.chat-panel .chat-chips button{color:#111;background:#fff}
+.chat-panel .chat-alt{color:#444}
+.chat-panel .chat-msg.me{color:#fff}
+.chat-panel .chat-head,.chat-panel .chat-head b{color:#fff}
