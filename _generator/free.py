@@ -4,7 +4,7 @@ FREE_FORM = lead_form('free-form', 'free',
   fld('Your name','name',req=True,auto='name') + fld('Business name','business',req=True,auto='organization') +
   fld('Email','email','email',req=True,auto='email') + fld('Phone','phone','tel',req=True,auto='tel') +
   fld('Type of business','industry',req=True,ph='e.g. Food truck, barber, handyman') + sel('City','city',FREE_CITIES,req=True) +
-  fld('Current website or Facebook page','current_site',full=True,ph='Leave blank if you don&rsquo;t have one') +
+  fld('Current website or Facebook page','current_site',full=True,ph="Leave blank if you don't have one") +
   area('Tell us about your business','message',req=True,ph='What you do, who your customers are, and what you want the website to do for you.') +
   '<label class="agree full"><input type="checkbox" name="agree" value="yes" data-label="Agreed to offer terms" required><span>I understand the website is free, hosted free on a DataSpark address, and that a domain and hosting are optional paid extras. <em>*</em></span></label>',
   'Apply for a free website', 'Application received!', 'We review every application and reply within 2 business days. If you&rsquo;re picked, we&rsquo;ll book a short call to plan your site.', 'Free website application')
