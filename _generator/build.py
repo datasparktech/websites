@@ -686,7 +686,7 @@ page_hero('About', 'Big-agency craft for <span class="grad-text">Main Street bus
 {CTA}''')
 
 # ------------------------------------------------------------------ legal pages
-EFFECTIVE = 'November 27, 2026'
+EFFECTIVE = 'December 1, 2026'
 TERMS_VERSION = 'T&C ' + EFFECTIVE
 def legal_page(sections):
     toc = ''.join(f'<a href="#{sid}">{t}</a>' for sid, t, _ in sections)
@@ -717,7 +717,9 @@ TERMS = [
 <p><strong>What fees do not include.</strong> Fees exclude applicable taxes, domain registration and renewal, payment-processing fees (for example, Stripe fees on Pro sites), and third-party software or subscriptions, all of which you pay.</p>
 <p><strong>Late payment.</strong> Any amount not paid when due accrues a late charge of one and one-half percent (1.5%) per month, or the maximum rate permitted by applicable law, whichever is less, from the due date until paid. If a payment remains unpaid ten (10) days after it is due, we may suspend your website and the Services until all past-due amounts are paid. You will reimburse our reasonable costs of collection, including collection-agency fees, court costs and reasonable attorneys&rsquo; fees. We never intend to charge interest above the maximum lawful rate; any such excess is automatically reduced to the lawful maximum and any excess paid will be credited or refunded.</p>'''),
  ('refunds','4. No refunds and chargebacks', '''<p class="caps">ALL FEES ARE NON-REFUNDABLE ONCE YOU APPROVE YOUR PREVIEW, EXCEPT WHERE A REFUND IS REQUIRED BY LAW.</p>
-<p>The free preview is your opportunity to evaluate our work before you pay anything. Initiating a chargeback or payment dispute for fees that are owed is a material breach of these Terms; in that case we may immediately suspend or remove your website and recover the disputed amount plus all related fees and costs.</p>'''),
+<p>The free preview is your opportunity to evaluate our work before you pay anything.</p>
+<p><strong>Prepaid builds (including flash-sale orders).</strong> If you pay for your website build before seeing your preview and you don&rsquo;t like the preview, we will redo it based on your feedback. If you prefer to withdraw at any time before you approve your preview, tell us and we will refund the full build payment to your original payment method, no questions asked. Once you approve your preview, the build payment is non-refundable as described above.</p>
+<p>Initiating a chargeback or payment dispute for fees that are owed is a material breach of these Terms; in that case we may immediately suspend or remove your website and recover the disputed amount plus all related fees and costs.</p>'''),
  ('term','5. Minimum term, renewal and cancellation', '''<p><strong>Minimum Term.</strong> Care and Pro plans have a minimum term of twelve (12) months from the first payment (the &ldquo;<strong>Minimum Term</strong>&rdquo;), then renew automatically month to month until cancelled by either party with thirty (30) days&rsquo; written notice.</p>
 <p><strong>Early cancellation.</strong> If you cancel, or we terminate for cause, before the Minimum Term ends, you may either (a) pay a buyout equal to $350 minus the monthly fees you have already paid (not less than $0) and keep your website, or (b) allow us to take the website offline, with nothing further owed beyond amounts already due. Amounts already paid or due are never refunded.</p>
 <p><strong>Starter.</strong> Starter is a one-time purchase. There is nothing to cancel after launch; hosting on a free third-party host continues as long as that host offers it.</p>'''),
@@ -1023,7 +1025,7 @@ FLASH_BODY = f'''<section class="dark page-hero pay-hero sale-hero">
 </section>
 <section class="sec tint pay-sec" id="claim">
   <div class="wrap">
-    <div class="sec-head center"><span class="kicker">Claim the deal</span><h2>Lock in $99 today</h2><p>Pay now and we start on your preview within one business day.</p></div>
+    <div class="sec-head center"><span class="kicker">Claim the deal</span><h2>Lock in $99 today</h2><p>Pay now and we start on your preview within one business day. Not happy with it? We redo it, or refund you in full before you approve it.</p></div>
     <div class="sale-ended card" hidden><h3>This sale has ended.</h3><p>Thanks for your interest! See our <a href="pricing.html">current pricing</a> or <a href="preview.html">get a free preview</a>.</p></div>
     <div class="sale-live">
     <div class="pay-details reveal">
@@ -1031,7 +1033,7 @@ FLASH_BODY = f'''<section class="dark page-hero pay-hero sale-hero">
       <div class="fgrid">
         {fld('Business name','pay_business',req=True,auto='organization')}
         {fld('Email for your receipt','pay_email','email',req=True,auto='email')}
-        <label class="agree full"><input type="checkbox" id="pay-agree" required><span>I agree to the <a href="terms.html" target="_blank">Terms &amp; Conditions</a>. I understand the $99 covers the website build, that I pay for my own domain, and that after launch hosting and support continue on the Care plan at $39/month with a 12-month minimum, as described in the Terms. <em>*</em></span></label><p class="consent-note">We keep a record of this acceptance (date, time, terms version and the details above) with your payment.</p>
+        <label class="agree full"><input type="checkbox" id="pay-agree" required><span>I agree to the <a href="terms.html" target="_blank">Terms &amp; Conditions</a>. I understand the $99 covers the website build (fully refundable if I withdraw before approving my preview), that I pay for my own domain, and that after launch hosting and support continue on the Care plan at $39/month with a 12-month minimum, as described in the Terms. <em>*</em></span></label><p class="consent-note">We keep a record of this acceptance (date, time, terms version and the details above) with your payment.</p>
       </div>
     </div>
     <div class="paygrid one" data-stagger>
@@ -1046,7 +1048,7 @@ FLASH_BODY = f'''<section class="dark page-hero pay-hero sale-hero">
     </div>
     <div class="pay-trust reveal">
       <div>{LOCK}<span><b>Secure checkout.</b> Pay with PayPal, Venmo or any major card. Your card details go directly to PayPal.</span></div>
-      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg><span><b>Preview before launch.</b> Your site goes live only when you&rsquo;re happy with it.</span></div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg><span><b>Love it or get your money back.</b> Don&rsquo;t like the preview? We&rsquo;ll redo it. Rather withdraw before approving it? Full refund, no questions asked.</span></div>
       <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span><b>Questions?</b> Email <a href="mailto:{EMAIL}">{EMAIL}</a>.</span></div>
     </div>
     <div class="form-msg" id="pay-msg" role="status" aria-live="polite"></div>

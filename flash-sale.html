@@ -70,7 +70,7 @@
 </section>
 <section class="sec tint pay-sec" id="claim">
   <div class="wrap">
-    <div class="sec-head center"><span class="kicker">Claim the deal</span><h2>Lock in $99 today</h2><p>Pay now and we start on your preview within one business day.</p></div>
+    <div class="sec-head center"><span class="kicker">Claim the deal</span><h2>Lock in $99 today</h2><p>Pay now and we start on your preview within one business day. Not happy with it? We redo it, or refund you in full before you approve it.</p></div>
     <div class="sale-ended card" hidden><h3>This sale has ended.</h3><p>Thanks for your interest! See our <a href="pricing.html">current pricing</a> or <a href="preview.html">get a free preview</a>.</p></div>
     <div class="sale-live">
     <div class="pay-details reveal">
@@ -78,7 +78,7 @@
       <div class="fgrid">
         <label class="f"><span>Business name <em>*</em></span><input type="text" name="pay_business" data-label="Business name" placeholder="" required autocomplete="organization"></label>
         <label class="f"><span>Email for your receipt <em>*</em></span><input type="email" name="pay_email" data-label="Email for your receipt" placeholder="" required autocomplete="email"></label>
-        <label class="agree full"><input type="checkbox" id="pay-agree" required><span>I agree to the <a href="terms.html" target="_blank">Terms &amp; Conditions</a>. I understand the $99 covers the website build, that I pay for my own domain, and that after launch hosting and support continue on the Care plan at $39/month with a 12-month minimum, as described in the Terms. <em>*</em></span></label><p class="consent-note">We keep a record of this acceptance (date, time, terms version and the details above) with your payment.</p>
+        <label class="agree full"><input type="checkbox" id="pay-agree" required><span>I agree to the <a href="terms.html" target="_blank">Terms &amp; Conditions</a>. I understand the $99 covers the website build (fully refundable if I withdraw before approving my preview), that I pay for my own domain, and that after launch hosting and support continue on the Care plan at $39/month with a 12-month minimum, as described in the Terms. <em>*</em></span></label><p class="consent-note">We keep a record of this acceptance (date, time, terms version and the details above) with your payment.</p>
       </div>
     </div>
     <div class="paygrid one" data-stagger>
@@ -93,13 +93,13 @@
     </div>
     <div class="pay-trust reveal">
       <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><b>Secure checkout.</b> Pay with PayPal, Venmo or any major card. Your card details go directly to PayPal.</span></div>
-      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg><span><b>Preview before launch.</b> Your site goes live only when you&rsquo;re happy with it.</span></div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg><span><b>Love it or get your money back.</b> Don&rsquo;t like the preview? We&rsquo;ll redo it. Rather withdraw before approving it? Full refund, no questions asked.</span></div>
       <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span><b>Questions?</b> Email <a href="mailto:connect@datasparktech.com">connect@datasparktech.com</a>.</span></div>
     </div>
     <div class="form-msg" id="pay-msg" role="status" aria-live="polite"></div>
   </div>
 </section>
-<script>window.DS_PAY={tax:0.066,flashPrice:99,oneTimeOnly:true,notify:"https://formsubmit.co/ajax/connect@datasparktech.com",terms:"T&C November 27, 2026"};
+<script>window.DS_PAY={tax:0.066,flashPrice:99,oneTimeOnly:true,notify:"https://formsubmit.co/ajax/connect@datasparktech.com",terms:"T&C December 1, 2026"};
 (function(){var end=Date.parse("2026-12-31T23:59:59-06:00"),c=document.querySelector(".sale-count");function t(){var r=end-Date.now();if(r<=0){document.querySelectorAll(".sale-live,.sale-count").forEach(function(e){e.hidden=true});document.querySelector(".sale-ended").hidden=false;return;}var u={d:Math.floor(r/864e5),h:Math.floor(r/36e5)%24,m:Math.floor(r/6e4)%60,s:Math.floor(r/1e3)%60};Object.keys(u).forEach(function(k){c.querySelector("[data-u="+k+"]").textContent=u[k]});setTimeout(t,1000);}t();})();</script>
 <script src="https://www.paypal.com/sdk/js?client-id=BAAkMbWyb55BOF1aZVyKmg-UzThlG2z4oXbynnFE8I3Nv8kIrOktmudjQtUCPS-1alrFNoOhV7dGWownvI&currency=USD&components=buttons&enable-funding=venmo&disable-funding=paylater" data-namespace="paypal_pay" defer></script>
 <script src="assets/js/pay.js?v=c8c4a40c" defer></script>
