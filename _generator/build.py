@@ -136,6 +136,7 @@ def layout(page, title, desc, body):
 <div class="mobile-cta"><a href="preview.html" class="btn btn-primary">Get my free preview {ARROW}</a></div>
 <script src="assets/js/site.js?v={ver('assets/js/site.js')}" defer></script>
 <script src="assets/js/growth.js?v={ver('assets/js/growth.js')}" defer></script>{f'<script src="assets/js/home.js?v={ver("assets/js/home.js")}" defer></script>' if page == 'index.html' else ''}
+{'' if page == 'flash-sale.html' else '<a class="sale-pill" id="sale-pill" href="flash-sale.html" hidden><span class="sp-dot"></span><span><b>Flash sale:</b> premium website $99</span><span class="sp-cta">Ends Dec 31</span></a><script>(function(){{if(Date.now()>Date.parse("2026-12-31T23:59:59-06:00"))return;var p=document.getElementById("sale-pill");try{{if(sessionStorage.getItem("ds_sale_x"))return;}}catch(e){{}}p.hidden=false;var x=document.createElement("button");x.type="button";x.className="sp-x";x.setAttribute("aria-label","Hide sale banner");x.textContent="\u00d7";x.onclick=function(e){{e.preventDefault();p.remove();try{{sessionStorage.setItem("ds_sale_x","1")}}catch(_){{}}}};p.appendChild(x);}})();</script>'}
 </body>
 </html>
 '''
@@ -572,6 +573,7 @@ page_hero('Pricing', 'Simple pricing. <span class="grad-text">Zero risk.</span>'
  'Pick a plan after you&rsquo;ve seen your finished site. Every plan includes design, mobile optimization and local SEO foundations.') + f'''
 <section class="sec tint">
   <div class="wrap">
+    <a class="sale-card reveal" href="flash-sale.html" data-sale-end="2026-12-31T23:59:59-06:00"><span class="sc-tag">Flash sale &middot; ends Dec 31</span><b>Premium website build for $99</b><span>Normally $350. Then $39/month for hosting, updates and support. See the deal {ARROW}</span></a>
     {PLANS}
     <p class="reveal" style="text-align:center;margin-top:30px;color:var(--ink-soft)">Domain: buy your own (usually $10&ndash;20/year) or we register and manage it for $30/year. Always in your business name. All plans are subject to our <a href="terms.html" style="color:var(--violet);font-weight:600">Terms &amp; Conditions</a>.</p>
     <div class="sec-head center" style="margin:90px auto 0"><span class="kicker reveal">Add-ons</span><h2 class="split-words" style="font-size:clamp(28px,3.4vw,42px)">Optional extras</h2></div>
@@ -994,6 +996,67 @@ exec(open(os.path.join(SRC, 'growth.py')).read())
 for _p in ('index.html', 'work.html'):
     t, d, b = PAGES[_p]; i = b.rfind(CTA)
     PAGES[_p] = (t, d, (b[:i] + '''<section class="sec tint" id="reviews-sec" hidden><div class="wrap"><div class="sec-head center"><span class="kicker">Reviews</span><h2>What our clients say</h2></div><div class="grid-3 reviews-grid"></div></div></section>''' + b[i:]) if i > -1 else b + '''<section class="sec tint" id="reviews-sec" hidden><div class="wrap"><div class="sec-head center"><span class="kicker">Reviews</span><h2>What our clients say</h2></div><div class="grid-3 reviews-grid"></div></div></section>''')
+
+# ------------------------------------------------------------------ flash sale (through Dec 31, 2026)
+SALE_END = '2026-12-31T23:59:59-06:00'
+FLASH_BODY = f'''<section class="dark page-hero pay-hero sale-hero">
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div><div class="gridlines" aria-hidden="true"></div>
+  <div class="wrap">
+    <span class="secure reveal">Flash sale &middot; ends December 31</span>
+    <h1 class="split-words">A premium website for <span class="grad-text">$99.</span></h1>
+    <p class="lead reveal" style="--d:.3s">Our full custom build, normally $350, for $99 until the end of the year. You pay for your own domain (about $12/year), and after launch the Care plan is $39/month for hosting, security, updates and support.</p>
+    <div class="sale-count reveal" style="--d:.45s" data-end="{SALE_END}" aria-live="polite"><div><b data-u="d">-</b><span>days</span></div><div><b data-u="h">-</b><span>hours</span></div><div><b data-u="m">-</b><span>minutes</span></div><div><b data-u="s">-</b><span>seconds</span></div></div>
+  </div>
+</section>
+<section class="sec">
+  <div class="wrap">
+    <div class="sec-head center"><span class="kicker">What you get for $99</span><h2>Everything in our premium build</h2></div>
+    <div class="grid-3 sale-feats" data-stagger>
+      <div class="card reveal"><h3>Up to 5 custom pages</h3><p>Home, services, about, gallery and contact, written for your business and designed from scratch. No cookie-cutter template.</p></div>
+      <div class="card reveal"><h3>Premium design styles</h3><p>Pick from our modern styles with real photos, smooth motion and a layout made for your trade.</p></div>
+      <div class="card reveal"><h3>Built to get calls</h3><p>Click-to-call buttons, quote and contact forms, Google Maps and reviews, fast on every phone.</p></div>
+      <div class="card reveal"><h3>Local SEO setup</h3><p>Page titles, Google-friendly structure, sitemap and Search Console so people nearby can find you.</p></div>
+      <div class="card reveal"><h3>Free preview first</h3><p>We build a preview within days. Ask for changes until you love it, then we launch it on your domain.</p></div>
+      <div class="card reveal"><h3>Client portal</h3><p>See your leads, request edits and pay invoices in one place.</p></div>
+    </div>
+  </div>
+</section>
+<section class="sec tint pay-sec" id="claim">
+  <div class="wrap">
+    <div class="sec-head center"><span class="kicker">Claim the deal</span><h2>Lock in $99 today</h2><p>Pay now and we start on your preview within one business day.</p></div>
+    <div class="sale-ended card" hidden><h3>This sale has ended.</h3><p>Thanks for your interest! See our <a href="pricing.html">current pricing</a> or <a href="preview.html">get a free preview</a>.</p></div>
+    <div class="sale-live">
+    <div class="pay-details reveal">
+      <div class="pd-step"><span>1</span><div><h2>Your details</h2><p>So we can match your payment to your project.</p></div></div>
+      <div class="fgrid">
+        {fld('Business name','pay_business',req=True,auto='organization')}
+        {fld('Email for your receipt','pay_email','email',req=True,auto='email')}
+        <label class="agree full"><input type="checkbox" id="pay-agree" required><span>I agree to the <a href="terms.html" target="_blank">Terms &amp; Conditions</a>. I understand the $99 covers the website build, that I pay for my own domain, and that after launch hosting and support continue on the Care plan at $39/month with a 12-month minimum, as described in the Terms. <em>*</em></span></label><p class="consent-note">We keep a record of this acceptance (date, time, terms version and the details above) with your payment.</p>
+      </div>
+    </div>
+    <div class="paygrid one" data-stagger>
+      <article class="paycard hot reveal" data-kind="flash">
+        <span class="tag">Flash sale</span>
+        <div class="pc-head"><img src="assets/img/badge.svg" alt="" class="pc-logo"><div><h3>Premium Website</h3><p>Full custom build. Normally $350.</p></div></div>
+        <div class="pc-price"><b><s class="was">$350</s> $99</b><span> one-time</span></div>
+        <table class="pc-break"><tr><td>Premium website build</td><td>{money(99)}</td></tr><tr><td>Texas sales tax (6.6%)</td><td>{money(round(99*TAX,2))}</td></tr><tr class="tot"><td>Total today</td><td>{money(round(99+99*TAX,2))}</td></tr><tr><td>After launch: Care plan</td><td>$39/month</td></tr></table>
+        <div class="pp-slot" id="pp-flash"><div class="pp-wait">Complete your details above to pay</div></div>
+      </article>
+    </div>
+    </div>
+    <div class="pay-trust reveal">
+      <div>{LOCK}<span><b>Secure checkout.</b> Pay with PayPal, Venmo or any major card. Your card details go directly to PayPal.</span></div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg><span><b>Preview before launch.</b> Your site goes live only when you&rsquo;re happy with it.</span></div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span><b>Questions?</b> Email <a href="mailto:{EMAIL}">{EMAIL}</a>.</span></div>
+    </div>
+    <div class="form-msg" id="pay-msg" role="status" aria-live="polite"></div>
+  </div>
+</section>
+<script>window.DS_PAY={{tax:{TAX},flashPrice:99,oneTimeOnly:true,notify:"{FORM_ENDPOINT}",terms:"{TERMS_VERSION}"}};
+(function(){{var end=Date.parse("{SALE_END}"),c=document.querySelector(".sale-count");function t(){{var r=end-Date.now();if(r<=0){{document.querySelectorAll(".sale-live,.sale-count").forEach(function(e){{e.hidden=true}});document.querySelector(".sale-ended").hidden=false;return;}}var u={{d:Math.floor(r/864e5),h:Math.floor(r/36e5)%24,m:Math.floor(r/6e4)%60,s:Math.floor(r/1e3)%60}};Object.keys(u).forEach(function(k){{c.querySelector("[data-u="+k+"]").textContent=u[k]}});setTimeout(t,1000);}}t();}})();</script>
+<script src="https://www.paypal.com/sdk/js?client-id={PAYPAL_CLIENT_ID}&currency=USD&components=buttons&enable-funding=venmo&disable-funding=paylater" data-namespace="paypal_pay" defer></script>
+<script src="assets/js/pay.js?v={ver('assets/js/pay.js')}" defer></script>'''
+PAGES['flash-sale.html'] = ('Flash Sale: Premium Website for $99 | DataSpark Tech', 'Get a premium custom website for your local business for $99 (normally $350) through December 31. Free preview first, then $39/month hosting and support.', FLASH_BODY)
 NOINDEX = {'pay.html', 'payment-thanks.html', '404.html', 'post.html', 'unsubscribe.html'}
 exec(open(os.path.join(SRC, 'seo.py')).read())
 

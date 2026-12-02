@@ -77,6 +77,10 @@
       var p = 350, t = round(p * TAX);
       return { desc: 'Starter Website (one-time)', items: [{ name: 'Starter Website (one-time)', price: p, qty: 1 }], sub: p, tax: t, total: round(p + t) };
     }
+    if (kind === 'flash') {
+      var fp = cfg.flashPrice || 99, ft = round(fp * TAX);
+      return { desc: 'Premium Website - Flash Sale (one-time build)', items: [{ name: 'Premium Website - Flash Sale (one-time build)', price: fp, qty: 1 }], sub: fp, tax: ft, total: round(fp + ft) };
+    }
     if (kind === 'addons') { var s = addonState(); s.desc = 'Website add-ons'; return s; }
     if (kind === 'invoice') {
       var amt = round(parseFloat($('input[name=inv_amount]').value || '0'));
@@ -174,14 +178,15 @@
   prefill();
 
   function init() {
-    if (!window.paypal_pay || !window.paypal_sub) return setTimeout(init, 150);
-    onetime('starter'); onetime('addons'); onetime('invoice');
-    subscription('care', cfg.care); subscription('pro', cfg.pro);
-    renderAddonTotals();
+    if (!window.paypal_pay || (!window.paypal_sub && !cfg.oneTimeOnly)) return setTimeout(init, 150);
+    ['starter', 'addons', 'invoice', 'flash'].forEach(function (k) { if ($('#pp-' + k)) onetime(k); });
+    if ($('#pp-care')) subscription('care', cfg.care);
+    if ($('#pp-pro')) subscription('pro', cfg.pro);
+    if ($('#ao-sub')) renderAddonTotals();
   }
   var tries = 0;
   (function wait() {
-    if (window.paypal_pay && window.paypal_sub) return init();
+    if (window.paypal_pay && (window.paypal_sub || cfg.oneTimeOnly)) return init();
     if (++tries > 120) { document.querySelectorAll('.pp-wait').forEach(function (w) { w.textContent = 'Payment buttons could not load. Please disable ad blockers or email connect@datasparktech.com.'; }); return; }
     setTimeout(wait, 150);
   })();
