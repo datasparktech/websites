@@ -747,3 +747,7 @@ img.broken{opacity:0}
 .chat-panel .chat-alt{color:#55516a}
 .chat-body .f,.chat-body .f span{color:#16131f}
 .chat-head,.chat-head b{color:#fff}
+.ai-addon{max-width:760px;margin:26px auto 0;padding:22px 26px;border-radius:20px;background:linear-gradient(135deg,#1d1240,#3b1a7a);color:#e9e4ff}
+.ai-addon h3{color:#fff;margin:10px 0 6px;font-size:22px}.ai-addon p{margin:0 0 8px;color:#d8d0ff}.ai-addon a{color:#ffd166;font-weight:600}
+.ai-addon .sc-tag{display:inline-block;background:#ffd166;color:#1d1240;font-weight:700;font-size:12px;padding:3px 10px;border-radius:999px}
+.ai-addon svg{width:16px;height:16px;vertical-align:-3px}

@@ -210,7 +210,7 @@ PLANS = f'''<div class="plans" data-stagger>
   <div class="plan reveal">
     <h3>Pro</h3><div class="for">For payments &amp; bookings.</div>
     <div class="price">$59<small>/month</small></div><div class="price-note">12-month minimum, then month-to-month</div>
-    <ul><li>Everything in Care</li><li>Online payments &amp; deposits (Stripe)</li><li>Online booking calendar</li><li>Pro-grade hosting</li><li>Payouts go straight to you</li></ul>
+    <ul><li>Everything in Care</li><li>Online payments &amp; deposits (Stripe)</li><li>Online booking calendar</li><li>AI chat assistant included</li><li>Pro-grade hosting</li><li>Payouts go straight to you</li></ul>
     <a href="preview.html?plan=pro" class="btn btn-line btn-block">Start with a free preview</a>
   </div>
 </div>'''
@@ -582,7 +582,9 @@ page_hero('Pricing', 'Simple pricing. <span class="grad-text">Zero risk.</span>'
       <div class="addon reveal"><b>$75</b><span>Simple text logo</span></div>
       <div class="addon reveal"><b>$75</b><span>Google Business Profile setup</span></div>
       <div class="addon reveal"><b>$100</b><span>Rush 48-hour preview</span></div>
+      <div class="addon reveal"><b>$19/mo</b><span>AI chat assistant (free with Pro)</span></div>
     </div>
+    <div class="ai-addon reveal"><div><span class="sc-tag">New</span><h3>An AI assistant for your website</h3><p>It answers your visitors 24/7 about your services, prices and hours, only talks about your business, and sends you their name and number when they want a quote. $19/month, or included free with the Pro plan.</p><p><a href="demos/plumbing/">Try it on our demo plumbing site {ARROW}</a></p></div></div>
   </div>
 </section>
 <section class="sec">
@@ -715,7 +717,7 @@ TERMS = [
 <p><strong>When fees are due.</strong> The Starter fee is due in full on approval of the preview and before launch on your domain. Monthly fees are due on approval and then monthly, in advance, on the same day each month.</p>
 <p><strong>Automatic payments.</strong> You authorize DataSpark and its payment processor to charge your payment method on file automatically for all fees when due, including monthly renewals, until your plan is cancelled as permitted by these Terms. You agree to keep a valid payment method on file.</p>
 <p><strong>What fees do not include.</strong> Fees exclude applicable taxes, domain registration and renewal, payment-processing fees (for example, Stripe fees on Pro sites), and third-party software or subscriptions, all of which you pay.</p>
-<p><strong>Late payment.</strong> Any amount not paid when due accrues a late charge of one and one-half percent (1.5%) per month, or the maximum rate permitted by applicable law, whichever is less, from the due date until paid. If a payment remains unpaid ten (10) days after it is due, we may suspend your website and the Services until all past-due amounts are paid. You will reimburse our reasonable costs of collection, including collection-agency fees, court costs and reasonable attorneys&rsquo; fees. We never intend to charge interest above the maximum lawful rate; any such excess is automatically reduced to the lawful maximum and any excess paid will be credited or refunded.</p>'''),
+<p><strong>Late payment.</strong> Any amount not paid when due accrues a late charge of one and one-half percent (1.5%) per month, or the maximum rate permitted by applicable law, whichever is less, from the due date until paid. If a payment remains unpaid ten (10) days after it is due, we may suspend your website and the Services until all past-due amounts are paid. You will reimburse our reasonable costs of collection, including collection-agency fees, court costs and reasonable attorneys&rsquo; fees. We never intend to charge interest above the maximum lawful rate; any such excess is automatically reduced to the lawful maximum and any excess paid will be credited or refunded.</p><p><strong>AI chat assistant add-on.</strong> If you add our AI chat assistant ($19 per month, or included with the Pro plan), it answers your website visitors using the business information on your website and any answers you give us or enter in your portal. Answers are generated automatically and may occasionally be incomplete or wrong; you are responsible for keeping that information accurate, and you can turn the assistant off at any time in your portal. Leads it collects are sent to you and stored in your portal. The add-on is billed monthly and can be cancelled at any time without affecting your plan's Minimum Term.</p>'''),
  ('refunds','4. No refunds and chargebacks', '''<p class="caps">ALL FEES ARE NON-REFUNDABLE ONCE YOU APPROVE YOUR PREVIEW, EXCEPT WHERE A REFUND IS REQUIRED BY LAW.</p>
 <p>The free preview is your opportunity to evaluate our work before you pay anything.</p>
 <p><strong>Prepaid builds (including flash-sale orders).</strong> If you pay for your website build before seeing your preview and you don&rsquo;t like the preview, we will redo it based on your feedback. If you prefer to withdraw at any time before you approve your preview, tell us and we will refund the full build payment to your original payment method, no questions asked. Once you approve your preview, the build payment is non-refundable as described above.</p>
@@ -948,7 +950,7 @@ PAY_BODY = f'''<section class="dark page-hero pay-hero">
     <div class="paygrid" data-stagger>
       {plan_card('', 'Starter Website', 350, 'once', 'Pay once. Own your website.', ['Up to 5 custom pages','Mobile-first design &amp; local SEO','Free hosting included'], 'starter')}
       {plan_card(PLAN_CARE, 'Care Plan', 39, 'month', '$0 down. We handle everything.', ['Managed hosting &amp; SSL','30 min of edits every month','12-month minimum, then monthly'], 'care', hot=True)}
-      {plan_card(PLAN_PRO, 'Pro Plan', 59, 'month', 'For payments &amp; bookings.', ['Everything in Care','Online payments &amp; booking','12-month minimum, then monthly'], 'pro')}
+      {plan_card(PLAN_PRO, 'Pro Plan', 59, 'month', 'For payments &amp; bookings.', ['Everything in Care','Online payments &amp; booking','AI chat assistant included','12-month minimum, then monthly'], 'pro')}
     </div>
 
     <div class="paygrid two" data-stagger>

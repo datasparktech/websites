@@ -152,8 +152,16 @@ const footer = (rel) => `
 <script src="${rel}site.js" defer></script>
 ${formScript()}
 ${trackScript()}
+${assistantScript()}
 </body>
 </html>`;
+
+// AI chat assistant add-on ("Sparky for your business"). Set "assistant": { "id": "<assistant id from the admin portal>" }.
+const assistantScript = () => {
+  const id = cfg.assistant && cfg.assistant.id;
+  if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return '';
+  return `<script src="https://websites.datasparktech.com/assets/js/assistant.js" data-assistant="${esc(id)}" defer></script>`;
+};
 
 // Built-in, cookie-free visitor counter (DataSpark portal). Off for demos, or set "analytics": { "visitorStats": false }.
 const trackScript = () => {

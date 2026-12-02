@@ -1113,6 +1113,7 @@
             h('div', { class: 'row', style: 'margin-top:14px' },
               h('button', { class: 'btn ghost sm', text: 'Edit site', onclick: function () { siteForm(c.id, s, reload); } }),
               h('button', { class: 'btn ghost sm', text: 'Edit content', onclick: function () { adminEdit(s, reload); } }),
+              h('button', { class: 'btn ghost sm', text: 'AI assistant', title: 'Chat assistant add-on for this website', onclick: function () { assistantForm(s, c, reload); } }),
               s.repo ? h('button', { class: 'btn ghost sm', text: 'Design style', onclick: function () { styleForm(s, reload); } }) : null,
               s.repo ? h('button', { class: 'btn ghost sm', text: 'Launch SEO', title: 'Set the real domain, allow Google to index it and add the Search Console tag', onclick: function () { seoForm(s, reload); } }) : null,
               s.staging_url && s.status === 'preview' && s.preview_url !== s.staging_url ? h('button', { class: 'btn sm', text: 'Send preview to client', onclick: async function () {
@@ -1680,6 +1681,62 @@
       }
 
       async function siteAction(action, s, reason, done) { try { await fn({ action: action, site_id: s.id, reason: reason }); DS.toast(action === 'suspend' ? 'Site suspended' : 'Site restored'); done(); } catch (e) { DS.err(e); } }
+      // ---------- AI chat assistant add-on ("Sparky for your business") ----------
+      async function assistantForm(s, c, done) {
+        var a = (await q(sb.from('site_assistants').select('*').eq('site_id', s.id)))[0] || null;
+        var guessDom = (s.live_url || s.domain || s.staging_url || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+        var en = h('input', { type: 'checkbox', checked: a ? a.enabled : false });
+        var nm = h('input', { value: a ? a.name : ((c.business_name || 'Our') + ' Assistant').replace(/\s*\(DEMO\)/, ''), maxlength: 40 });
+        var gr = h('textarea', { rows: 2, placeholder: 'Hi! I\'m Max, ... How can I help?' }); gr.value = (a && a.greeting) || '';
+        var col = h('input', { type: 'color', value: (a && a.color) || ((s.content && s.content.site && s.content.site.theme && s.content.site.theme.primary) || '#5b2bd6') });
+        var doms = h('input', { value: a ? (a.allowed_domains || []).join(', ') : guessDom, placeholder: 'theirbusiness.com, theirbusiness.pages.dev' });
+        var le = h('input', { type: 'email', value: (a && a.lead_email) || c.email || '', placeholder: 'where leads are emailed' });
+        var lim = h('input', { type: 'number', min: 10, max: 5000, value: a ? a.monthly_limit : 300 });
+        var kn = h('textarea', { rows: 10, placeholder: 'Facts the assistant may use: services, prices, hours, area, policies...' }); kn.value = (a && a.knowledge) || '';
+        var fq = h('textarea', { rows: 5, placeholder: 'Q: Do you work weekends?\nA: Yes, Saturdays 8-2.' });
+        fq.value = a && a.faqs ? a.faqs.map(function (f) { return 'Q: ' + f.q + '\nA: ' + f.a; }).join('\n\n') : '';
+        var parseFaqs = function () { return fq.value.split(/\n\s*\n/).map(function (blk) { var m1 = blk.match(/Q:\s*([\s\S]*?)\nA:\s*([\s\S]*)/i); return m1 ? { q: m1[1].trim(), a: m1[2].trim() } : null; }).filter(Boolean); };
+        var embed = h('div');
+        var showEmbed = function (row) {
+          if (!row) return embed.replaceChildren();
+          var cfgLine = '"assistant": { "id": "' + row.id + '" }';
+          embed.replaceChildren(h('div', { class: 'card', style: 'background:#f6f4fb;margin:10px 0' },
+            h('b', { text: 'Put it on the site' }),
+            h('p', { class: 'small muted', text: 'For sites we built: add this line to the site\'s site.config.json and rebuild. For any other website: paste the script tag before </body>.' }),
+            h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' },
+              h('button', { class: 'btn ghost sm', text: 'Copy config line', onclick: function () { copy(cfgLine, 'Config line copied'); } }),
+              h('button', { class: 'btn ghost sm', text: 'Copy script tag', onclick: function () { copy('<script src="https://websites.datasparktech.com/assets/js/assistant.js" data-assistant="' + row.id + '" defer></script>', 'Script tag copied'); } })),
+            h('p', { class: 'small muted', text: 'Usage this month: ' + (row.messages_this_month || 0) + ' / ' + row.monthly_limit + ' messages' })));
+        };
+        showEmbed(a);
+        var tlog = h('div', { class: 'small', style: 'max-height:220px;overflow:auto;background:#fff;border:1px solid #e5e2ee;border-radius:10px;padding:8px;margin-top:6px' }, h('div', { class: 'muted', text: 'Save first, then try a question as a visitor would.' }));
+        var tin = h('input', { placeholder: 'Test question, e.g. "How much is drain cleaning?"' });
+        var tsid = 'admintest-' + Date.now().toString(16) + Math.random().toString(16).slice(2, 10);
+        var test = async function () {
+          if (!a) return DS.toast('Save the assistant first', true);
+          var t = tin.value.trim(); if (!t) return; tin.value = '';
+          tlog.appendChild(h('div', {}, h('b', { text: 'Visitor: ' }), t));
+          try { var j = await callFn('client-chat', { action: 'test', assistant_id: a.id, session: tsid, message: t }); tlog.appendChild(h('div', { style: 'margin:4px 0 8px' }, h('b', { text: nm.value + ': ' }), j.reply || j.error)); tlog.scrollTop = tlog.scrollHeight; }
+          catch (e) { DS.err(e); }
+        };
+        var m = DS.modal('AI chat assistant: ' + s.name, h('div', {},
+          h('p', { class: 'muted', text: 'An AI assistant that only answers questions about this business, only runs on its own website, and sends leads to the client\'s portal and email. Add-on: $19/month (included in Pro).' }),
+          h('label', { class: 'f' }, h('span', {}, en, ' Turned on (visible on the website)')),
+          h('div', { class: 'grid g2' }, F('Assistant name (client can rename)', nm), F('Brand color', col), F('Allowed website domains', doms), F('Email leads to', le), F('Monthly message limit', lim), F('Greeting (optional)', gr)),
+          h('div', { class: 'toolbar', style: 'margin-top:8px' }, h('b', { text: 'What it knows' }), h('button', { class: 'btn ghost sm', text: 'Fill from website content', onclick: async function (e) { e.target.disabled = true; try { var j = await callFn('client-chat', { action: 'build_knowledge', site_id: s.id }); kn.value = j.knowledge; DS.toast('Filled from the site content. Review and edit it.'); } catch (er) { DS.err(er); } e.target.disabled = false; } })),
+          kn, F('Extra Q&A from the owner (blank line between each)', fq),
+          embed,
+          h('div', { style: 'margin-top:10px' }, h('b', { text: 'Test it' }), tlog, h('div', { class: 'row', style: 'gap:6px;margin-top:6px' }, tin, h('button', { class: 'btn ghost sm', text: 'Ask', onclick: test })))),
+          h('button', { class: 'btn', text: 'Save assistant', onclick: async function (e) {
+            e.target.disabled = true;
+            try {
+              var j = await callFn('client-chat', { action: 'save', site_id: s.id, enabled: en.checked, name: nm.value.trim(), greeting: gr.value.trim(), color: col.value, allowed_domains: doms.value.split(/[\s,]+/).filter(Boolean), lead_email: le.value.trim(), monthly_limit: Number(lim.value), knowledge: kn.value, faqs: parseFaqs() });
+              a = j.assistant; showEmbed(a); DS.toast('Saved'); if (done) done();
+            } catch (er) { DS.err(er); }
+            e.target.disabled = false;
+          } }));
+        tin.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); test(); } });
+      }
       function styleForm(s, done) {
         var cur = (s.content && s.content.site && s.content.site.style) || 'motion';
         var sel = h('select', {}, STYLES.slice(1).map(function (o) { return h('option', { value: o[0], text: o[1], selected: o[0] === cur }); }));

@@ -45,7 +45,7 @@
       if (client.owner_user !== session.user.id) { var mm = await q(sb.from('client_members').select('role').eq('client_id', client.id).eq('user_id', session.user.id)); myRole = (mm[0] || {}).role || 'staff'; }
       var HIDE = myRole === 'staff' ? ['billing', 'quotes', 'logins', 'referrals', 'account'] : [];
       var nav = DS.shell(root, prof, [
-        { id: 'overview', label: 'My website' }, { id: 'start', label: 'Get started' }, { id: 'health', label: 'Site health' }, { id: 'leads', label: 'Leads' }, { id: 'edit', label: 'Edit content' }, { id: 'requests', label: 'Requests' },
+        { id: 'overview', label: 'My website' }, { id: 'start', label: 'Get started' }, { id: 'health', label: 'Site health' }, { id: 'leads', label: 'Leads' }, { id: 'assistant', label: 'Chat assistant' }, { id: 'edit', label: 'Edit content' }, { id: 'requests', label: 'Requests' },
         { id: 'report', label: 'Monthly report' }, { id: 'reviews', label: 'Review booster' }, { id: 'billing', label: 'Billing & plan' }, { id: 'quotes', label: 'Quotes' },
         { id: 'files', label: 'Files' }, { id: 'logins', label: 'My logins' }, { id: 'domains', label: 'Domain & hosting' }, { id: 'team', label: 'Team' },
         { id: 'referrals', label: 'Refer & earn $50' }, { id: 'account', label: 'Ownership & account' }, { id: 'help', label: 'Help' }
@@ -472,6 +472,35 @@
             emailPrefsCard());
         },
 
+        assistant: async function (main) {
+          var list = siteIds.length ? await q(sb.from('site_assistants').select('*').in('site_id', siteIds)) : [];
+          if (!list.length) {
+            return main.replaceChildren(head('Chat assistant', 'An AI assistant on your website that answers visitors 24/7 and sends you leads.'),
+              h('div', { class: 'card' }, h('h2', { text: 'Add an AI chat assistant to your website' }),
+                h('p', { text: 'It answers questions about your services, prices and hours any time of day, only talks about your business, and sends you the visitor\'s name and number when they want a quote.' }),
+                h('p', { class: 'muted', text: '$19/month add-on (included free with the Pro plan).' }),
+                h('button', { class: 'btn', text: 'Request the chat assistant', onclick: async function () { try { await q(sb.from('requests').insert({ client_id: client.id, site_id: siteIds[0] || null, subject: 'Add the AI chat assistant', body: 'Please add the AI chat assistant ($19/month, free on Pro) to my website.', created_by: session.user.id })); DS.toast('Request sent. We\'ll set it up and confirm by email.'); } catch (e) { DS.err(e); } } })));
+          }
+          var a = list[0];
+          var en = h('input', { type: 'checkbox', checked: a.enabled });
+          var nm = h('input', { value: a.name, maxlength: 40 });
+          var gr = h('textarea', { rows: 2, placeholder: 'Optional greeting, e.g. "Hi! I\'m Max. Need a plumber? Ask me anything."' }); gr.value = a.greeting || '';
+          var fq = h('textarea', { rows: 8, placeholder: 'Q: Do you work weekends?\nA: Yes, Saturdays 8am to 2pm.\n\nQ: Do you charge for estimates?\nA: No, estimates are free.' });
+          fq.value = (a.faqs || []).map(function (f) { return 'Q: ' + f.q + '\nA: ' + f.a; }).join('\n\n');
+          var parse = function () { return fq.value.split(/\n\s*\n/).map(function (blk) { var m1 = blk.match(/Q:\s*([\s\S]*?)\nA:\s*([\s\S]*)/i); return m1 ? { q: m1[1].trim(), a: m1[2].trim() } : null; }).filter(Boolean); };
+          var leads = await q(sb.from('client_leads').select('id').eq('client_id', client.id).contains('fields', { source: 'ai_chat' }));
+          main.replaceChildren(head('Chat assistant', 'Your AI assistant answers website visitors 24/7 and sends you their details when they want help.'),
+            h('div', { class: 'grid g3' },
+              h('div', { class: 'stat accent' }, h('b', { text: a.enabled ? 'On' : 'Off' }), h('span', { text: 'Status' })),
+              h('div', { class: 'stat' }, h('b', { text: (a.month === new Date().toISOString().slice(0, 7) ? a.messages_this_month : 0) + ' / ' + a.monthly_limit }), h('span', { text: 'Messages this month' })),
+              h('div', { class: 'stat' }, h('b', { text: leads.length }), h('span', { text: 'Leads from the assistant' }))),
+            h('div', { class: 'card' },
+              h('label', { class: 'f' }, h('span', {}, en, ' Show the assistant on my website')),
+              h('div', { class: 'grid g2' }, DS.field('Assistant name', nm), DS.field('Greeting', gr)),
+              DS.field('Extra answers you want it to know (one question and answer per block)', fq),
+              h('p', { class: 'small muted', text: 'It already knows the services, prices, hours and areas on your website. It only talks about your business and never makes up prices. Leads show up in Leads and in your email.' }),
+              h('button', { class: 'btn', text: 'Save', onclick: async function (e) { e.target.disabled = true; try { await fn('client-chat', { action: 'client_update', assistant_id: a.id, enabled: en.checked, name: nm.value.trim() || a.name, greeting: gr.value.trim(), faqs: parse() }); DS.toast('Saved. Changes are live right away.'); } catch (er) { DS.err(er); } e.target.disabled = false; } })));
+        },
         leads: async function (main) {
           var list = await q(sb.from('client_leads').select('*').eq('client_id', client.id).order('created_at', { ascending: false }).limit(500));
           var filter = 'new';

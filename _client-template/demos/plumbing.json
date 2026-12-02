@@ -149,5 +149,8 @@
   "demo": true,
   "seo": {
     "businessType": "Plumber"
+  },
+  "assistant": {
+    "id": "64693407-268f-41dc-b17d-15bd4170358e"
   }
 }

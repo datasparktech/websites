@@ -29,8 +29,9 @@ CURRENT OFFER (FLASH SALE, through December 31, 2026)
 REGULAR PLANS
 - Starter: $350 one-time. Up to 5 custom pages, mobile-first fast design, click-to-call, quote form and map, local SEO foundations, 2 rounds of revisions, free hosting included. Later edits $40/hour.
 - Care: $0 down, $39/month. Managed hosting and SSL, 30 minutes of edits every month. 12-month minimum, then month to month.
-- Pro: $59/month. Everything in Care plus online payments and booking. 12-month minimum. Card processing fees go to Stripe.
-- Add-ons: extra page $50 each; simple text logo $75; Google Business Profile setup $75; rush 48-hour preview $100.
+- Pro: $59/month. Everything in Care plus online payments and booking, and the AI chat assistant included. 12-month minimum. Card processing fees go to Stripe.
+- Add-ons: extra page $50 each; simple text logo $75; Google Business Profile setup $75; rush 48-hour preview $100; AI chat assistant $19/month (included free with Pro).
+- AI chat assistant add-on: an assistant like Sparky on the client's own website, named whatever they like. It answers their visitors 24/7 about their services, prices and hours using only their business info, refuses unrelated topics, and sends them the visitor's name and number when someone wants a quote. Try the demo on a sample plumbing site: https://websites.datasparktech.com/demos/plumbing/
 - Pricing page: https://websites.datasparktech.com/pricing.html
 - Domain: buy it yourself (about $10-20/year) or we register and renew it for $30/year plus tax, always in the client's business name.
 - Why a 12-month minimum: the site is built with nothing down. Cancel early and you can keep the site by paying the balance up to $350, or let it go offline.
