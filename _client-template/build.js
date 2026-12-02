@@ -49,6 +49,7 @@ const domain = (s.domain || '').replace(/\/$/, '');
 const cityState = [b.address.city, b.address.state].filter(Boolean).join(', ');
 const city = b.address.city || '';
 const year = new Date().getFullYear();
+const BUILD = Date.now().toString(36);
 const today = new Date().toISOString().slice(0, 10);
 const pro = cfg.pro || {};
 const abs = (u) => !u ? '' : /^https?:/.test(u) ? u : domain ? `${domain}/${u.replace(/^\//, '')}` : u;
@@ -126,7 +127,7 @@ ${s.logo ? `<link rel="icon" href="${rel}${esc(s.logo)}">` : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?${FONTS.url}&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="${rel}styles.css">
+<link rel="stylesheet" href="${rel}styles.css?v=${BUILD}">
 ${canonical === '/' && s.heroImage && /^https:/.test(s.heroImage) ? (heroMobile(s.heroImage)
   ? `<link rel="preload" as="image" href="${esc(heroMobile(s.heroImage))}" media="(max-width:700px)" fetchpriority="high"><link rel="preload" as="image" href="${esc(s.heroImage)}" media="(min-width:701px)" fetchpriority="high">`
   : `<link rel="preload" as="image" href="${esc(s.heroImage)}" fetchpriority="high">`) : ''}
@@ -176,7 +177,7 @@ const footer = (rel) => `
   <a class="btn btn-main" href="${tel(b.phone)}">Call now</a>
   <a class="btn btn-alt" href="${rel}index.html#contact">${esc(s.ctaText)}</a>
 </div>
-<script src="${rel}site.js" defer></script>
+<script src="${rel}site.js?v=${BUILD}" defer></script>
 ${formScript()}
 ${trackScript()}
 ${assistantScript()}
