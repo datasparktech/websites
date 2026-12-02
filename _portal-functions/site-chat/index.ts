@@ -26,6 +26,12 @@ CURRENT OFFER (FLASH SALE, through December 31, 2026)
 - After launch, hosting, security, updates and support continue on the Care plan at $39/month (12-month minimum). The client pays for their own domain: $17.99/year for a .com on our domain store, or anywhere they like.
 - Claim it: https://websites.datasparktech.com/flash-sale.html (pay securely by card, Apple Pay or Google Pay).
 
+FREE WEBSITE OFFER (DALLAS-FORT WORTH, 10 BUSINESSES ONLY)
+- Ten small businesses in the Dallas-Fort Worth area get a fully custom website (up to 5 pages) free: no plan, no contract, no card.
+- The site is hosted free at websites.datasparktech.com/c/their-business for as long as they like, with a small "Website by DataSpark" footer credit, and we may show it in our portfolio.
+- If they want their own domain later, they pay only for the domain ($17.99/yr .com) and Starter hosting ($5/month); moving the site is free.
+- Apply (2 minutes): https://websites.datasparktech.com/free-website.html. We reply within 2 business days. Mention this to DFW small businesses that are price-sensitive or just starting out.
+
 REGULAR PLANS
 - Starter: $350 one-time. Up to 5 custom pages, mobile-first fast design, click-to-call, quote form and map, local SEO foundations, 2 rounds of revisions, free hosting included. Later edits $40/hour.
 - Care: $0 down, $39/month. Managed hosting and SSL, 30 minutes of edits every month. 12-month minimum, then month to month.
@@ -83,6 +89,7 @@ const TOOLS = [{
   },
 }];
 
+const MESSENGER_NOTE = "\n\nCHANNEL: You are chatting in Facebook Messenger with someone who found DataSpark Tech on Facebook or Google, not on the website. Keep replies especially short (1-4 sentences), plain text, no markdown. Links are fine. You can't see their Facebook profile; ask for their name and email before saving a lead.";
 async function sha(s: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s + (Deno.env.get("SUPABASE_URL") || "")));
   return [...new Uint8Array(d)].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -127,7 +134,9 @@ Deno.serve(async (req) => {
   if (!/^[a-z0-9-]{16,64}$/i.test(sessionId) || !text) return json({ error: "Missing message" }, 400);
   if (!Deno.env.get("ANTHROPIC_API_KEY")) return json({ error: "offline" }, 503);
 
-  const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
+  // Trusted channels (Facebook Messenger relay) identify each person by their channel user id instead of IP.
+  const channel = req.headers.get("x-ds-channel-key") === Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") && b.channel === "messenger" ? "messenger" : "web";
+  const ip = channel === "messenger" ? "fb:" + String(b.uid || "") : (req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
   const ipHash = await sha(ip || "unknown");
   const { data: sess } = await db.from("chat_sessions").select("*").eq("id", sessionId).maybeSingle();
   if (sess && sess.messages >= MAX_PER_SESSION) return json({ reply: "Thanks for all the questions! For anything else, email connect@datasparktech.com or book a free call: https://websites.datasparktech.com/book-call.html" });
@@ -151,7 +160,7 @@ Deno.serve(async (req) => {
       const r = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
         headers: { "x-api-key": Deno.env.get("ANTHROPIC_API_KEY")!, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-        body: JSON.stringify({ model: MODEL, max_tokens: 700, system: SYSTEM, tools: TOOLS, messages }),
+        body: JSON.stringify({ model: MODEL, max_tokens: 700, system: channel === "messenger" ? SYSTEM + MESSENGER_NOTE : SYSTEM, tools: TOOLS, messages }),
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j?.error?.message || String(r.status));
