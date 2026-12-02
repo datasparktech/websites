@@ -1,0 +1,4 @@
+-- Applied 2026-12-02: business_candidates + scan_requests tables,
+-- scan_fetch_new_businesses() (pg_net GET: TX Comptroller new sales-tax permits, NY DOS new filings, last 8 days)
+-- scan_parse_new_businesses() (filters to customer-facing NAICS / skips holding/realty names)
+-- pg_cron: Mon 10:00 UTC fetch, 10:15 UTC parse. Weekly scheduled task researches public emails and creates leads.
