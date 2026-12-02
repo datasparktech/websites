@@ -17,6 +17,9 @@ function encode(obj: unknown, prefix = "", out: string[] = []): string[] {
 export async function stripe(method: "GET" | "POST" | "DELETE", path: string, params?: Record<string, unknown>, idem?: string) {
   const key = Deno.env.get("STRIPE_SECRET_KEY");
   if (!key) throw new Error("Online payments are being set up. Please try again shortly or email connect@datasparktech.com.");
+  // Our Checkout adds its own Texas sales tax line, so opt out of Stripe Managed Payments (merchant of record),
+  // which the account has on by default and which rejects our sessions.
+  if (method === "POST" && path === "/checkout/sessions" && params && params.mode !== "setup" && !("managed_payments" in params)) params = { ...params, managed_payments: { enabled: false } };
   const qs = params ? encode(params).join("&") : "";
   const url = API + path + (method === "GET" && qs ? (path.includes("?") ? "&" : "?") + qs : "");
   const r = await fetch(url, {
