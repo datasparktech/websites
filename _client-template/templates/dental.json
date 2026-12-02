@@ -1,0 +1,170 @@
+{
+  "template": true,
+  "templateLabel": "Bright Smile",
+  "templateIndustry": "Health & wellness",
+  "business": {
+    "name": "Willow Family Dental",
+    "tagline": "Gentle care for every smile",
+    "description": "Checkups, cleanings, whitening and cosmetic dentistry in a calm, modern office. New patients and families welcome.",
+    "phone": "(303) 555-0164",
+    "email": "hello@example.com",
+    "address": {
+      "street": "",
+      "city": "Denver",
+      "state": "CO",
+      "zip": "80206"
+    },
+    "showAddress": false,
+    "hours": [
+      {
+        "days": "Mon - Fri",
+        "time": "9:00 AM - 5:00 PM"
+      },
+      {
+        "days": "Saturday",
+        "time": "By appointment"
+      },
+      {
+        "days": "Sunday",
+        "time": "Closed"
+      }
+    ],
+    "yearFounded": 2011,
+    "badges": [
+      "New patients welcome",
+      "Most insurance accepted",
+      "Evening appointments",
+      "Gentle sedation options"
+    ],
+    "social": {
+      "google": "",
+      "facebook": "",
+      "instagram": "",
+      "yelp": ""
+    }
+  },
+  "site": {
+    "domain": "",
+    "primaryCta": "call",
+    "ctaText": "Book a visit",
+    "logo": "",
+    "heroImage": "https://images.pexels.com/photos/37458081/pexels-photo-37458081.jpeg?auto=compress&cs=tinysrgb&w=1600",
+    "theme": {
+      "primary": "#2368A2",
+      "accent": "#7FDBDA",
+      "dark": "#0B2236",
+      "light": "#F3F9FC",
+      "font": "Sora"
+    },
+    "style": "aurora",
+    "motion": "rich"
+  },
+  "services": [
+    {
+      "name": "Checkups & Cleanings",
+      "slug": "checkups-cleanings",
+      "short": "Healthy teeth, twice a year.",
+      "details": "Exams, x-rays and professional cleanings for adults and kids.",
+      "price": "Most insurance"
+    },
+    {
+      "name": "Teeth Whitening",
+      "slug": "teeth-whitening",
+      "short": "A brighter smile.",
+      "details": "In-office and take-home whitening for safe, noticeable results.",
+      "price": "From $299"
+    },
+    {
+      "name": "Cosmetic Dentistry",
+      "slug": "cosmetic-dentistry",
+      "short": "Smile makeovers.",
+      "details": "Veneers, bonding and crowns designed to look natural.",
+      "price": "Consultation"
+    },
+    {
+      "name": "Emergency Dental",
+      "slug": "emergency-dental",
+      "short": "Pain relief, fast.",
+      "details": "Same-day appointments for toothaches, chips and broken teeth.",
+      "price": "Same day"
+    }
+  ],
+  "about": {
+    "heading": "A dental visit you will not dread",
+    "text": "Our team takes time to listen, explains every option and keeps you comfortable from the moment you arrive.",
+    "image": "https://images.pexels.com/photos/6627325/pexels-photo-6627325.jpeg?auto=compress&cs=tinysrgb&w=1000",
+    "imageAlt": "Dentist explaining a procedure to a patient"
+  },
+  "serviceAreas": [
+    "Denver",
+    "Cherry Creek",
+    "Washington Park",
+    "Highlands",
+    "Aurora",
+    "Lakewood"
+  ],
+  "reviews": [],
+  "reviewSummary": {
+    "rating": 0,
+    "count": 0,
+    "source": "Google"
+  },
+  "gallery": [
+    {
+      "src": "https://images.pexels.com/photos/7800669/pexels-photo-7800669.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Dentists reviewing a dental x-ray"
+    },
+    {
+      "src": "https://images.pexels.com/photos/8413334/pexels-photo-8413334.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Dentist treating a patient in a bright office"
+    },
+    {
+      "src": "https://images.pexels.com/photos/6627320/pexels-photo-6627320.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Dentist showing brushing technique on a model"
+    }
+  ],
+  "faq": [
+    {
+      "q": "Do you accept my insurance?",
+      "a": "We accept most PPO plans and will check your benefits before your visit."
+    },
+    {
+      "q": "Do you see children?",
+      "a": "Yes, we care for patients of all ages, from first visits to grandparents."
+    },
+    {
+      "q": "Do you offer payment plans?",
+      "a": "Yes, we offer monthly payment options for larger treatments."
+    }
+  ],
+  "contactForm": {
+    "web3formsKey": "",
+    "portalKey": "",
+    "fields": [
+      "name",
+      "phone",
+      "email",
+      "service",
+      "message"
+    ]
+  },
+  "pro": {
+    "paymentLink": "",
+    "paymentLabel": "Pay a deposit or invoice",
+    "bookingLink": "",
+    "bookingLabel": "Book an appointment"
+  },
+  "analytics": {
+    "googleAnalyticsId": ""
+  },
+  "credit": {
+    "text": "Free template by DataSpark Tech",
+    "url": "https://websites.datasparktech.com/templates.html"
+  },
+  "demo": true,
+  "seo": {
+    "businessType": "Dentist",
+    "heroAlt": "Two dental professionals standing in a modern clinic"
+  },
+  "templateSlug": "dental"
+}

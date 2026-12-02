@@ -1,0 +1,170 @@
+{
+  "template": true,
+  "templateLabel": "Sparkle",
+  "templateIndustry": "Home services",
+  "business": {
+    "name": "Fresh Nest Cleaning",
+    "tagline": "A spotless home without lifting a finger",
+    "description": "Reliable house cleaning, deep cleans and move-out cleaning by background-checked cleaners who bring everything they need.",
+    "phone": "(404) 555-0196",
+    "email": "hello@example.com",
+    "address": {
+      "street": "",
+      "city": "Atlanta",
+      "state": "GA",
+      "zip": "30309"
+    },
+    "showAddress": false,
+    "hours": [
+      {
+        "days": "Mon - Fri",
+        "time": "8:00 AM - 6:00 PM"
+      },
+      {
+        "days": "Saturday",
+        "time": "9:00 AM - 3:00 PM"
+      },
+      {
+        "days": "Sunday",
+        "time": "Closed"
+      }
+    ],
+    "yearFounded": 2018,
+    "badges": [
+      "Background-checked cleaners",
+      "Supplies included",
+      "100% satisfaction promise",
+      "Pet-friendly products"
+    ],
+    "social": {
+      "google": "",
+      "facebook": "",
+      "instagram": "",
+      "yelp": ""
+    }
+  },
+  "site": {
+    "domain": "",
+    "primaryCta": "call",
+    "ctaText": "Book a cleaning",
+    "logo": "",
+    "heroImage": "https://images.pexels.com/photos/6196239/pexels-photo-6196239.jpeg?auto=compress&cs=tinysrgb&w=1600",
+    "theme": {
+      "primary": "#1F8A70",
+      "accent": "#FFC857",
+      "dark": "#12312A",
+      "light": "#F3FBF8",
+      "font": "Figtree"
+    },
+    "style": "fresh",
+    "motion": "rich"
+  },
+  "services": [
+    {
+      "name": "Standard Cleaning",
+      "slug": "standard-cleaning",
+      "short": "Weekly or every two weeks.",
+      "details": "Kitchens, bathrooms, dusting, floors and the little details, on your schedule.",
+      "price": "From $120"
+    },
+    {
+      "name": "Deep Cleaning",
+      "slug": "deep-cleaning",
+      "short": "Top to bottom.",
+      "details": "Baseboards, inside appliances, cabinets and every corner.",
+      "price": "From $220"
+    },
+    {
+      "name": "Move-In / Move-Out",
+      "slug": "move-in-move-out",
+      "short": "Get your deposit back.",
+      "details": "A full empty-home clean before you move in or after you move out.",
+      "price": "From $260"
+    },
+    {
+      "name": "Office Cleaning",
+      "slug": "office-cleaning",
+      "short": "A cleaner workplace.",
+      "details": "After-hours cleaning for small offices and studios.",
+      "price": "Quote"
+    }
+  ],
+  "about": {
+    "heading": "Cleaners you can trust in your home",
+    "text": "Every cleaner is background checked, trained and insured. If anything is missed, tell us within 24 hours and we will come back for free.",
+    "image": "https://images.pexels.com/photos/6195949/pexels-photo-6195949.jpeg?auto=compress&cs=tinysrgb&w=1000",
+    "imageAlt": "Professional cleaner vacuuming a living room"
+  },
+  "serviceAreas": [
+    "Atlanta",
+    "Decatur",
+    "Sandy Springs",
+    "Buckhead",
+    "Smyrna",
+    "Marietta"
+  ],
+  "reviews": [],
+  "reviewSummary": {
+    "rating": 0,
+    "count": 0,
+    "source": "Google"
+  },
+  "gallery": [
+    {
+      "src": "https://images.pexels.com/photos/4008518/pexels-photo-4008518.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Cleaner wiping a kitchen shelf"
+    },
+    {
+      "src": "https://images.pexels.com/photos/4440537/pexels-photo-4440537.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Cleaner washing a window"
+    },
+    {
+      "src": "https://images.pexels.com/photos/5591985/pexels-photo-5591985.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Cleaner polishing a bathroom mirror"
+    }
+  ],
+  "faq": [
+    {
+      "q": "Do I need to be home?",
+      "a": "No. Many clients give us a key or door code, and we lock up when we leave."
+    },
+    {
+      "q": "Do you bring supplies?",
+      "a": "Yes, we bring all supplies and equipment, including pet-safe products."
+    },
+    {
+      "q": "What if I am not happy?",
+      "a": "Tell us within 24 hours and we will re-clean the area for free."
+    }
+  ],
+  "contactForm": {
+    "web3formsKey": "",
+    "portalKey": "",
+    "fields": [
+      "name",
+      "phone",
+      "email",
+      "service",
+      "message"
+    ]
+  },
+  "pro": {
+    "paymentLink": "",
+    "paymentLabel": "Pay a deposit or invoice",
+    "bookingLink": "",
+    "bookingLabel": "Book an appointment"
+  },
+  "analytics": {
+    "googleAnalyticsId": ""
+  },
+  "credit": {
+    "text": "Free template by DataSpark Tech",
+    "url": "https://websites.datasparktech.com/templates.html"
+  },
+  "demo": true,
+  "seo": {
+    "businessType": "LocalBusiness",
+    "heroAlt": "Cleaner standing beside a van outside a modern house"
+  },
+  "templateSlug": "cleaning"
+}

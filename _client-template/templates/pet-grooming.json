@@ -1,0 +1,170 @@
+{
+  "template": true,
+  "templateLabel": "Wag",
+  "templateIndustry": "Pets",
+  "business": {
+    "name": "Happy Tails Grooming",
+    "tagline": "Pampered pups, happy humans",
+    "description": "Full-service dog grooming, baths and nail trims by gentle, certified groomers who treat every pet like family.",
+    "phone": "(619) 555-0119",
+    "email": "hello@example.com",
+    "address": {
+      "street": "",
+      "city": "San Diego",
+      "state": "CA",
+      "zip": "92104"
+    },
+    "showAddress": false,
+    "hours": [
+      {
+        "days": "Tue - Sat",
+        "time": "9:00 AM - 6:00 PM"
+      },
+      {
+        "days": "Sunday",
+        "time": "10:00 AM - 3:00 PM"
+      },
+      {
+        "days": "Monday",
+        "time": "Closed"
+      }
+    ],
+    "yearFounded": 2017,
+    "badges": [
+      "Certified groomers",
+      "Cage-free salon",
+      "Gentle, natural shampoos",
+      "Text when ready"
+    ],
+    "social": {
+      "google": "",
+      "facebook": "",
+      "instagram": "",
+      "yelp": ""
+    }
+  },
+  "site": {
+    "domain": "",
+    "primaryCta": "call",
+    "ctaText": "Book grooming",
+    "logo": "",
+    "heroImage": "https://images.pexels.com/photos/6130997/pexels-photo-6130997.jpeg?auto=compress&cs=tinysrgb&w=1600",
+    "theme": {
+      "primary": "#7A3FD1",
+      "accent": "#FFB86B",
+      "dark": "#2A1748",
+      "light": "#FAF6FF",
+      "font": "Figtree"
+    },
+    "style": "fresh",
+    "motion": "rich"
+  },
+  "services": [
+    {
+      "name": "Full Groom",
+      "slug": "full-groom",
+      "short": "Bath, haircut and style.",
+      "details": "Breed-standard or custom cuts, ears, nails and a fresh finish.",
+      "price": "From $65"
+    },
+    {
+      "name": "Bath & Brush",
+      "slug": "bath-brush",
+      "short": "Clean and fluffy.",
+      "details": "Bath, blow-dry, brush-out, nails and ears.",
+      "price": "From $40"
+    },
+    {
+      "name": "Nail Trim",
+      "slug": "nail-trim",
+      "short": "Quick and calm.",
+      "details": "Walk-in nail trims and filing.",
+      "price": "$15"
+    },
+    {
+      "name": "Puppy Intro",
+      "slug": "puppy-intro",
+      "short": "A happy first visit.",
+      "details": "A gentle introduction to grooming for puppies under 6 months.",
+      "price": "$35"
+    }
+  ],
+  "about": {
+    "heading": "Grooming without the stress",
+    "text": "Our cage-free salon, quiet dryers and patient groomers help even nervous pups relax.",
+    "image": "https://images.pexels.com/photos/19145894/pexels-photo-19145894.jpeg?auto=compress&cs=tinysrgb&w=1000",
+    "imageAlt": "Groomer trimming a large dog"
+  },
+  "serviceAreas": [
+    "San Diego",
+    "North Park",
+    "Hillcrest",
+    "South Park",
+    "Kensington",
+    "Normal Heights"
+  ],
+  "reviews": [],
+  "reviewSummary": {
+    "rating": 0,
+    "count": 0,
+    "source": "Google"
+  },
+  "gallery": [
+    {
+      "src": "https://images.pexels.com/photos/6131580/pexels-photo-6131580.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Groomer blow-drying a small dog"
+    },
+    {
+      "src": "https://images.pexels.com/photos/19145893/pexels-photo-19145893.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Groomer styling a Shih Tzu"
+    },
+    {
+      "src": "https://images.pexels.com/photos/23542061/pexels-photo-23542061.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Well-groomed Schnauzer on a grooming table"
+    }
+  ],
+  "faq": [
+    {
+      "q": "How long does a groom take?",
+      "a": "Most grooms take 2 to 3 hours. We text you when your pet is ready."
+    },
+    {
+      "q": "Do you groom cats?",
+      "a": "Yes, on select days. Call us to book."
+    },
+    {
+      "q": "Are vaccines required?",
+      "a": "Yes, we need proof of rabies vaccination."
+    }
+  ],
+  "contactForm": {
+    "web3formsKey": "",
+    "portalKey": "",
+    "fields": [
+      "name",
+      "phone",
+      "email",
+      "service",
+      "message"
+    ]
+  },
+  "pro": {
+    "paymentLink": "",
+    "paymentLabel": "Pay a deposit or invoice",
+    "bookingLink": "",
+    "bookingLabel": "Book an appointment"
+  },
+  "analytics": {
+    "googleAnalyticsId": ""
+  },
+  "credit": {
+    "text": "Free template by DataSpark Tech",
+    "url": "https://websites.datasparktech.com/templates.html"
+  },
+  "demo": true,
+  "seo": {
+    "businessType": "LocalBusiness",
+    "heroAlt": "Groomer styling a Yorkshire Terrier"
+  },
+  "templateSlug": "pet-grooming"
+}

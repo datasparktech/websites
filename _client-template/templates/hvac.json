@@ -1,0 +1,170 @@
+{
+  "template": true,
+  "templateLabel": "Cool Air",
+  "templateIndustry": "Home services",
+  "business": {
+    "name": "Northwind Heating & Air",
+    "tagline": "Comfort you can count on, every season",
+    "description": "Fast AC repair, furnace tune-ups and new system installs from licensed technicians who explain everything first.",
+    "phone": "(602) 555-0181",
+    "email": "hello@example.com",
+    "address": {
+      "street": "",
+      "city": "Phoenix",
+      "state": "AZ",
+      "zip": "85016"
+    },
+    "showAddress": false,
+    "hours": [
+      {
+        "days": "Mon - Fri",
+        "time": "7:00 AM - 7:00 PM"
+      },
+      {
+        "days": "Saturday",
+        "time": "8:00 AM - 4:00 PM"
+      },
+      {
+        "days": "Sunday",
+        "time": "Emergency calls only"
+      }
+    ],
+    "yearFounded": 2012,
+    "badges": [
+      "Same-day service",
+      "Upfront pricing",
+      "Licensed & insured",
+      "Financing available"
+    ],
+    "social": {
+      "google": "",
+      "facebook": "",
+      "instagram": "",
+      "yelp": ""
+    }
+  },
+  "site": {
+    "domain": "",
+    "primaryCta": "call",
+    "ctaText": "Schedule service",
+    "logo": "",
+    "heroImage": "https://images.pexels.com/photos/6471913/pexels-photo-6471913.jpeg?auto=compress&cs=tinysrgb&w=1600",
+    "theme": {
+      "primary": "#0E5FA8",
+      "accent": "#38D6F5",
+      "dark": "#071A2E",
+      "light": "#F2F8FD",
+      "font": "Sora"
+    },
+    "style": "aurora",
+    "motion": "rich"
+  },
+  "services": [
+    {
+      "name": "AC Repair",
+      "slug": "ac-repair",
+      "short": "Back to cool, fast.",
+      "details": "Diagnosis and repair for every major brand, with the price agreed before we start.",
+      "price": "From $89"
+    },
+    {
+      "name": "Heating & Furnaces",
+      "slug": "heating-furnaces",
+      "short": "Warm, safe and efficient.",
+      "details": "Furnace repair, tune-ups and safety checks before the cold sets in.",
+      "price": "From $89"
+    },
+    {
+      "name": "New Systems",
+      "slug": "new-systems",
+      "short": "Right-sized installs.",
+      "details": "Energy-efficient replacements sized for your home, with clean installs and warranty registration.",
+      "price": "Free quote"
+    },
+    {
+      "name": "Maintenance Plans",
+      "slug": "maintenance-plans",
+      "short": "Fewer breakdowns.",
+      "details": "Two tune-ups a year, priority scheduling and member discounts.",
+      "price": "$15/mo"
+    }
+  ],
+  "about": {
+    "heading": "Real technicians, honest prices",
+    "text": "We are a local team that shows up on time, explains the problem in plain words and gives you options before any work begins.",
+    "image": "https://images.pexels.com/photos/6471914/pexels-photo-6471914.jpeg?auto=compress&cs=tinysrgb&w=1000",
+    "imageAlt": "Technician servicing an HVAC system outdoors"
+  },
+  "serviceAreas": [
+    "Phoenix",
+    "Scottsdale",
+    "Tempe",
+    "Mesa",
+    "Chandler",
+    "Glendale"
+  ],
+  "reviews": [],
+  "reviewSummary": {
+    "rating": 0,
+    "count": 0,
+    "source": "Google"
+  },
+  "gallery": [
+    {
+      "src": "https://images.pexels.com/photos/6471911/pexels-photo-6471911.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "HVAC technician checking a system with gauges"
+    },
+    {
+      "src": "https://images.pexels.com/photos/5463585/pexels-photo-5463585.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Technician testing an air conditioner with a multimeter"
+    },
+    {
+      "src": "https://images.pexels.com/photos/7347538/pexels-photo-7347538.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Technician repairing a wall-mounted AC unit"
+    }
+  ],
+  "faq": [
+    {
+      "q": "Do you offer emergency service?",
+      "a": "Yes, we keep a technician on call evenings and weekends for no-cool and no-heat emergencies."
+    },
+    {
+      "q": "Which brands do you service?",
+      "a": "All major brands, including Trane, Carrier, Lennox, Goodman and Rheem."
+    },
+    {
+      "q": "Do you offer financing?",
+      "a": "Yes, flexible monthly payment options are available on new systems."
+    }
+  ],
+  "contactForm": {
+    "web3formsKey": "",
+    "portalKey": "",
+    "fields": [
+      "name",
+      "phone",
+      "email",
+      "service",
+      "message"
+    ]
+  },
+  "pro": {
+    "paymentLink": "",
+    "paymentLabel": "Pay a deposit or invoice",
+    "bookingLink": "",
+    "bookingLabel": "Book an appointment"
+  },
+  "analytics": {
+    "googleAnalyticsId": ""
+  },
+  "credit": {
+    "text": "Free template by DataSpark Tech",
+    "url": "https://websites.datasparktech.com/templates.html"
+  },
+  "demo": true,
+  "seo": {
+    "businessType": "HVACBusiness",
+    "heroAlt": "Technician repairing an outdoor air conditioning unit"
+  },
+  "templateSlug": "hvac"
+}

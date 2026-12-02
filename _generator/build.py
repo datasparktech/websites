@@ -124,7 +124,7 @@ def layout(page, title, desc, body):
         <p style="max-width:340px">High-quality websites for local businesses, at a price that makes sense. Built in Dallas, TX.</p>
         <p><a href="mailto:{EMAIL}" style="color:#fff;font-weight:600">{EMAIL}</a></p>
       </div>
-      <div><h2 class="fh">Explore</h2><ul><li><a href="services.html">Services</a></li><li><a href="work.html">Our work</a></li><li><a href="demos.html">Demo sites</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="compare.html">Compare</a></li><li><a href="process.html">Process</a></li><li><a href="preview.html">Free preview</a></li></ul></div>
+      <div><h2 class="fh">Explore</h2><ul><li><a href="services.html">Services</a></li><li><a href="work.html">Our work</a></li><li><a href="templates.html">Free templates</a></li><li><a href="demos.html">Demo sites</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="compare.html">Compare</a></li><li><a href="process.html">Process</a></li><li><a href="preview.html">Free preview</a></li></ul></div>
       <div><h2 class="fh">Resources</h2><ul><li><a href="audit.html">Free website audit</a></li><li><a href="book-call.html">Book a call</a></li><li><a href="blog.html">Blog</a></li><li><a href="industries.html">Industries</a></li><li><a href="areas.html">Areas we serve</a></li><li><a href="referral.html">Refer &amp; earn $50</a></li><li><a href="https://domain.datasparktech.com">Domains &amp; business email</a></li></ul></div>
       <div><h2 class="fh">Company</h2><ul><li><a href="about.html">About</a></li><li><a href="contact.html">Contact</a></li><li><a href="portal/">Client login</a></li><li><a href="portal/admin.html">Admin login</a></li><li><a href="https://datasparktech.com">datasparktech.com</a></li></ul></div>
       <div><h2 class="fh">Legal</h2><ul><li><a href="terms.html">Terms &amp; Conditions</a></li><li><a href="terms-of-use.html">Terms of Use</a></li><li><a href="privacy.html">Privacy Policy</a></li><li><a href="https://datasparktech.com/accessibility.html">Accessibility</a></li></ul></div>
@@ -420,7 +420,7 @@ f"""<div class="hx">
       <a href="work.html" class="btn btn-line reveal">View all work {ARROW}</a>
     </div>
     <div class="work-grid" data-stagger>{"".join(proj_card(p,i) for i,p in enumerate(PROJECTS))}</div>
-    <p class="reveal" style="margin-top:28px"><a href="demos.html" class="btn btn-glass">Explore live demo sites {ARROW}</a></p>
+    <p class="reveal" style="margin-top:28px"><a href="templates.html" class="btn btn-glass">Browse free templates {ARROW}</a> <a href="demos.html" class="btn btn-glass">Explore live demo sites {ARROW}</a></p>
   </div>
 </section>
 
@@ -583,6 +583,7 @@ page_hero('Pricing', 'Simple pricing. <span class="grad-text">Zero risk.</span>'
       <div class="addon reveal"><b>$75</b><span>Google Business Profile setup</span></div>
       <div class="addon reveal"><b>$100</b><span>Rush 48-hour preview</span></div>
       <div class="addon reveal"><b>$19/mo</b><span>AI chat assistant (free with Pro)</span></div>
+      <div class="addon reveal"><b>$19/mo</b><span><a href="templates.html">Free template + hosting</a></span></div>
       <div class="addon reveal"><b>$5/user/mo</b><span>Business email (Zoho Mail)</span></div>
       <div class="addon reveal"><b>$12/user/mo</b><span>Google Workspace or Microsoft 365 email</span></div>
     </div>

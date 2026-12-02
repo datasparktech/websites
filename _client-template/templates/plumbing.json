@@ -1,0 +1,161 @@
+{
+  "business": {
+    "name": "Lone Star Plumbing Co.",
+    "tagline": "Fast, honest plumbing for Dallas homes and businesses",
+    "description": "Family-owned plumbing company serving Dallas and nearby cities. Licensed, insured, and upfront about pricing.",
+    "phone": "(214) 555-0100",
+    "email": "hello@example.com",
+    "address": {
+      "street": "",
+      "city": "Dallas",
+      "state": "TX",
+      "zip": "75201"
+    },
+    "showAddress": false,
+    "hours": [
+      {
+        "days": "Mon - Fri",
+        "time": "7:00 AM - 6:00 PM"
+      },
+      {
+        "days": "Saturday",
+        "time": "8:00 AM - 2:00 PM"
+      },
+      {
+        "days": "Sunday",
+        "time": "Emergency calls only"
+      }
+    ],
+    "yearFounded": 2015,
+    "badges": [
+      "Licensed & insured",
+      "Free estimates",
+      "Same-day service",
+      "Upfront pricing"
+    ],
+    "social": {
+      "google": "",
+      "facebook": "",
+      "instagram": "",
+      "yelp": ""
+    }
+  },
+  "site": {
+    "domain": "",
+    "primaryCta": "call",
+    "ctaText": "Get a free quote",
+    "logo": "",
+    "heroImage": "https://images.unsplash.com/photo-1749532125405-70950966b0e5?auto=format&fit=crop&w=1600&q=80",
+    "theme": {
+      "primary": "#123C69",
+      "accent": "#FFB703",
+      "dark": "#0B1F33",
+      "light": "#F5F8FB",
+      "font": "Outfit"
+    },
+    "style": "aurora",
+    "motion": "rich"
+  },
+  "services": [
+    {
+      "name": "Leak Repair",
+      "slug": "leak-repair",
+      "short": "Find and fix leaks fast, before they cause damage.",
+      "details": "We locate hidden leaks in walls, slabs and ceilings with modern detection tools, then repair them with minimal disruption. Most repairs are done the same day.",
+      "price": "From $129"
+    },
+    {
+      "name": "Drain Cleaning",
+      "slug": "drain-cleaning",
+      "short": "Clogged sinks, tubs, toilets and main lines cleared.",
+      "details": "From slow kitchen sinks to full main-line backups, we clear clogs with professional snaking and hydro-jetting, and camera-inspect lines when needed.",
+      "price": "From $99"
+    },
+    {
+      "name": "Water Heaters",
+      "slug": "water-heaters",
+      "short": "Repair and replacement for tank and tankless heaters.",
+      "details": "No hot water? We repair and install gas, electric and tankless water heaters from all major brands, and haul away the old unit.",
+      "price": "Free estimate"
+    },
+    {
+      "name": "Fixture Installation",
+      "slug": "fixture-installation",
+      "short": "Faucets, toilets, disposals and more installed right.",
+      "details": "We install and replace faucets, toilets, showers, garbage disposals and more, with clean work and no leaks left behind.",
+      "price": "From $149"
+    }
+  ],
+  "about": {
+    "heading": "Local plumbers who show up on time",
+    "text": "We treat every home like our own, explain the problem before we fix it, and give you a price before any work starts.",
+    "image": ""
+  },
+  "serviceAreas": [
+    "Dallas",
+    "Irving",
+    "Garland",
+    "Mesquite",
+    "Richardson",
+    "Plano",
+    "Carrollton",
+    "Grand Prairie"
+  ],
+  "reviews": [],
+  "reviewSummary": {
+    "rating": 0,
+    "count": 0,
+    "source": "Google"
+  },
+  "gallery": [],
+  "faq": [
+    {
+      "q": "Do you offer free estimates?",
+      "a": "Yes. We give you a clear price before any work begins."
+    },
+    {
+      "q": "Are you licensed and insured?",
+      "a": "Yes, we are fully licensed and insured in Texas."
+    },
+    {
+      "q": "Do you offer emergency service?",
+      "a": "Yes. Call us any time for emergencies like burst pipes or major leaks."
+    }
+  ],
+  "contactForm": {
+    "web3formsKey": "",
+    "portalKey": "",
+    "fields": [
+      "name",
+      "phone",
+      "email",
+      "service",
+      "message"
+    ]
+  },
+  "pro": {
+    "_note": "Pro plan only. Leave empty for Starter/Care sites.",
+    "paymentLink": "",
+    "paymentLabel": "Pay a deposit or invoice",
+    "bookingLink": "",
+    "bookingLabel": "Book an appointment"
+  },
+  "analytics": {
+    "googleAnalyticsId": ""
+  },
+  "credit": {
+    "text": "Free template by DataSpark Tech",
+    "url": "https://websites.datasparktech.com/templates.html"
+  },
+  "demo": true,
+  "seo": {
+    "businessType": "Plumber"
+  },
+  "assistant": {
+    "id": "64693407-268f-41dc-b17d-15bd4170358e"
+  },
+  "template": true,
+  "templateLabel": "Flow",
+  "templateIndustry": "Home services",
+  "templateSlug": "plumbing"
+}

@@ -166,7 +166,7 @@
     msg.className = 'form-msg busy'; msg.textContent = 'Sending...';
     // 1) email copy via FormSubmit, 2) lead saved to the DataSpark CRM. Either one succeeding counts.
     var raw = function (n) { var el = form.elements[n]; return el && el.value ? String(el.value).trim() : ''; };
-    var SRC = { preview: 'preview_form', contact: 'contact', audit: 'audit', call: 'call', chat: 'chat', referral: 'referral' };
+    var SRC = { preview: 'preview_form', contact: 'contact', audit: 'audit', call: 'call', chat: 'chat', referral: 'referral', template: 'preview_form' };
     var crm = fetch('https://toptsrkvtjckqjeiplfa.supabase.co/functions/v1/intake', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
       kind: 'dataspark', source: SRC[form.dataset.kind] || 'contact', _hp: raw('_hp'),
       name: raw('name'), business: raw('business'), email: raw('email'), phone: raw('phone'), website: raw('website') || raw('current_site'),

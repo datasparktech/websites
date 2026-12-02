@@ -1,0 +1,170 @@
+{
+  "template": true,
+  "templateLabel": "Ledger",
+  "templateIndustry": "Professional services",
+  "business": {
+    "name": "Clearview Tax & Bookkeeping",
+    "tagline": "Your numbers, finally under control",
+    "description": "Bookkeeping, tax preparation and payroll for small businesses and families, from a team that answers your questions in plain English.",
+    "phone": "(312) 555-0175",
+    "email": "hello@example.com",
+    "address": {
+      "street": "",
+      "city": "Chicago",
+      "state": "IL",
+      "zip": "60607"
+    },
+    "showAddress": false,
+    "hours": [
+      {
+        "days": "Mon - Fri",
+        "time": "9:00 AM - 5:00 PM"
+      },
+      {
+        "days": "Saturday",
+        "time": "By appointment"
+      },
+      {
+        "days": "Sunday",
+        "time": "Closed"
+      }
+    ],
+    "yearFounded": 2010,
+    "badges": [
+      "Flat monthly pricing",
+      "Year-round support",
+      "Secure document portal",
+      "Small business specialists"
+    ],
+    "social": {
+      "google": "",
+      "facebook": "",
+      "instagram": "",
+      "yelp": ""
+    }
+  },
+  "site": {
+    "domain": "",
+    "primaryCta": "call",
+    "ctaText": "Book a free call",
+    "logo": "",
+    "heroImage": "https://images.pexels.com/photos/8297076/pexels-photo-8297076.jpeg?auto=compress&cs=tinysrgb&w=1600",
+    "theme": {
+      "primary": "#1F3B73",
+      "accent": "#4FD1A5",
+      "dark": "#0C1A33",
+      "light": "#F4F7FC",
+      "font": "Sora"
+    },
+    "style": "aurora",
+    "motion": "rich"
+  },
+  "services": [
+    {
+      "name": "Bookkeeping",
+      "slug": "bookkeeping",
+      "short": "Clean books, every month.",
+      "details": "Monthly reconciliations and reports you can actually read.",
+      "price": "From $199/mo"
+    },
+    {
+      "name": "Tax Preparation",
+      "slug": "tax-preparation",
+      "short": "File with confidence.",
+      "details": "Business and personal returns, prepared and reviewed by experts.",
+      "price": "From $249"
+    },
+    {
+      "name": "Payroll",
+      "slug": "payroll",
+      "short": "Pay your team on time.",
+      "details": "Payroll, filings and year-end forms handled for you.",
+      "price": "From $59/mo"
+    },
+    {
+      "name": "Advisory",
+      "slug": "advisory",
+      "short": "Plan ahead.",
+      "details": "Quarterly planning to reduce taxes and improve cash flow.",
+      "price": "Consultation"
+    }
+  ],
+  "about": {
+    "heading": "Accountants who pick up the phone",
+    "text": "No jargon, no surprise invoices. Just clear numbers and a team that is there all year, not just in April.",
+    "image": "https://images.pexels.com/photos/7654132/pexels-photo-7654132.jpeg?auto=compress&cs=tinysrgb&w=1000",
+    "imageAlt": "Two accountants working together at a shared table"
+  },
+  "serviceAreas": [
+    "Chicago",
+    "West Loop",
+    "Lincoln Park",
+    "Wicker Park",
+    "Oak Park",
+    "Evanston"
+  ],
+  "reviews": [],
+  "reviewSummary": {
+    "rating": 0,
+    "count": 0,
+    "source": "Google"
+  },
+  "gallery": [
+    {
+      "src": "https://images.pexels.com/photos/8296970/pexels-photo-8296970.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Accountant reviewing financial documents"
+    },
+    {
+      "src": "https://images.pexels.com/photos/7654122/pexels-photo-7654122.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Professional writing on a clipboard at a desk"
+    },
+    {
+      "src": "https://images.pexels.com/photos/6779567/pexels-photo-6779567.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Two professionals reviewing financial documents"
+    }
+  ],
+  "faq": [
+    {
+      "q": "Do you work with small businesses?",
+      "a": "Yes, most of our clients are small businesses and self-employed professionals."
+    },
+    {
+      "q": "How do I send documents?",
+      "a": "Through our secure online portal, or drop them off at the office."
+    },
+    {
+      "q": "Is pricing really flat?",
+      "a": "Yes. We agree a monthly price up front, so there are no surprise bills."
+    }
+  ],
+  "contactForm": {
+    "web3formsKey": "",
+    "portalKey": "",
+    "fields": [
+      "name",
+      "phone",
+      "email",
+      "service",
+      "message"
+    ]
+  },
+  "pro": {
+    "paymentLink": "",
+    "paymentLabel": "Pay a deposit or invoice",
+    "bookingLink": "",
+    "bookingLabel": "Book an appointment"
+  },
+  "analytics": {
+    "googleAnalyticsId": ""
+  },
+  "credit": {
+    "text": "Free template by DataSpark Tech",
+    "url": "https://websites.datasparktech.com/templates.html"
+  },
+  "demo": true,
+  "seo": {
+    "businessType": "AccountingService",
+    "heroAlt": "Accountant working with a calculator and laptop in a sunny office"
+  },
+  "templateSlug": "accountant"
+}

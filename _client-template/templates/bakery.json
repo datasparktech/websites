@@ -1,0 +1,170 @@
+{
+  "template": true,
+  "templateLabel": "Crumb",
+  "templateIndustry": "Food & drink",
+  "business": {
+    "name": "Golden Crust Bakery",
+    "tagline": "Baked fresh every morning",
+    "description": "Artisan bread, croissants, celebration cakes and coffee from a neighborhood bakery that starts baking before sunrise.",
+    "phone": "(503) 555-0133",
+    "email": "hello@example.com",
+    "address": {
+      "street": "",
+      "city": "Portland",
+      "state": "OR",
+      "zip": "97214"
+    },
+    "showAddress": false,
+    "hours": [
+      {
+        "days": "Tue - Fri",
+        "time": "7:00 AM - 3:00 PM"
+      },
+      {
+        "days": "Sat - Sun",
+        "time": "8:00 AM - 2:00 PM"
+      },
+      {
+        "days": "Monday",
+        "time": "Closed"
+      }
+    ],
+    "yearFounded": 2016,
+    "badges": [
+      "Baked from scratch daily",
+      "Custom cakes",
+      "Local coffee",
+      "Catering trays"
+    ],
+    "social": {
+      "google": "",
+      "facebook": "",
+      "instagram": "",
+      "yelp": ""
+    }
+  },
+  "site": {
+    "domain": "",
+    "primaryCta": "call",
+    "ctaText": "Order a cake",
+    "logo": "",
+    "heroImage": "https://images.pexels.com/photos/3341067/pexels-photo-3341067.jpeg?auto=compress&cs=tinysrgb&w=1600",
+    "theme": {
+      "primary": "#B5651D",
+      "accent": "#F7C873",
+      "dark": "#3A2112",
+      "light": "#FFF8EF",
+      "font": "Figtree"
+    },
+    "style": "fresh",
+    "motion": "rich"
+  },
+  "services": [
+    {
+      "name": "Artisan Bread",
+      "slug": "artisan-bread",
+      "short": "Slow-fermented loaves.",
+      "details": "Sourdough, baguettes and seasonal loaves baked every morning.",
+      "price": "From $6"
+    },
+    {
+      "name": "Pastries",
+      "slug": "pastries",
+      "short": "Buttery and flaky.",
+      "details": "Croissants, danishes, scones and muffins.",
+      "price": "From $3.50"
+    },
+    {
+      "name": "Custom Cakes",
+      "slug": "custom-cakes",
+      "short": "For every celebration.",
+      "details": "Birthday, wedding and party cakes designed with you.",
+      "price": "From $45"
+    },
+    {
+      "name": "Catering",
+      "slug": "catering",
+      "short": "Feed the whole office.",
+      "details": "Pastry boxes and breakfast trays for meetings and events.",
+      "price": "Quote"
+    }
+  ],
+  "about": {
+    "heading": "Small batches, big flavor",
+    "text": "We bake everything in small batches with real butter, local flour and no shortcuts.",
+    "image": "https://images.pexels.com/photos/27165963/pexels-photo-27165963.jpeg?auto=compress&cs=tinysrgb&w=1000",
+    "imageAlt": "Fresh bread on rustic bakery shelves"
+  },
+  "serviceAreas": [
+    "Portland",
+    "Hawthorne",
+    "Buckman",
+    "Sunnyside",
+    "Laurelhurst",
+    "Kerns"
+  ],
+  "reviews": [],
+  "reviewSummary": {
+    "rating": 0,
+    "count": 0,
+    "source": "Google"
+  },
+  "gallery": [
+    {
+      "src": "https://images.pexels.com/photos/29445730/pexels-photo-29445730.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Muffins and croissants in a bakery case"
+    },
+    {
+      "src": "https://images.pexels.com/photos/12097596/pexels-photo-12097596.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Freshly baked pastries on trays"
+    },
+    {
+      "src": "https://images.pexels.com/photos/2097522/pexels-photo-2097522.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Croissants and muffins fresh from the oven"
+    }
+  ],
+  "faq": [
+    {
+      "q": "How far ahead should I order a cake?",
+      "a": "We recommend 3 to 5 days for custom cakes, and 2 weeks for weddings."
+    },
+    {
+      "q": "Do you have gluten-free options?",
+      "a": "Yes, we bake a rotating selection of gluten-free treats daily."
+    },
+    {
+      "q": "Do you deliver?",
+      "a": "We deliver catering orders within 10 miles."
+    }
+  ],
+  "contactForm": {
+    "web3formsKey": "",
+    "portalKey": "",
+    "fields": [
+      "name",
+      "phone",
+      "email",
+      "service",
+      "message"
+    ]
+  },
+  "pro": {
+    "paymentLink": "",
+    "paymentLabel": "Pay a deposit or invoice",
+    "bookingLink": "",
+    "bookingLabel": "Book an appointment"
+  },
+  "analytics": {
+    "googleAnalyticsId": ""
+  },
+  "credit": {
+    "text": "Free template by DataSpark Tech",
+    "url": "https://websites.datasparktech.com/templates.html"
+  },
+  "demo": true,
+  "seo": {
+    "businessType": "Bakery",
+    "heroAlt": "Pastries and bread in a warm bakery"
+  },
+  "templateSlug": "bakery"
+}

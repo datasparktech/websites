@@ -1,0 +1,170 @@
+{
+  "template": true,
+  "templateLabel": "Torque",
+  "templateIndustry": "Automotive",
+  "business": {
+    "name": "Precision Auto Care",
+    "tagline": "Honest repairs. No surprises.",
+    "description": "Brakes, engine diagnostics, oil changes and full-service repairs from ASE-certified mechanics who show you the problem before fixing it.",
+    "phone": "(614) 555-0127",
+    "email": "hello@example.com",
+    "address": {
+      "street": "",
+      "city": "Columbus",
+      "state": "OH",
+      "zip": "43215"
+    },
+    "showAddress": false,
+    "hours": [
+      {
+        "days": "Mon - Fri",
+        "time": "7:30 AM - 6:00 PM"
+      },
+      {
+        "days": "Saturday",
+        "time": "8:00 AM - 2:00 PM"
+      },
+      {
+        "days": "Sunday",
+        "time": "Closed"
+      }
+    ],
+    "yearFounded": 2006,
+    "badges": [
+      "ASE-certified mechanics",
+      "12-month warranty",
+      "Free estimates",
+      "Loaner rides"
+    ],
+    "social": {
+      "google": "",
+      "facebook": "",
+      "instagram": "",
+      "yelp": ""
+    }
+  },
+  "site": {
+    "domain": "",
+    "primaryCta": "call",
+    "ctaText": "Book a repair",
+    "logo": "",
+    "heroImage": "https://images.pexels.com/photos/6870324/pexels-photo-6870324.jpeg?auto=compress&cs=tinysrgb&w=1600",
+    "theme": {
+      "primary": "#1B1B1F",
+      "accent": "#FF5A1F",
+      "dark": "#0E0E10",
+      "light": "#F6F5F3",
+      "font": "Barlow"
+    },
+    "style": "motion",
+    "motion": "rich"
+  },
+  "services": [
+    {
+      "name": "Brakes",
+      "slug": "brakes",
+      "short": "Stop with confidence.",
+      "details": "Pads, rotors and brake fluid service with a free brake check.",
+      "price": "From $129"
+    },
+    {
+      "name": "Engine Diagnostics",
+      "slug": "engine-diagnostics",
+      "short": "Check engine light on?",
+      "details": "Computer diagnostics and a clear explanation of what is wrong.",
+      "price": "$89"
+    },
+    {
+      "name": "Oil Change",
+      "slug": "oil-change",
+      "short": "Quick and clean.",
+      "details": "Synthetic oil changes with a multi-point inspection.",
+      "price": "From $59"
+    },
+    {
+      "name": "Tires & Alignment",
+      "slug": "tires-alignment",
+      "short": "Smooth and safe.",
+      "details": "Tire sales, rotation, balancing and wheel alignment.",
+      "price": "Quote"
+    }
+  ],
+  "about": {
+    "heading": "We show you before we fix it",
+    "text": "We send photos of what we find, explain your options and never start work without your OK.",
+    "image": "https://images.pexels.com/photos/8986132/pexels-photo-8986132.jpeg?auto=compress&cs=tinysrgb&w=1000",
+    "imageAlt": "Mechanic inspecting a car on a lift"
+  },
+  "serviceAreas": [
+    "Columbus",
+    "Dublin",
+    "Westerville",
+    "Grandview",
+    "Hilliard",
+    "Worthington"
+  ],
+  "reviews": [],
+  "reviewSummary": {
+    "rating": 0,
+    "count": 0,
+    "source": "Google"
+  },
+  "gallery": [
+    {
+      "src": "https://images.pexels.com/photos/8478228/pexels-photo-8478228.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Mechanic checking an engine bay"
+    },
+    {
+      "src": "https://images.pexels.com/photos/6870313/pexels-photo-6870313.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Mechanic running engine diagnostics"
+    },
+    {
+      "src": "https://images.pexels.com/photos/8986148/pexels-photo-8986148.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Car raised on a lift for inspection"
+    }
+  ],
+  "faq": [
+    {
+      "q": "Do you work on all makes?",
+      "a": "Yes, domestic, Asian and European cars, trucks and SUVs."
+    },
+    {
+      "q": "Is there a warranty?",
+      "a": "Our repairs come with a 12-month / 12,000-mile parts and labor warranty."
+    },
+    {
+      "q": "Can I wait while you work?",
+      "a": "Yes, we have a waiting area with Wi-Fi, or we can arrange a ride."
+    }
+  ],
+  "contactForm": {
+    "web3formsKey": "",
+    "portalKey": "",
+    "fields": [
+      "name",
+      "phone",
+      "email",
+      "service",
+      "message"
+    ]
+  },
+  "pro": {
+    "paymentLink": "",
+    "paymentLabel": "Pay a deposit or invoice",
+    "bookingLink": "",
+    "bookingLabel": "Book an appointment"
+  },
+  "analytics": {
+    "googleAnalyticsId": ""
+  },
+  "credit": {
+    "text": "Free template by DataSpark Tech",
+    "url": "https://websites.datasparktech.com/templates.html"
+  },
+  "demo": true,
+  "seo": {
+    "businessType": "AutoRepair",
+    "heroAlt": "Smiling mechanic inspecting a car in a service garage"
+  },
+  "templateSlug": "auto-repair"
+}

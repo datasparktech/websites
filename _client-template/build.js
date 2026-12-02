@@ -27,6 +27,8 @@ cfg.about = cfg.about || { heading: `About ${b.name}`, text: b.description || ''
 cfg.contactForm = cfg.contactForm || {};
 const seo = cfg.seo || {};
 const STYLE = ['aurora', 'motion', 'luxe', 'fresh'].includes(s.style) ? s.style : 'motion';
+// Rich motion layer (scroll reveals, 3D tilt, 3D hero, progress bar). On for templates; set site.motion = 'rich' to enable, 'off' to disable.
+const RICH = s.motion === 'rich' || (!!cfg.template && s.motion !== 'off');
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const tel = (p) => 'tel:+1' + String(p || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
@@ -109,7 +111,7 @@ ${cfg.analytics && cfg.analytics.googleAnalyticsId ? `<script async src="https:/
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-${cfg.demo ? `<div class="demo-bar">Demo website by <a href="https://websites.datasparktech.com">DataSpark Tech LLC</a>. The business is fictional. <a href="https://websites.datasparktech.com/preview.html">Get your own free preview</a></div>` : ''}`;
+${cfg.template ? `<div class="demo-bar">Free template: <b>${esc(cfg.templateLabel || '')}</b>. Sample business, real design. <a href="https://websites.datasparktech.com/templates.html#use-${esc(cfg.templateSlug || '')}">Use this template free</a></div>` : cfg.demo ? `<div class="demo-bar">Demo website by <a href="https://websites.datasparktech.com">DataSpark Tech LLC</a>. The business is fictional. <a href="https://websites.datasparktech.com/preview.html">Get your own free preview</a></div>` : ''}`;
 
 const header = (rel) => `
 <header class="top">
@@ -573,6 +575,31 @@ h1,h2,h3{font-weight:800;letter-spacing:-.02em}h2{font-size:clamp(34px,4.4vw,54p
 @media(max-width:900px){.hero-grid{grid-template-columns:1fr}.hero-media{max-width:460px}.sticker{width:104px;height:104px}}`,
 };
 
+const RICH_CSS = `
+/* RICH MOTION LAYER */
+.js-rich [data-rv]{opacity:0;transform:perspective(1000px) translateY(42px) rotateX(9deg);transform-origin:50% 100%;transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0s)}
+.js-rich [data-rv=left]{transform:perspective(1000px) translateX(-56px) rotateY(14deg)}
+.js-rich [data-rv=zoom]{transform:perspective(1000px) scale(.86) rotateX(10deg)}
+.js-rich [data-rv].in{opacity:1;transform:none}
+.tilt{position:relative;transform-style:preserve-3d;transition:transform .4s cubic-bezier(.2,.7,.2,1),box-shadow .4s;will-change:transform}
+.tilt:hover{box-shadow:0 30px 60px -28px rgba(0,0,0,.45)}
+.tilt .glare{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(420px circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.35),transparent 55%);opacity:0;transition:opacity .3s;mix-blend-mode:soft-light;z-index:2}
+.tilt:hover .glare{opacity:1}
+.hero-3d{transform:perspective(1400px) rotateY(var(--ry,-8deg)) rotateX(var(--rx,4deg));transition:transform .25s ease-out;filter:drop-shadow(0 40px 50px rgba(0,0,0,.28));will-change:transform}
+.scroll-bar{position:fixed;top:0;left:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(var(--p,0));background:var(--a);z-index:1000;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.js-rich [data-rv]{opacity:1;transform:none}.hero-3d{transform:none}.tilt{transform:none!important}}
+`;
+const RICH_JS = `
+if(!RM){var D=document.documentElement;D.classList.add('js-rich');
+[['main .band h2','up'],['main .band .lead','up'],['.svc-item','zoom'],['.about img','left'],['.gallery figure','zoom'],['main details','up'],['.reviews blockquote, .reviews li','up'],['.areas li','up'],['.hours li','up'],['.contact form','up'],['.page-hero h1','up'],['.page-hero p','up']].forEach(function(p){document.querySelectorAll(p[0]).forEach(function(el,i){if(el.closest('.hero')||el.hasAttribute('data-parallax'))return;el.setAttribute('data-rv',p[1]);el.style.setProperty('--d',(Math.min(i,6)*0.08)+'s');});});
+var ro=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');ro.unobserve(e.target);}});},{threshold:.12,rootMargin:'0px 0px -6% 0px'});
+document.querySelectorAll('[data-rv]').forEach(function(el){ro.observe(el);});
+if(matchMedia('(hover: hover)').matches){document.querySelectorAll('.svc-item, .gallery figure').forEach(function(c){c.classList.add('tilt');var g=document.createElement('span');g.className='glare';c.appendChild(g);
+c.addEventListener('pointermove',function(e){var r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;c.style.transform='perspective(900px) rotateX('+((.5-y)*10)+'deg) rotateY('+((x-.5)*12)+'deg) translateZ(8px)';c.style.setProperty('--gx',x*100+'%');c.style.setProperty('--gy',y*100+'%');});
+c.addEventListener('pointerleave',function(){c.style.transform='';});});
+var hm=document.querySelector('.hero .hero-media, .hero .arch'),hs=document.querySelector('.hero');if(hm&&hs){hm.classList.add('hero-3d');hs.addEventListener('pointermove',function(e){var r=hs.getBoundingClientRect();hm.style.setProperty('--ry',(((e.clientX-r.left)/r.width-.5)*14-6)+'deg');hm.style.setProperty('--rx',((.5-(e.clientY-r.top)/r.height)*10+3)+'deg');});hs.addEventListener('pointerleave',function(){hm.style.removeProperty('--ry');hm.style.removeProperty('--rx');});}}
+var bar=document.createElement('div');bar.className='scroll-bar';document.body.appendChild(bar);var tq=false;function sp(){tq=false;var p=D.scrollTop/((D.scrollHeight-D.clientHeight)||1);bar.style.setProperty('--p',p);}addEventListener('scroll',function(){if(!tq){tq=true;requestAnimationFrame(sp);}},{passive:true});}
+`;
 /* ---------- behaviour (small, one signature moment per style) ---------- */
 const js = `(function(){var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;var S=document.documentElement.className;
 ${STYLE === 'aurora' ? `var h=document.querySelector('.hero');if(h&&!RM){h.addEventListener('pointermove',function(e){var r=h.getBoundingClientRect();h.style.setProperty('--mx',(e.clientX-r.left)+'px');h.style.setProperty('--my',(e.clientY-r.top)+'px');});}
@@ -583,6 +610,7 @@ ${STYLE === 'luxe' ? `var ps=[].slice.call(document.querySelectorAll('[data-para
 if(!RM&&ps.length){addEventListener('scroll',function(){if(!tk){tk=true;requestAnimationFrame(px);}},{passive:true});px();}` : ''}
 // count up the proof numbers once
 if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;io.unobserve(e.target);var el=e.target,to=+el.getAttribute('data-count'),t0=null;if(RM||!to)return;function st(t){t0=t0||t;var k=Math.min(1,(t-t0)/1200);el.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(st);}requestAnimationFrame(st);});},{threshold:.6});document.querySelectorAll('[data-count]').forEach(function(n){io.observe(n);});}
+${RICH ? RICH_JS : ''}
 })();`;
 
 /* ---------- write everything ---------- */
@@ -604,7 +632,7 @@ fs.mkdirSync(path.join(OUT, 'services'), { recursive: true });
 fs.writeFileSync(path.join(OUT, 'index.html'), home());
 fs.writeFileSync(path.join(OUT, 'thanks.html'), simplePage('Thank you', 'Thanks, we got your message.', `We'll get back to you shortly. Need help now? Call <a href="${tel(b.phone)}">${esc(b.phone)}</a>.`, '/thanks.html', 'noindex'));
 fs.writeFileSync(path.join(OUT, '404.html'), simplePage('Page not found', 'That page isn&rsquo;t here.', 'It may have moved. Head back to the home page or give us a call.', '/404.html', 'noindex'));
-fs.writeFileSync(path.join(OUT, 'styles.css'), base + STYLES[STYLE]);
+fs.writeFileSync(path.join(OUT, 'styles.css'), base + STYLES[STYLE] + (RICH ? RICH_CSS : ''));
 fs.writeFileSync(path.join(OUT, 'site.js'), js);
 cfg.services.forEach((x) => fs.writeFileSync(path.join(OUT, 'services', `${x.slug}.html`), servicePage(x)));
 

@@ -1,0 +1,170 @@
+{
+  "template": true,
+  "templateLabel": "Keystone",
+  "templateIndustry": "Professional services",
+  "business": {
+    "name": "Harper & Co. Realty",
+    "tagline": "Find the place you will call home",
+    "description": "Local real estate guidance for buyers, sellers and investors, with honest advice, sharp marketing and calm negotiation.",
+    "phone": "(704) 555-0188",
+    "email": "hello@example.com",
+    "address": {
+      "street": "",
+      "city": "Charlotte",
+      "state": "NC",
+      "zip": "28203"
+    },
+    "showAddress": false,
+    "hours": [
+      {
+        "days": "Mon - Fri",
+        "time": "9:00 AM - 5:00 PM"
+      },
+      {
+        "days": "Saturday",
+        "time": "By appointment"
+      },
+      {
+        "days": "Sunday",
+        "time": "Closed"
+      }
+    ],
+    "yearFounded": 2014,
+    "badges": [
+      "Local market experts",
+      "Professional photography",
+      "Free home valuation",
+      "Buyer and seller agents"
+    ],
+    "social": {
+      "google": "",
+      "facebook": "",
+      "instagram": "",
+      "yelp": ""
+    }
+  },
+  "site": {
+    "domain": "",
+    "primaryCta": "call",
+    "ctaText": "Book a consultation",
+    "logo": "",
+    "heroImage": "https://images.pexels.com/photos/7578866/pexels-photo-7578866.jpeg?auto=compress&cs=tinysrgb&w=1600",
+    "theme": {
+      "primary": "#22413A",
+      "accent": "#C9A86A",
+      "dark": "#14231F",
+      "light": "#F7F5F0",
+      "font": "Jost"
+    },
+    "style": "luxe",
+    "motion": "rich"
+  },
+  "services": [
+    {
+      "name": "Buying a Home",
+      "slug": "buying-a-home",
+      "short": "Find it, win it.",
+      "details": "Search, tours, offers and negotiation, guided step by step.",
+      "price": "No cost to buyers"
+    },
+    {
+      "name": "Selling a Home",
+      "slug": "selling-a-home",
+      "short": "Top dollar, less stress.",
+      "details": "Pricing strategy, staging advice and pro marketing.",
+      "price": "Free valuation"
+    },
+    {
+      "name": "Relocation",
+      "slug": "relocation",
+      "short": "Moving to Charlotte?",
+      "details": "Neighborhood tours and guidance for out-of-town buyers.",
+      "price": "Consultation"
+    },
+    {
+      "name": "Investment Property",
+      "slug": "investment-property",
+      "short": "Build your portfolio.",
+      "details": "Rental analysis and deal sourcing for investors.",
+      "price": "Consultation"
+    }
+  ],
+  "about": {
+    "heading": "Advice first, sales second",
+    "text": "We would rather tell you the truth than make a quick sale. That is how we earn clients for life.",
+    "image": "https://images.pexels.com/photos/8293712/pexels-photo-8293712.jpeg?auto=compress&cs=tinysrgb&w=1000",
+    "imageAlt": "Real estate agent welcoming clients at a new home"
+  },
+  "serviceAreas": [
+    "Charlotte",
+    "Dilworth",
+    "Myers Park",
+    "South End",
+    "NoDa",
+    "Ballantyne"
+  ],
+  "reviews": [],
+  "reviewSummary": {
+    "rating": 0,
+    "count": 0,
+    "source": "Google"
+  },
+  "gallery": [
+    {
+      "src": "https://images.pexels.com/photos/8815820/pexels-photo-8815820.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Realtor touring a home with buyers"
+    },
+    {
+      "src": "https://images.pexels.com/photos/8292826/pexels-photo-8292826.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Agent showing a buyer a home interior"
+    },
+    {
+      "src": "https://images.pexels.com/photos/8730057/pexels-photo-8730057.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Family celebrating outside their new home"
+    }
+  ],
+  "faq": [
+    {
+      "q": "How much is my home worth?",
+      "a": "Request a free valuation and we will send a detailed market report within 48 hours."
+    },
+    {
+      "q": "Do buyers pay you?",
+      "a": "In most cases our fee is covered by the seller. We will explain everything up front."
+    },
+    {
+      "q": "How long does it take to sell?",
+      "a": "It depends on price and season. We will share recent local data at our first meeting."
+    }
+  ],
+  "contactForm": {
+    "web3formsKey": "",
+    "portalKey": "",
+    "fields": [
+      "name",
+      "phone",
+      "email",
+      "service",
+      "message"
+    ]
+  },
+  "pro": {
+    "paymentLink": "",
+    "paymentLabel": "Pay a deposit or invoice",
+    "bookingLink": "",
+    "bookingLabel": "Book an appointment"
+  },
+  "analytics": {
+    "googleAnalyticsId": ""
+  },
+  "credit": {
+    "text": "Free template by DataSpark Tech",
+    "url": "https://websites.datasparktech.com/templates.html"
+  },
+  "demo": true,
+  "seo": {
+    "businessType": "RealEstateAgent",
+    "heroAlt": "Smiling real estate agent with a for sale sign"
+  },
+  "templateSlug": "real-estate"
+}

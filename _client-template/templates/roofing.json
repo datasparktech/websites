@@ -1,0 +1,170 @@
+{
+  "template": true,
+  "templateLabel": "Summit",
+  "templateIndustry": "Home services",
+  "business": {
+    "name": "Ridgeline Roofing Co.",
+    "tagline": "Roofs built to take the weather",
+    "description": "Roof repairs, full replacements and storm-damage inspections, with crews who clean up like they were never there.",
+    "phone": "(817) 555-0142",
+    "email": "hello@example.com",
+    "address": {
+      "street": "",
+      "city": "Fort Worth",
+      "state": "TX",
+      "zip": "76107"
+    },
+    "showAddress": false,
+    "hours": [
+      {
+        "days": "Mon - Fri",
+        "time": "7:00 AM - 7:00 PM"
+      },
+      {
+        "days": "Saturday",
+        "time": "8:00 AM - 4:00 PM"
+      },
+      {
+        "days": "Sunday",
+        "time": "Emergency calls only"
+      }
+    ],
+    "yearFounded": 2009,
+    "badges": [
+      "Free inspections",
+      "Insurance claim help",
+      "Lifetime workmanship warranty",
+      "Clean job sites"
+    ],
+    "social": {
+      "google": "",
+      "facebook": "",
+      "instagram": "",
+      "yelp": ""
+    }
+  },
+  "site": {
+    "domain": "",
+    "primaryCta": "call",
+    "ctaText": "Get a free inspection",
+    "logo": "",
+    "heroImage": "https://images.pexels.com/photos/37704251/pexels-photo-37704251.jpeg?auto=compress&cs=tinysrgb&w=1600",
+    "theme": {
+      "primary": "#B23A1E",
+      "accent": "#F2A541",
+      "dark": "#1D1410",
+      "light": "#FBF6F2",
+      "font": "Barlow"
+    },
+    "style": "motion",
+    "motion": "rich"
+  },
+  "services": [
+    {
+      "name": "Roof Replacement",
+      "slug": "roof-replacement",
+      "short": "A new roof in as little as a day.",
+      "details": "Shingle, metal and tile replacements with manufacturer-backed warranties.",
+      "price": "Free quote"
+    },
+    {
+      "name": "Roof Repair",
+      "slug": "roof-repair",
+      "short": "Leaks fixed right.",
+      "details": "Missing shingles, flashing and leaks repaired fast to protect your home.",
+      "price": "From $250"
+    },
+    {
+      "name": "Storm Damage",
+      "slug": "storm-damage",
+      "short": "We work with your insurer.",
+      "details": "Free storm inspections, photo documentation and claim support.",
+      "price": "Free inspection"
+    },
+    {
+      "name": "Gutters",
+      "slug": "gutters",
+      "short": "Water away from your home.",
+      "details": "Seamless gutter installs, guards and repairs.",
+      "price": "Free quote"
+    }
+  ],
+  "about": {
+    "heading": "A roof is only as good as the crew",
+    "text": "Our crews are trained, insured and proud of their work. We walk you through every step and leave your property spotless.",
+    "image": "https://images.pexels.com/photos/31771166/pexels-photo-31771166.jpeg?auto=compress&cs=tinysrgb&w=1000",
+    "imageAlt": "Roofer installing shingles on a new roof"
+  },
+  "serviceAreas": [
+    "Fort Worth",
+    "Arlington",
+    "Keller",
+    "Southlake",
+    "Weatherford",
+    "Burleson"
+  ],
+  "reviews": [],
+  "reviewSummary": {
+    "rating": 0,
+    "count": 0,
+    "source": "Google"
+  },
+  "gallery": [
+    {
+      "src": "https://images.pexels.com/photos/33404080/pexels-photo-33404080.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Crew installing a slate roof on a brick house"
+    },
+    {
+      "src": "https://images.pexels.com/photos/37677476/pexels-photo-37677476.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Roofers replacing shingles on a home"
+    },
+    {
+      "src": "https://images.pexels.com/photos/37704240/pexels-photo-37704240.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Workers installing metal roof panels"
+    }
+  ],
+  "faq": [
+    {
+      "q": "How long does a replacement take?",
+      "a": "Most homes are done in one to two days, weather permitting."
+    },
+    {
+      "q": "Do you help with insurance claims?",
+      "a": "Yes. We document the damage and meet your adjuster on site."
+    },
+    {
+      "q": "What warranty do you offer?",
+      "a": "Manufacturer warranties on materials plus our lifetime workmanship warranty."
+    }
+  ],
+  "contactForm": {
+    "web3formsKey": "",
+    "portalKey": "",
+    "fields": [
+      "name",
+      "phone",
+      "email",
+      "service",
+      "message"
+    ]
+  },
+  "pro": {
+    "paymentLink": "",
+    "paymentLabel": "Pay a deposit or invoice",
+    "bookingLink": "",
+    "bookingLabel": "Book an appointment"
+  },
+  "analytics": {
+    "googleAnalyticsId": ""
+  },
+  "credit": {
+    "text": "Free template by DataSpark Tech",
+    "url": "https://websites.datasparktech.com/templates.html"
+  },
+  "demo": true,
+  "seo": {
+    "businessType": "RoofingContractor",
+    "heroAlt": "Roofer working on a brick house roof under a blue sky"
+  },
+  "templateSlug": "roofing"
+}

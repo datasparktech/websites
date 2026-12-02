@@ -1,0 +1,170 @@
+{
+  "template": true,
+  "templateLabel": "Aperture",
+  "templateIndustry": "Creative",
+  "business": {
+    "name": "Juniper Lane Photography",
+    "tagline": "Portraits that feel like you",
+    "description": "Family, brand and event photography with a relaxed, natural style, from a studio that makes being in front of the camera easy.",
+    "phone": "(615) 555-0152",
+    "email": "hello@example.com",
+    "address": {
+      "street": "",
+      "city": "Nashville",
+      "state": "TN",
+      "zip": "37203"
+    },
+    "showAddress": false,
+    "hours": [
+      {
+        "days": "Tue - Sat",
+        "time": "10:00 AM - 6:00 PM"
+      },
+      {
+        "days": "Sunday",
+        "time": "By appointment"
+      },
+      {
+        "days": "Monday",
+        "time": "Closed"
+      }
+    ],
+    "yearFounded": 2015,
+    "badges": [
+      "Natural light studio",
+      "Online proofing gallery",
+      "Fast turnaround",
+      "Prints and albums"
+    ],
+    "social": {
+      "google": "",
+      "facebook": "",
+      "instagram": "",
+      "yelp": ""
+    }
+  },
+  "site": {
+    "domain": "",
+    "primaryCta": "call",
+    "ctaText": "Book a session",
+    "logo": "",
+    "heroImage": "https://images.pexels.com/photos/36697247/pexels-photo-36697247.jpeg?auto=compress&cs=tinysrgb&w=1600",
+    "theme": {
+      "primary": "#3E3A36",
+      "accent": "#D6A77A",
+      "dark": "#1E1B19",
+      "light": "#FAF7F3",
+      "font": "Jost"
+    },
+    "style": "luxe",
+    "motion": "rich"
+  },
+  "services": [
+    {
+      "name": "Family Portraits",
+      "slug": "family-portraits",
+      "short": "Moments worth keeping.",
+      "details": "Relaxed sessions in studio or outdoors, edited with care.",
+      "price": "From $350"
+    },
+    {
+      "name": "Brand Photography",
+      "slug": "brand-photography",
+      "short": "Look as good as you are.",
+      "details": "Headshots and lifestyle images for your website and social media.",
+      "price": "From $450"
+    },
+    {
+      "name": "Events",
+      "slug": "events",
+      "short": "Every detail, captured.",
+      "details": "Parties, launches and corporate events.",
+      "price": "From $600"
+    },
+    {
+      "name": "Headshots",
+      "slug": "headshots",
+      "short": "Professional and fast.",
+      "details": "Quick studio headshots with same-week delivery.",
+      "price": "From $175"
+    }
+  ],
+  "about": {
+    "heading": "Easy, fun and totally you",
+    "text": "Most people say they hate photos of themselves. Our job is to change that, with gentle direction and a lot of laughs.",
+    "image": "https://images.pexels.com/photos/36697538/pexels-photo-36697538.jpeg?auto=compress&cs=tinysrgb&w=1000",
+    "imageAlt": "Photographer reviewing a camera in a studio"
+  },
+  "serviceAreas": [
+    "Nashville",
+    "East Nashville",
+    "The Gulch",
+    "12 South",
+    "Franklin",
+    "Brentwood"
+  ],
+  "reviews": [],
+  "reviewSummary": {
+    "rating": 0,
+    "count": 0,
+    "source": "Google"
+  },
+  "gallery": [
+    {
+      "src": "https://images.pexels.com/photos/39714849/pexels-photo-39714849.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Behind the scenes of a studio photo shoot"
+    },
+    {
+      "src": "https://images.pexels.com/photos/17094508/pexels-photo-17094508.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Photographer working with softbox lighting"
+    },
+    {
+      "src": "https://images.pexels.com/photos/20419522/pexels-photo-20419522.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Photographer setting up studio lighting"
+    }
+  ],
+  "faq": [
+    {
+      "q": "How soon will I get my photos?",
+      "a": "Your online gallery is ready within 1 to 2 weeks."
+    },
+    {
+      "q": "What should we wear?",
+      "a": "We send a simple style guide after you book."
+    },
+    {
+      "q": "Can we shoot on location?",
+      "a": "Yes, studio or anywhere within 30 miles."
+    }
+  ],
+  "contactForm": {
+    "web3formsKey": "",
+    "portalKey": "",
+    "fields": [
+      "name",
+      "phone",
+      "email",
+      "service",
+      "message"
+    ]
+  },
+  "pro": {
+    "paymentLink": "",
+    "paymentLabel": "Pay a deposit or invoice",
+    "bookingLink": "",
+    "bookingLabel": "Book an appointment"
+  },
+  "analytics": {
+    "googleAnalyticsId": ""
+  },
+  "credit": {
+    "text": "Free template by DataSpark Tech",
+    "url": "https://websites.datasparktech.com/templates.html"
+  },
+  "demo": true,
+  "seo": {
+    "businessType": "ProfessionalService",
+    "heroAlt": "Photographer directing a model in a studio"
+  },
+  "templateSlug": "photographer"
+}

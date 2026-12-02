@@ -220,3 +220,95 @@ PRIVACY = [
 ]
 PAGES['privacy.html'] = ('Privacy Policy | DataSpark Tech LLC', 'How DataSpark Tech LLC collects, uses and protects your information.',
  page_hero('Privacy Policy', 'Privacy <span class="grad-text">Policy</span>', 'How we collect, use and protect your information.') + legal_page(PRIVACY))
+
+# ---------------- free templates ----------------
+import json as _json, glob as _glob
+_TPL_DIR = os.path.join(SRC, '..', '_client-template', 'templates')
+TPL_ORDER = ['plumbing','hvac','roofing','cleaning','landscaping','auto-repair','salon','dental','fitness','pet-grooming','restaurant','bakery','real-estate','accountant','photographer']
+TEMPLATES = []
+for _s in TPL_ORDER:
+    _f = os.path.join(_TPL_DIR, _s + '.json')
+    if os.path.exists(_f): TEMPLATES.append((_s, _json.load(open(_f))))
+TPL_PRICE = 19
+def _tpl_card(slug, d):
+    b, s, th = d['business'], d['site'], d['site'].get('theme', {})
+    hero = s.get('heroImage', '').replace('w=1600', 'w=900')
+    ind = d.get('templateIndustry', 'Local business')
+    label = d.get('templateLabel', slug.title())
+    return f'''<article class="tpl reveal" data-ind="{A(ind)}" style="--p:{th.get('primary','#333')};--a:{th.get('accent','#f59e0b')};--k:{th.get('dark','#111')}">
+  <div class="tpl-stage"><div class="tpl-frame">
+    <div class="tpl-bar"><i></i><i></i><i></i><span>{label.lower().replace(' ','')}.template</span></div>
+    <div class="tpl-shot"><img src="{hero}" alt="{A(d.get('seo',{}).get('heroAlt',''))}" loading="lazy" decoding="async"><div class="tpl-over"><b>{b['name']}</b><span>{b['tagline']}</span><em>{A(s.get('ctaText','Get in touch'))}</em></div></div>
+  </div><div class="tpl-phone"><img src="{hero}" alt="" loading="lazy" decoding="async"><b>{b['name']}</b></div></div>
+  <div class="tpl-body"><span class="cat">{ind}</span><h3>{label}</h3><p>{b['description']}</p>
+   <div class="tpl-meta"><span>{s.get('style','modern').title()} style</span><span>{th.get('font','')}</span><span>Scroll animations</span></div>
+   <div class="tpl-ctas"><a class="btn btn-glass" href="templates/{slug}/" target="_blank" rel="noopener">Live preview</a><a class="btn btn-primary" href="#use" data-use="{slug}">Use this template</a></div>
+  </div>
+</article>'''
+_inds = sorted({d.get('templateIndustry','') for _, d in TEMPLATES})
+TPL_CSS = '''<style>
+.tpl-filter{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 34px}
+.tpl-filter button{font:600 14px/1 inherit;padding:10px 16px;border-radius:999px;border:1px solid rgba(15,23,42,.14);background:#fff;color:#0f172a;cursor:pointer}
+.tpl-filter button[aria-pressed=true]{background:#0f172a;color:#fff;border-color:#0f172a}
+.tpl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:34px}
+.tpl{background:#fff;border-radius:22px;border:1px solid rgba(15,23,42,.08);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.tpl[hidden]{display:none}
+.tpl-stage{position:relative;padding:30px 30px 0;background:radial-gradient(120% 90% at 20% 0%,var(--a),transparent 60%),linear-gradient(160deg,var(--p),var(--k));perspective:1100px;height:290px;overflow:hidden}
+.tpl-frame{border-radius:12px 12px 0 0;overflow:hidden;background:#fff;transform:rotateX(14deg) rotateY(-12deg) translateZ(0);transform-origin:50% 100%;transition:transform .6s cubic-bezier(.2,.8,.2,1);box-shadow:0 30px 60px -20px rgba(0,0,0,.55);will-change:transform}
+.tpl:hover .tpl-frame,.tpl:focus-within .tpl-frame{transform:rotateX(4deg) rotateY(-3deg) translateY(-6px)}
+.tpl-bar{display:flex;align-items:center;gap:6px;padding:8px 10px;background:#f1f3f6}.tpl-bar i{width:8px;height:8px;border-radius:50%;background:#cfd5dd}.tpl-bar span{margin-left:8px;font-size:11px;color:#64748b}
+.tpl-shot{position:relative;height:260px;overflow:hidden}.tpl-shot img{width:100%;height:100%;object-fit:cover;transform:scale(1.06);transition:transform 1.2s ease}
+.tpl:hover .tpl-shot img{transform:scale(1.14)}
+.tpl-over{position:absolute;inset:0;padding:22px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;color:#fff;background:linear-gradient(180deg,transparent 25%,color-mix(in srgb,var(--k) 88%,transparent))}
+.tpl-over b{font-size:20px;line-height:1.15}.tpl-over span{font-size:13px;opacity:.9}.tpl-over em{font-style:normal;font-weight:700;font-size:12px;align-self:flex-start;margin-top:6px;padding:7px 12px;border-radius:999px;background:var(--a);color:var(--k)}
+.tpl-phone{position:absolute;right:18px;bottom:-30px;width:96px;height:180px;border-radius:18px;border:5px solid #0b1220;background:#fff;overflow:hidden;transform:rotate(6deg) translateZ(40px);box-shadow:0 20px 40px -12px rgba(0,0,0,.6);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.tpl:hover .tpl-phone{transform:rotate(2deg) translateY(-12px)}
+.tpl-phone img{width:100%;height:60%;object-fit:cover}.tpl-phone b{display:block;padding:6px;font-size:9px;line-height:1.2;color:#0f172a}
+.tpl-body{padding:24px 26px 26px;display:flex;flex-direction:column;gap:10px;flex:1}.tpl-body h3{margin:0}.tpl-body p{margin:0;color:#475569;font-size:15px}
+.tpl-meta{display:flex;flex-wrap:wrap;gap:6px}.tpl-meta span{font-size:12px;padding:5px 10px;border-radius:999px;background:#f1f5f9;color:#334155}
+.tpl-ctas{display:flex;gap:10px;margin-top:auto;padding-top:8px;flex-wrap:wrap}.tpl-ctas .btn{flex:1;justify-content:center}
+.tpl-plan{display:grid;grid-template-columns:1.1fr 1fr;gap:34px;align-items:start}
+.tpl-plan ul{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px}.tpl-plan li{padding-left:26px;position:relative}.tpl-plan li:before{content:"";position:absolute;left:0;top:7px;width:14px;height:8px;border-left:2.5px solid #16a34a;border-bottom:2.5px solid #16a34a;transform:rotate(-45deg)}
+.tpl-price{font-size:46px;font-weight:800;line-height:1}.tpl-price small{font-size:17px;font-weight:600;color:#64748b}
+@media (max-width:800px){.tpl-plan{grid-template-columns:1fr}.tpl-grid{grid-template-columns:1fr}.tpl-stage{height:250px;padding:22px 22px 0}}
+@media (prefers-reduced-motion:reduce){.tpl-frame,.tpl-phone,.tpl-shot img{transition:none}.tpl-frame{transform:none}}
+</style>'''
+TPL_JS = '''<script>
+(function(){var bs=document.querySelectorAll('.tpl-filter button'),cards=document.querySelectorAll('.tpl');
+bs.forEach(function(b){b.addEventListener('click',function(){bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});var v=b.dataset.f;cards.forEach(function(c){c.hidden=!(v==='all'||c.dataset.ind===v)})})});
+var sel=document.querySelector('#tpl-form select[name="template"]');
+var SL=__SLUGS__;function pick(s){var i=SL.indexOf(s);if(sel&&i>-1)sel.selectedIndex=i+1}
+document.querySelectorAll('[data-use]').forEach(function(a){a.addEventListener('click',function(){pick(a.dataset.use)})});
+var m=location.hash.match(/^#use-(.+)$/);if(m){pick(m[1]);var u=document.getElementById('use');if(u)setTimeout(function(){u.scrollIntoView()},50)}
+if(window.matchMedia('(hover:hover)').matches&&!window.matchMedia('(prefers-reduced-motion:reduce)').matches){
+document.querySelectorAll('.tpl-stage').forEach(function(st){var f=st.querySelector('.tpl-frame');st.addEventListener('mousemove',function(e){var r=st.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;f.style.transform='rotateX('+(4-y*8)+'deg) rotateY('+(x*14-3)+'deg) translateY(-6px)'});st.addEventListener('mouseleave',function(){f.style.transform=''})})}
+})();
+</script>'''
+_opts = ''.join(f'<option data-slug="{s}">{A(d.get("templateLabel",""))} ({A(d.get("templateIndustry",""))})</option>' for s, d in TEMPLATES)
+PAGES['templates.html'] = ('Free Website Templates for Local Businesses | DataSpark Tech LLC',
+ f'{len(TEMPLATES)} free, professionally designed website templates for local businesses, with scroll animations and 3D effects. We set it up free; hosting is ${TPL_PRICE}/month.',
+ TPL_CSS + page_hero('Free templates', 'Pick a design. <span class="grad-text">We set it up free.</span>',
+  f'{len(TEMPLATES)} professionally designed templates with scroll animations, 3D effects and fast mobile pages. Choose one, send us your details, and we launch it with your name, photos and services. Hosting is ${TPL_PRICE}/month.') + f'''
+<section class="sec"><div class="wrap">
+ <div class="tpl-filter" role="group" aria-label="Filter templates by industry"><button type="button" data-f="all" aria-pressed="true">All</button>{''.join(f'<button type="button" data-f="{A(i)}" aria-pressed="false">{i}</button>' for i in _inds)}</div>
+ <div class="tpl-grid">{''.join(_tpl_card(s, d) for s, d in TEMPLATES)}</div>
+ <p class="small muted" style="text-align:center;margin-top:22px">Template previews use sample businesses. Photos are from Pexels and are swapped for yours at setup.</p>
+</div></section>
+<section class="sec tint" id="use"><div class="wrap"><div class="tpl-plan">
+ <div><span class="kicker reveal">Template plan</span><h2 class="reveal">The template is free. You only pay for hosting.</h2>
+  <div class="tpl-price reveal">${TPL_PRICE}<small>/month</small></div><p class="small muted">12-month minimum, then month-to-month. Taxes may apply.</p>
+  <ul class="reveal">
+   <li>Free setup: we add your business name, logo, colors, photos, services and contact details</li>
+   <li>Fast, secure hosting with SSL on your own domain</li>
+   <li>Free domain for the first year, then $19.99/year</li>
+   <li>Edit your text, photos, hours and prices yourself in the client portal</li>
+   <li>Contact form that sends leads to your email and portal</li>
+   <li>Upgrade to Care or Pro any time for monthly edits, AI chat, payments and booking</li>
+  </ul>
+  <p class="small muted reveal" style="margin-top:16px">Domains are non-refundable. If you cancel within the first 12 months, the free domain is billed at $30. See our <a href="terms.html">Terms</a>.</p>
+ </div>
+ <div class="card reveal"><h3>Use a template</h3><p class="small muted">Tell us which one and we&rsquo;ll send your setup link within 1 business day.</p>
+ {lead_form('tpl-form','template', sel('Template','template',[f"{d.get('templateLabel','')} ({d.get('templateIndustry','')})" for _, d in TEMPLATES],req=True,full=True) + fld('Your name','name',req=True,auto='name') + fld('Business name','business',req=True,auto='organization') + fld('Email','email','email',req=True,auto='email') + fld('Phone','phone','tel',auto='tel') + fld('Domain you want or already own','website',ph='yourbusiness.com') + area('Anything we should know?','message',rows=3),
+   'Start my free setup', 'Got it!', 'We&rsquo;ll email your setup link within 1 business day. Reply with your logo and photos, or we&rsquo;ll use high-quality stock photos to start.', 'Template request')}
+ </div>
+</div></div></section>''' + CTA + TPL_JS.replace('__SLUGS__', _json.dumps([s for s, _ in TEMPLATES])))

@@ -1,0 +1,170 @@
+{
+  "template": true,
+  "templateLabel": "Pulse",
+  "templateIndustry": "Health & wellness",
+  "business": {
+    "name": "Forge Strength Studio",
+    "tagline": "Stronger every week",
+    "description": "Small-group training, personal coaching and nutrition guidance in a welcoming gym built for real results.",
+    "phone": "(512) 555-0109",
+    "email": "hello@example.com",
+    "address": {
+      "street": "",
+      "city": "Austin",
+      "state": "TX",
+      "zip": "78704"
+    },
+    "showAddress": false,
+    "hours": [
+      {
+        "days": "Mon - Fri",
+        "time": "5:30 AM - 8:30 PM"
+      },
+      {
+        "days": "Saturday",
+        "time": "7:00 AM - 12:00 PM"
+      },
+      {
+        "days": "Sunday",
+        "time": "Closed"
+      }
+    ],
+    "yearFounded": 2019,
+    "badges": [
+      "First class free",
+      "Certified coaches",
+      "All fitness levels",
+      "Open 6 days a week"
+    ],
+    "social": {
+      "google": "",
+      "facebook": "",
+      "instagram": "",
+      "yelp": ""
+    }
+  },
+  "site": {
+    "domain": "",
+    "primaryCta": "call",
+    "ctaText": "Book a free class",
+    "logo": "",
+    "heroImage": "https://images.pexels.com/photos/13451904/pexels-photo-13451904.jpeg?auto=compress&cs=tinysrgb&w=1600",
+    "theme": {
+      "primary": "#111827",
+      "accent": "#C6F432",
+      "dark": "#0A0A0A",
+      "light": "#F5F6F2",
+      "font": "Barlow"
+    },
+    "style": "motion",
+    "motion": "rich"
+  },
+  "services": [
+    {
+      "name": "Small-Group Training",
+      "slug": "small-group-training",
+      "short": "Coached, fun, effective.",
+      "details": "Strength and conditioning classes of up to 8 people.",
+      "price": "From $149/mo"
+    },
+    {
+      "name": "Personal Training",
+      "slug": "personal-training",
+      "short": "One-on-one coaching.",
+      "details": "A plan built around your goals, schedule and experience.",
+      "price": "From $65/session"
+    },
+    {
+      "name": "Nutrition Coaching",
+      "slug": "nutrition-coaching",
+      "short": "Fuel your results.",
+      "details": "Simple, sustainable habits with weekly check-ins.",
+      "price": "$99/mo"
+    },
+    {
+      "name": "Online Programs",
+      "slug": "online-programs",
+      "short": "Train anywhere.",
+      "details": "App-based programs with video demos and coach support.",
+      "price": "$49/mo"
+    }
+  ],
+  "about": {
+    "heading": "A gym that feels like a team",
+    "text": "No mirrors full of strangers. Our coaches know your name, track your progress and keep you coming back.",
+    "image": "https://images.pexels.com/photos/37963582/pexels-photo-37963582.jpeg?auto=compress&cs=tinysrgb&w=1000",
+    "imageAlt": "Personal trainer guiding a client through a workout"
+  },
+  "serviceAreas": [
+    "Austin",
+    "South Congress",
+    "Zilker",
+    "Barton Hills",
+    "Travis Heights",
+    "Bouldin"
+  ],
+  "reviews": [],
+  "reviewSummary": {
+    "rating": 0,
+    "count": 0,
+    "source": "Google"
+  },
+  "gallery": [
+    {
+      "src": "https://images.pexels.com/photos/6455771/pexels-photo-6455771.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Client training with battle ropes"
+    },
+    {
+      "src": "https://images.pexels.com/photos/416754/pexels-photo-416754.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Athlete doing dumbbell exercises with a coach"
+    },
+    {
+      "src": "https://images.pexels.com/photos/39219660/pexels-photo-39219660.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Trainer discussing a workout plan with a client"
+    }
+  ],
+  "faq": [
+    {
+      "q": "I am a beginner. Is this for me?",
+      "a": "Absolutely. Every workout is scaled to your level and coaches teach every movement."
+    },
+    {
+      "q": "What should I bring?",
+      "a": "Comfortable clothes, shoes and a water bottle. We have everything else."
+    },
+    {
+      "q": "Can I try before I join?",
+      "a": "Yes, your first class is free."
+    }
+  ],
+  "contactForm": {
+    "web3formsKey": "",
+    "portalKey": "",
+    "fields": [
+      "name",
+      "phone",
+      "email",
+      "service",
+      "message"
+    ]
+  },
+  "pro": {
+    "paymentLink": "",
+    "paymentLabel": "Pay a deposit or invoice",
+    "bookingLink": "",
+    "bookingLabel": "Book an appointment"
+  },
+  "analytics": {
+    "googleAnalyticsId": ""
+  },
+  "credit": {
+    "text": "Free template by DataSpark Tech",
+    "url": "https://websites.datasparktech.com/templates.html"
+  },
+  "demo": true,
+  "seo": {
+    "businessType": "ExerciseGym",
+    "heroAlt": "Two fitness trainers posing in a modern gym"
+  },
+  "templateSlug": "fitness"
+}

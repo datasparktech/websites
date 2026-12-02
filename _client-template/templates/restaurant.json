@@ -1,0 +1,152 @@
+{
+  "business": {
+    "name": "Spice Route Kitchen",
+    "tagline": "Fresh Indian street food and family dinners in Dallas",
+    "description": "Small-batch curries, tandoori grills and street-food favorites, made fresh daily for dine-in, takeout and catering.",
+    "phone": "(214) 555-0177",
+    "email": "hello@example.com",
+    "address": {
+      "street": "",
+      "city": "Dallas",
+      "state": "TX",
+      "zip": "75201"
+    },
+    "showAddress": false,
+    "hours": [
+      {
+        "days": "Mon - Thu",
+        "time": "11:00 AM - 9:00 PM"
+      },
+      {
+        "days": "Fri - Sat",
+        "time": "11:00 AM - 10:00 PM"
+      },
+      {
+        "days": "Sunday",
+        "time": "12:00 PM - 8:00 PM"
+      }
+    ],
+    "yearFounded": 2015,
+    "badges": [
+      "Made fresh daily",
+      "Vegetarian friendly",
+      "Catering",
+      "Family owned"
+    ],
+    "social": {
+      "google": "",
+      "facebook": "",
+      "instagram": "",
+      "yelp": ""
+    }
+  },
+  "site": {
+    "domain": "",
+    "primaryCta": "call",
+    "ctaText": "Order or request catering",
+    "logo": "",
+    "heroImage": "https://images.unsplash.com/photo-1667388969250-1c7220bf3f37?auto=format&fit=crop&w=1600&q=80",
+    "theme": {
+      "primary": "#9A3412",
+      "accent": "#F59E0B",
+      "dark": "#2A1206",
+      "light": "#FFF8F1",
+      "font": "Outfit"
+    },
+    "style": "fresh",
+    "motion": "rich"
+  },
+  "services": [
+    {
+      "name": "Dine-In",
+      "slug": "dine-in",
+      "short": "Cozy dining for families and friends.",
+      "details": "Our full menu, chai and desserts in a warm, casual dining room.",
+      "price": "$$"
+    },
+    {
+      "name": "Takeout & Delivery",
+      "slug": "takeout-and-delivery",
+      "short": "Order ahead for pickup or delivery.",
+      "details": "Call ahead or order through your favorite delivery app.",
+      "price": "$$"
+    },
+    {
+      "name": "Catering",
+      "slug": "catering",
+      "short": "Feed your office or party.",
+      "details": "Trays and full buffets for 10 to 200 guests, with vegetarian and vegan options.",
+      "price": "Quote"
+    },
+    {
+      "name": "Weekly Meal Plans",
+      "slug": "weekly-meal-plans",
+      "short": "Home-style meals, ready each week.",
+      "details": "Rotating weekly menus with pickup on Mondays and Thursdays.",
+      "price": "From $60/wk"
+    }
+  ],
+  "about": {
+    "heading": "Recipes from home, cooked fresh daily",
+    "text": "Spice Route started as a weekend pop-up and grew into a neighborhood kitchen known for honest, flavorful food.",
+    "image": ""
+  },
+  "serviceAreas": [
+    "Dallas",
+    "Irving",
+    "Richardson",
+    "Plano",
+    "Garland",
+    "Addison"
+  ],
+  "reviews": [],
+  "reviewSummary": {
+    "rating": 0,
+    "count": 0,
+    "source": "Google"
+  },
+  "gallery": [],
+  "faq": [
+    {
+      "q": "Do you have vegetarian options?",
+      "a": "Yes, more than half our menu is vegetarian, with many vegan dishes."
+    },
+    {
+      "q": "Can you cater large events?",
+      "a": "Yes, from office lunches to weddings. Request a quote and we\u2019ll reply within a day."
+    }
+  ],
+  "contactForm": {
+    "web3formsKey": "",
+    "portalKey": "",
+    "fields": [
+      "name",
+      "phone",
+      "email",
+      "service",
+      "message"
+    ]
+  },
+  "pro": {
+    "_note": "Pro plan only. Leave empty for Starter/Care sites.",
+    "paymentLink": "",
+    "paymentLabel": "Pay a deposit or invoice",
+    "bookingLink": "",
+    "bookingLabel": "Book an appointment"
+  },
+  "analytics": {
+    "googleAnalyticsId": ""
+  },
+  "credit": {
+    "text": "Free template by DataSpark Tech",
+    "url": "https://websites.datasparktech.com/templates.html"
+  },
+  "demo": true,
+  "seo": {
+    "businessType": "Restaurant"
+  },
+  "template": true,
+  "templateLabel": "Table",
+  "templateIndustry": "Food & drink",
+  "templateSlug": "restaurant"
+}
