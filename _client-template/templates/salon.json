@@ -45,7 +45,7 @@
     "primaryCta": "call",
     "ctaText": "Book an appointment",
     "logo": "",
-    "heroImage": "https://images.unsplash.com/photo-1634480257305-7f4ca3582e6a?auto=format&fit=crop&w=1600&q=80",
+    "heroImage": "https://images.pexels.com/photos/6487888/pexels-photo-6487888.jpeg?auto=compress&cs=tinysrgb&w=1600",
     "theme": {
       "primary": "#7A2E58",
       "accent": "#F2B8C6",
@@ -89,7 +89,8 @@
   "about": {
     "heading": "Your new favorite chair",
     "text": "Bloom is a relaxed studio where every appointment starts with a real conversation about what you want.",
-    "image": ""
+    "image": "https://images.pexels.com/photos/3993455/pexels-photo-3993455.jpeg?auto=compress&cs=tinysrgb&w=1000",
+    "imageAlt": "Hair stylist in the salon"
   },
   "serviceAreas": [
     "Dallas",
@@ -105,7 +106,20 @@
     "count": 0,
     "source": "Google"
   },
-  "gallery": [],
+  "gallery": [
+    {
+      "src": "https://images.pexels.com/photos/18189268/pexels-photo-18189268.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Fresh color and highlights"
+    },
+    {
+      "src": "https://images.pexels.com/photos/3065096/pexels-photo-3065096.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Bridal updo with hair accessory"
+    },
+    {
+      "src": "https://images.pexels.com/photos/7750109/pexels-photo-7750109.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Bright salon styling stations"
+    }
+  ],
   "faq": [
     {
       "q": "Do you take walk-ins?",
@@ -143,7 +157,8 @@
   },
   "demo": true,
   "seo": {
-    "businessType": "HairSalon"
+    "businessType": "HairSalon",
+    "heroAlt": "Stylist cutting a client's hair"
   },
   "template": true,
   "templateLabel": "Bloom",

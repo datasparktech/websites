@@ -45,7 +45,7 @@
     "primaryCta": "call",
     "ctaText": "Order or request catering",
     "logo": "",
-    "heroImage": "https://images.unsplash.com/photo-1667388969250-1c7220bf3f37?auto=format&fit=crop&w=1600&q=80",
+    "heroImage": "https://images.pexels.com/photos/958546/pexels-photo-958546.jpeg?auto=compress&cs=tinysrgb&w=1600",
     "theme": {
       "primary": "#9A3412",
       "accent": "#F59E0B",
@@ -89,7 +89,8 @@
   "about": {
     "heading": "Recipes from home, cooked fresh daily",
     "text": "Spice Route started as a weekend pop-up and grew into a neighborhood kitchen known for honest, flavorful food.",
-    "image": ""
+    "image": "https://images.pexels.com/photos/31860145/pexels-photo-31860145.jpeg?auto=compress&cs=tinysrgb&w=1000",
+    "imageAlt": "Chef plating a dish in the kitchen"
   },
   "serviceAreas": [
     "Dallas",
@@ -105,7 +106,20 @@
     "count": 0,
     "source": "Google"
   },
-  "gallery": [],
+  "gallery": [
+    {
+      "src": "https://images.pexels.com/photos/2474661/pexels-photo-2474661.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Curry served with naan bread"
+    },
+    {
+      "src": "https://images.pexels.com/photos/8156645/pexels-photo-8156645.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Tandoori chicken fresh from the grill"
+    },
+    {
+      "src": "https://images.pexels.com/photos/7686374/pexels-photo-7686374.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Indian thali with rice and curries"
+    }
+  ],
   "faq": [
     {
       "q": "Do you have vegetarian options?",
@@ -143,7 +157,8 @@
   },
   "demo": true,
   "seo": {
-    "businessType": "Restaurant"
+    "businessType": "Restaurant",
+    "heroAlt": "Indian dishes with naan, tandoori and curries on a table"
   },
   "template": true,
   "templateLabel": "Table",

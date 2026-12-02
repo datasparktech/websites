@@ -45,7 +45,7 @@
     "primaryCta": "call",
     "ctaText": "Get a free quote",
     "logo": "",
-    "heroImage": "https://images.unsplash.com/photo-1749532125405-70950966b0e5?auto=format&fit=crop&w=1600&q=80",
+    "heroImage": "https://images.pexels.com/photos/29226620/pexels-photo-29226620.jpeg?auto=compress&cs=tinysrgb&w=1600",
     "theme": {
       "primary": "#123C69",
       "accent": "#FFB703",
@@ -89,7 +89,8 @@
   "about": {
     "heading": "Local plumbers who show up on time",
     "text": "We treat every home like our own, explain the problem before we fix it, and give you a price before any work starts.",
-    "image": ""
+    "image": "https://images.pexels.com/photos/32588556/pexels-photo-32588556.jpeg?auto=compress&cs=tinysrgb&w=1000",
+    "imageAlt": "Plumber repairing a pipe"
   },
   "serviceAreas": [
     "Dallas",
@@ -107,7 +108,20 @@
     "count": 0,
     "source": "Google"
   },
-  "gallery": [],
+  "gallery": [
+    {
+      "src": "https://images.pexels.com/photos/32588548/pexels-photo-32588548.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Plumber fixing a leaking pipe"
+    },
+    {
+      "src": "https://images.pexels.com/photos/41329784/pexels-photo-41329784.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Water heater installed in a utility room"
+    },
+    {
+      "src": "https://images.pexels.com/photos/220612/pexels-photo-220612.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Close-up of a sink drain"
+    }
+  ],
   "faq": [
     {
       "q": "Do you offer free estimates?",
@@ -149,7 +163,8 @@
   },
   "demo": true,
   "seo": {
-    "businessType": "Plumber"
+    "businessType": "Plumber",
+    "heroAlt": "Plumber tightening a pipe fitting with a wrench"
   },
   "assistant": {
     "id": "64693407-268f-41dc-b17d-15bd4170358e"

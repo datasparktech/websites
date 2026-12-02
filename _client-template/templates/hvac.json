@@ -48,7 +48,7 @@
     "primaryCta": "call",
     "ctaText": "Schedule service",
     "logo": "",
-    "heroImage": "https://images.pexels.com/photos/6471913/pexels-photo-6471913.jpeg?auto=compress&cs=tinysrgb&w=1600",
+    "heroImage": "https://images.pexels.com/photos/5463575/pexels-photo-5463575.jpeg?auto=compress&cs=tinysrgb&w=1600",
     "theme": {
       "primary": "#0E5FA8",
       "accent": "#38D6F5",
@@ -111,16 +111,16 @@
   },
   "gallery": [
     {
-      "src": "https://images.pexels.com/photos/6471911/pexels-photo-6471911.jpeg?auto=compress&cs=tinysrgb&w=1000",
-      "alt": "HVAC technician checking a system with gauges"
+      "src": "https://images.pexels.com/photos/32497161/pexels-photo-32497161.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Technician servicing an AC condenser"
     },
     {
-      "src": "https://images.pexels.com/photos/5463585/pexels-photo-5463585.jpeg?auto=compress&cs=tinysrgb&w=1000",
-      "alt": "Technician testing an air conditioner with a multimeter"
+      "src": "https://images.pexels.com/photos/5463581/pexels-photo-5463581.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Technician inspecting an outdoor unit"
     },
     {
       "src": "https://images.pexels.com/photos/7347538/pexels-photo-7347538.jpeg?auto=compress&cs=tinysrgb&w=1000",
-      "alt": "Technician repairing a wall-mounted AC unit"
+      "alt": "Technician repairing a wall-mounted AC"
     }
   ],
   "faq": [
@@ -164,7 +164,7 @@
   "demo": true,
   "seo": {
     "businessType": "HVACBusiness",
-    "heroAlt": "Technician repairing an outdoor air conditioning unit"
+    "heroAlt": "Technician checking an outdoor air conditioning unit"
   },
   "templateSlug": "hvac"
 }

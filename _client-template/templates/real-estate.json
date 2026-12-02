@@ -65,28 +65,36 @@
       "slug": "buying-a-home",
       "short": "Find it, win it.",
       "details": "Search, tours, offers and negotiation, guided step by step.",
-      "price": "No cost to buyers"
+      "price": "No cost to buyers",
+      "image": "https://images.pexels.com/photos/7579192/pexels-photo-7579192.jpeg?auto=compress&cs=tinysrgb&w=900",
+      "imageAlt": "Couple holding the keys to their new home"
     },
     {
       "name": "Selling a Home",
       "slug": "selling-a-home",
       "short": "Top dollar, less stress.",
       "details": "Pricing strategy, staging advice and pro marketing.",
-      "price": "Free valuation"
+      "price": "Free valuation",
+      "image": "https://images.pexels.com/photos/8469940/pexels-photo-8469940.jpeg?auto=compress&cs=tinysrgb&w=900",
+      "imageAlt": "Home for sale sign in front of a house"
     },
     {
       "name": "Relocation",
       "slug": "relocation",
       "short": "Moving to Charlotte?",
       "details": "Neighborhood tours and guidance for out-of-town buyers.",
-      "price": "Consultation"
+      "price": "Consultation",
+      "image": "https://images.pexels.com/photos/4554377/pexels-photo-4554377.jpeg?auto=compress&cs=tinysrgb&w=900",
+      "imageAlt": "Couple unpacking moving boxes in their new home"
     },
     {
       "name": "Investment Property",
       "slug": "investment-property",
       "short": "Build your portfolio.",
       "details": "Rental analysis and deal sourcing for investors.",
-      "price": "Consultation"
+      "price": "Consultation",
+      "image": "https://images.pexels.com/photos/15048771/pexels-photo-15048771.jpeg?auto=compress&cs=tinysrgb&w=900",
+      "imageAlt": "Row of family homes on a sunny street"
     }
   ],
   "about": {

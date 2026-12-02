@@ -48,7 +48,7 @@
     "primaryCta": "call",
     "ctaText": "Book a session",
     "logo": "",
-    "heroImage": "https://images.pexels.com/photos/36697247/pexels-photo-36697247.jpeg?auto=compress&cs=tinysrgb&w=1600",
+    "heroImage": "https://images.pexels.com/photos/35875037/pexels-photo-35875037.jpeg?auto=compress&cs=tinysrgb&w=1600",
     "theme": {
       "primary": "#3E3A36",
       "accent": "#D6A77A",
@@ -111,16 +111,16 @@
   },
   "gallery": [
     {
-      "src": "https://images.pexels.com/photos/39714849/pexels-photo-39714849.jpeg?auto=compress&cs=tinysrgb&w=1000",
-      "alt": "Behind the scenes of a studio photo shoot"
+      "src": "https://images.pexels.com/photos/12623304/pexels-photo-12623304.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Family portrait session in a garden"
     },
     {
-      "src": "https://images.pexels.com/photos/17094508/pexels-photo-17094508.jpeg?auto=compress&cs=tinysrgb&w=1000",
-      "alt": "Photographer working with softbox lighting"
+      "src": "https://images.pexels.com/photos/39974547/pexels-photo-39974547.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Professional headshot"
     },
     {
-      "src": "https://images.pexels.com/photos/20419522/pexels-photo-20419522.jpeg?auto=compress&cs=tinysrgb&w=1000",
-      "alt": "Photographer setting up studio lighting"
+      "src": "https://images.pexels.com/photos/36026370/pexels-photo-36026370.jpeg?auto=compress&cs=tinysrgb&w=1000",
+      "alt": "Family walking together in a park"
     }
   ],
   "faq": [
@@ -164,7 +164,7 @@
   "demo": true,
   "seo": {
     "businessType": "ProfessionalService",
-    "heroAlt": "Photographer directing a model in a studio"
+    "heroAlt": "Family portrait outdoors at golden hour"
   },
   "templateSlug": "photographer"
 }

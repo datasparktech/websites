@@ -45,7 +45,7 @@
     "primaryCta": "call",
     "ctaText": "Get a free estimate",
     "logo": "",
-    "heroImage": "https://images.unsplash.com/photo-1734303023491-db8037a21f09?auto=format&fit=crop&w=1600&q=80",
+    "heroImage": "https://images.pexels.com/photos/37554739/pexels-photo-37554739.jpeg?auto=compress&cs=tinysrgb&w=1600",
     "theme": {
       "primary": "#166534",
       "accent": "#A3E635",
@@ -62,34 +62,43 @@
       "slug": "weekly-mowing",
       "short": "Mow, edge, trim and blow every week.",
       "details": "A consistent crew keeps your lawn sharp all season.",
-      "price": "From $45/visit"
+      "price": "From $45/visit",
+      "image": "https://images.pexels.com/photos/4162016/pexels-photo-4162016.jpeg?auto=compress&cs=tinysrgb&w=900",
+      "imageAlt": "Mowing a lawn with a red push mower"
     },
     {
       "name": "Seasonal Cleanups",
       "slug": "seasonal-cleanups",
       "short": "Spring and fall cleanups.",
       "details": "Leaf removal, bed cleanup, pruning and haul-away.",
-      "price": "Free estimate"
+      "price": "Free estimate",
+      "image": "https://images.pexels.com/photos/4488094/pexels-photo-4488094.jpeg?auto=compress&cs=tinysrgb&w=900",
+      "imageAlt": "Raking autumn leaves into a wheelbarrow"
     },
     {
       "name": "Landscape Design",
       "slug": "landscape-design",
       "short": "Beds, shrubs and curb appeal.",
       "details": "New beds, mulch, plants and stone borders, designed for Texas heat.",
-      "price": "Free estimate"
+      "price": "Free estimate",
+      "image": "https://images.pexels.com/photos/32172798/pexels-photo-32172798.jpeg?auto=compress&cs=tinysrgb&w=900",
+      "imageAlt": "Landscaped backyard with shrubs and flower beds"
     },
     {
       "name": "Irrigation Repair",
       "slug": "irrigation-repair",
       "short": "Sprinkler checks and fixes.",
       "details": "Head replacements, leak repair and smart controller setup.",
-      "price": "From $85"
+      "price": "From $85",
+      "image": "https://images.pexels.com/photos/30564467/pexels-photo-30564467.jpeg?auto=compress&cs=tinysrgb&w=900",
+      "imageAlt": "Sprinklers watering a lawn"
     }
   ],
   "about": {
     "heading": "The same crew, every visit",
     "text": "We’re a local team that treats your yard like our own, and we always show up when we say we will.",
-    "image": ""
+    "image": "https://images.pexels.com/photos/11534117/pexels-photo-11534117.jpeg?auto=compress&cs=tinysrgb&w=1000",
+    "imageAlt": "Landscaper planting in a garden bed"
   },
   "serviceAreas": [
     "Garland",
@@ -144,7 +153,8 @@
   },
   "demo": true,
   "seo": {
-    "businessType": "HomeAndConstructionBusiness"
+    "businessType": "HomeAndConstructionBusiness",
+    "heroAlt": "Lawn mower on a freshly cut green lawn"
   },
   "template": true,
   "templateLabel": "Evergreen",
