@@ -51,12 +51,26 @@ export async function planId(type: string, rpName: string) {
 
 export async function pickOs(type: "vps" | "dedicated") {
   const res = await rp("oses", type === "vps" ? "vps_os" : "dedicated_os", {});
-  const all: string[] = [];
-  const walk = (o: any) => { if (typeof o === "string") all.push(o); else if (o && typeof o === "object") Object.values(o).forEach(walk); };
-  walk(res.vps_os ?? res.dedicated_os ?? res);
-  const os = all.find((s) => /ubuntu.*(24|22)/i.test(s)) || all.find((s) => /ubuntu/i.test(s)) || all.find((s) => /debian/i.test(s)) || all.find((s) => /alma|rocky|centos/i.test(s));
+  const list = res.vps_os ?? res.dedicated_os ?? {};
+  const imgs: string[] = [];
+  for (const [k, v] of Object.entries(list as Record<string, any>)) { if (v && typeof v === "object" && Number(v.active ?? 1) === 1) imgs.push(String(v.image || k)); }
+  const os = imgs.find((s) => /ubuntu.*24/i.test(s)) || imgs.find((s) => /ubuntu.*22/i.test(s)) || imgs.find((s) => /ubuntu/i.test(s)) || imgs.find((s) => /debian/i.test(s)) || imgs.find((s) => /alma|rocky/i.test(s));
   if (!os) throw new Error("No supported OS returned by ResellersPanel");
   return os;
+}
+
+// Live stock for a dedicated server plan (null when it can't be checked).
+export async function dedicatedStock(rpName: string): Promise<number | null> {
+  if (!rpReady()) return null;
+  try {
+    const res = await rp("products", "get_dedicated", { no_prices: 1, offered: 1 });
+    const hit = items(res).find((p) => p._name.toLowerCase() === rpName.toLowerCase());
+    if (!hit) return 0;
+    const st = hit.stock;
+    if (st == null) return null;
+    let n = 0; const walk = (o: any) => { if (typeof o === "number" || /^\d+$/.test(String(o))) n += Number(o); else if (o && typeof o === "object") Object.values(o).forEach(walk); };
+    walk(st); return n;
+  } catch { return null; }
 }
 
 export async function freeUsername(seed: string) {

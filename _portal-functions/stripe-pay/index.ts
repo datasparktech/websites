@@ -6,7 +6,7 @@
 // Prices are always computed here, never taken from the browser.
 import { admin, cors, json, updateRepoConfig } from "./shared.ts";
 import { stripe, cents, customerFor, stripeReady } from "./stripe.ts";
-import { rp, rpReady, planId, pickOs, freeUsername, strongPassword } from "./rp.ts";
+import { rp, rpReady, planId, pickOs, freeUsername, strongPassword, dedicatedStock } from "./rp.ts";
 
 const db = admin();
 const MAIN = "https://websites.datasparktech.com";
@@ -130,7 +130,12 @@ Deno.serve(async (req) => {
     }
 
     const action = String(b.action || "");
-    if (action === "config") return json({ ok: true, ready: stripeReady(), hosting: HOSTING, tax: TAX });
+    if (action === "config") return json({ ok: true, ready: stripeReady(), hosting: HOSTING, tax: TAX, rp: rpReady() });
+    if (action === "stock") {
+      const out: Record<string, boolean> = {};
+      await Promise.all(Object.entries(PRODUCTS).filter(([, p]) => p.type === "dedicated").map(async ([k, p]) => { out[k] = (await dedicatedStock(p.rp)) !== 0; }));
+      return json({ ok: true, in_stock: out });
+    }
 
     // ---------- pay page / flash sale ----------
     if (action === "pay_checkout") {
@@ -186,6 +191,7 @@ Deno.serve(async (req) => {
       if (!name || !okEmail(email)) return json({ error: "Add your name and a valid email." }, 400);
       if (!b.agree) return json({ error: "Please accept the terms." }, 400);
       if (p.type === "ssl" && !/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(domain.replace(/^\*\./, ""))) return json({ error: "Enter the domain the certificate is for." }, 400);
+      if (p.type === "dedicated" && (await dedicatedStock(p.rp)) === 0) return json({ error: "That server is sold out right now. Pick another, or email connect@datasparktech.com and we'll tell you when it's back." }, 409);
       const price = productPrice(p, interval);
       const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || null;
       const { data: acct, error } = await db.from("hosting_accounts").insert({ signup_ip: ip, email, name, business, type: p.type, tier: key, plan_name: p.name, billing_interval: interval, price, wholesale: p.wholesale, provider: "resellerspanel", domain: domain || null, wants_move: !!b.move, move_details: clip(b.move_details, 1000) || null }).select().single();
