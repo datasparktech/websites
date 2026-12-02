@@ -994,7 +994,8 @@ PAGES['payment-thanks.html'] = ('Payment Received | DataSpark Tech LLC', 'Thank 
 <section class="sec"><div class="wrap narrow center">
   <div class="form-success" style="box-shadow:var(--shadow)"><div class="ok-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg></div>
   <h2>You&rsquo;re all set.</h2><p id="ty-ref">We&rsquo;ll confirm your payment and next steps by email within one business day. If you chose a monthly plan, PayPal will charge the same amount each month automatically.</p>
-  <div class="hero-ctas" style="justify-content:center"><a href="index.html" class="btn btn-primary">Back to home {ARROW}</a><a href="mailto:{EMAIL}" class="btn btn-line">Email us</a></div></div>
+  <p><b>Next step:</b> if you haven&rsquo;t sent us your business details yet, fill out the short website form (about 5 minutes) so we can start your preview right away.</p>
+  <div class="hero-ctas" style="justify-content:center"><a href="preview.html" class="btn btn-primary">Send my business details {ARROW}</a><a href="mailto:{EMAIL}" class="btn btn-line">Email us</a></div></div>
 </div></section>''')
 exec(open(os.path.join(SRC, 'growth.py')).read())
 for _p in ('index.html', 'work.html'):
