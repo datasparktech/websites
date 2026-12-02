@@ -230,6 +230,7 @@ for _s in TPL_ORDER:
     _f = os.path.join(_TPL_DIR, _s + '.json')
     if os.path.exists(_f): TEMPLATES.append((_s, _json.load(open(_f))))
 TPL_PRICE = 19
+STYLE_NAMES = {'rapid': 'Emergency-first', 'climate': 'Cool and warm', 'motion': 'Bold condensed', 'garage': 'Industrial', 'pulse': 'Neon athletic', 'grove': 'Organic serif', 'fresh': 'Bright and rounded', 'playful': 'Playful pastel', 'artisan': 'Kraft paper', 'bistro': 'Dark and gold', 'luxe': 'Arched serif', 'clinic': 'Clean clinical', 'ledger': 'Ruled ledger', 'estate': 'Editorial', 'gallery': 'Black and white gallery', 'aurora': 'Night glow'}
 def _tpl_card(slug, d):
     b, s, th = d['business'], d['site'], d['site'].get('theme', {})
     hero = s.get('heroImage', '').replace('w=1600', 'w=900')
@@ -238,10 +239,10 @@ def _tpl_card(slug, d):
     return f'''<article class="tpl reveal" data-ind="{A(ind)}" style="--p:{th.get('primary','#333')};--a:{th.get('accent','#f59e0b')};--k:{th.get('dark','#111')}">
   <div class="tpl-stage"><div class="tpl-frame">
     <div class="tpl-bar"><i></i><i></i><i></i><span>{label.lower().replace(' ','')}.template</span></div>
-    <div class="tpl-shot"><img src="{hero}" alt="{A(d.get('seo',{}).get('heroAlt',''))}" loading="lazy" decoding="async"><div class="tpl-over"><b>{b['name']}</b><span>{b['tagline']}</span><em>{A(s.get('ctaText','Get in touch'))}</em></div></div>
+    <div class="tpl-shot">{f'<img class="real" src="assets/img/templates/{slug}.jpg" alt="The {A(label)} template home page" width="1200" height="656" loading="lazy" decoding="async">' if os.path.exists(os.path.join(os.path.dirname(_TPL_DIR), '..', 'assets', 'img', 'templates', slug + '.jpg')) else f'<img src="{hero}" alt="{A(d.get("seo",{}).get("heroAlt",""))}" loading="lazy" decoding="async"><div class="tpl-over"><b>{b["name"]}</b><span>{b["tagline"]}</span><em>{A(s.get("ctaText","Get in touch"))}</em></div>'}</div>
   </div><div class="tpl-phone"><img src="{hero}" alt="" loading="lazy" decoding="async"><b>{b['name']}</b></div></div>
   <div class="tpl-body"><span class="cat">{ind}</span><h3>{label}</h3><p>{b['description']}</p>
-   <div class="tpl-meta"><span>{s.get('style','modern').title()} style</span><span>{th.get('font','')}</span><span>Scroll animations</span></div>
+   <div class="tpl-meta"><span>{STYLE_NAMES.get(s.get('style',''), s.get('style','modern').title())} design</span><span>Scroll animations</span><span>Mobile-ready</span></div>
    <div class="tpl-ctas"><a class="btn btn-glass" href="templates/{slug}/" target="_blank" rel="noopener">Live preview</a><a class="btn btn-primary" href="#use" data-use="{slug}">Use this template</a></div>
   </div>
 </article>'''
@@ -259,6 +260,7 @@ TPL_CSS = '''<style>
 .tpl-bar{display:flex;align-items:center;gap:6px;padding:8px 10px;background:#f1f3f6}.tpl-bar i{width:8px;height:8px;border-radius:50%;background:#cfd5dd}.tpl-bar span{margin-left:8px;font-size:11px;color:#64748b}
 .tpl-shot{position:relative;height:260px;overflow:hidden}.tpl-shot img{width:100%;height:100%;object-fit:cover;transform:scale(1.06);transition:transform 1.2s ease}
 .tpl:hover .tpl-shot img{transform:scale(1.14)}
+.tpl-shot img.real{object-fit:cover;object-position:top center;transform:none;transition:object-position 2.4s ease}.tpl:hover .tpl-shot img.real{transform:none}
 .tpl-over{position:absolute;inset:0;padding:22px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;color:#fff;background:linear-gradient(180deg,transparent 25%,color-mix(in srgb,var(--k) 88%,transparent))}
 .tpl-over b{font-size:20px;line-height:1.15}.tpl-over span{font-size:13px;opacity:.9}.tpl-over em{font-style:normal;font-weight:700;font-size:12px;align-self:flex-start;margin-top:6px;padding:7px 12px;border-radius:999px;background:var(--a);color:var(--k)}
 .tpl-phone{position:absolute;right:18px;bottom:-30px;width:96px;height:180px;border-radius:18px;border:5px solid #0b1220;background:#fff;overflow:hidden;transform:rotate(6deg) translateZ(40px);box-shadow:0 20px 40px -12px rgba(0,0,0,.6);transition:transform .6s cubic-bezier(.2,.8,.2,1)}

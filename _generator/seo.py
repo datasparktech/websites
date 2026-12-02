@@ -20,7 +20,7 @@ def crumb_name(page, title):
 def schema(page, title, desc, body, M):
     url = DOMAIN + ('/' if page == 'index.html' else '/' + page)
     org = {'@type': ['Organization', 'ProfessionalService'], '@id': ORG_ID, 'name': 'DataSpark Tech LLC', 'alternateName': 'DataSpark Tech',
-           'url': DOMAIN + '/', 'email': EMAIL, 'logo': {'@type': 'ImageObject', 'url': DOMAIN + '/assets/img/favicon.png'}, 'image': src('desk', 1200),
+           'url': DOMAIN + '/', 'email': EMAIL, 'logo': {'@type': 'ImageObject', 'url': DOMAIN + '/assets/img/favicon.png'}, 'image': 'https://websites.datasparktech.com/assets/img/og-designs.jpg',
            'description': 'Website design and local SEO for small and local service businesses. Free preview before you pay.',
            'priceRange': '$39-$350', 'address': {'@type': 'PostalAddress', 'addressLocality': 'Dallas', 'addressRegion': 'TX', 'addressCountry': 'US'},
            'areaServed': [{'@type': 'City', 'name': c + ', TX'} for c in AREAS] + [{'@type': 'Country', 'name': 'United States'}],
@@ -52,7 +52,7 @@ def schema(page, title, desc, body, M):
     if M.get('article'):
         a = M['article']
         g.append({'@type': 'BlogPosting', '@id': url + '#article', 'headline': a['title'][:110], 'description': strip(desc), 'mainEntityOfPage': {'@id': url + '#page'},
-                  'datePublished': a['published'], 'dateModified': a['modified'], 'image': M.get('image') or src('desk', 1200), 'inLanguage': 'en-US',
+                  'datePublished': a['published'], 'dateModified': a['modified'], 'image': M.get('image') or 'https://websites.datasparktech.com/assets/img/og-designs.jpg', 'inLanguage': 'en-US',
                   'author': {'@type': 'Organization', '@id': ORG_ID, 'name': 'DataSpark Tech LLC', 'url': DOMAIN + '/about.html'}, 'publisher': {'@id': ORG_ID},
                   'wordCount': len(a['text'].split())})
     if M.get('itemlist'):
