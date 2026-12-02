@@ -1,0 +1,2 @@
+-- Pending (Supabase asked for a confirmation that got no answer): client lead alerts, onboarding tasks, review booster.
+-- See conversation 2026-12-02; apply with apply_migration once confirmed.
