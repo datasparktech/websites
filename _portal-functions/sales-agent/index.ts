@@ -62,11 +62,12 @@ const leadFacts = (l: any) => {
 async function render(o: any, s: any) {
   const link = `${UNSUB_PAGE}?e=${b64u(o.to_email)}&t=${await token(o.to_email)}`;
   const body = o.body.trim();
-  const sig = [s.sender_name, `DataSpark Tech LLC · ${SITE}`, s.postal_address].filter(Boolean);
+  const brandOnly = /^datasparks?$/i.test(String(s.sender_name || "").trim());
+  const sig = [brandOnly ? null : s.sender_name, `DataSpark Tech LLC · ${SITE}`, s.postal_address].filter(Boolean);
   const text = `${body}\n\n--\n${sig.join("\n")}\n\nNot interested? Unsubscribe here and we won't email again: ${link}`;
   const html = `<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;color:#1d1a2b;max-width:560px">
 ${body.split(/\n{2,}/).map((p: string) => `<p style="margin:0 0 14px">${esc(p).replace(/\n/g, "<br>")}</p>`).join("")}
-<p style="margin:22px 0 0;color:#444">--<br><b>${esc(s.sender_name)}</b><br>DataSpark Tech LLC · <a href="https://${SITE}" style="color:#5b2bd6">${SITE}</a>${s.postal_address ? "<br>" + esc(s.postal_address) : ""}</p>
+<p style="margin:22px 0 0;color:#444">--<br>${brandOnly ? "" : `<b>${esc(s.sender_name)}</b><br>`}DataSpark Tech LLC · <a href="https://${SITE}" style="color:#5b2bd6">${SITE}</a>${s.postal_address ? "<br>" + esc(s.postal_address) : ""}</p>
 <p style="margin:18px 0 0;font-size:12px;color:#888">Not interested? <a href="${link}" style="color:#888">Unsubscribe</a> and we won't email again.</p></div>`;
   return { text, html, link };
 }
@@ -138,11 +139,13 @@ async function draft(lead_id: string) {
   const { data: existing } = await db.from("outreach").select("id,status").eq("lead_id", lead_id);
   if (existing?.some((x: any) => !["draft", "cancelled", "skipped"].includes(x.status))) throw new Error("This prospect already has an approved or sent sequence");
   const r = await claude(
-    `You write cold outreach emails for ${s.sender_name}, who runs DataSpark Tech, a small Dallas-area web design studio (${SITE}). ` +
+    (/^datasparks?$/i.test(String(s.sender_name || "").trim())
+      ? `You write cold outreach emails for DataSpark (DataSpark Tech), a small Dallas-area web design studio (${SITE}). Write as the DataSpark team ("we"). `
+      : `You write cold outreach emails for ${s.sender_name}, who runs DataSpark Tech, a small Dallas-area web design studio (${SITE}). `) +
     "Write like a real local person, not a marketer: plain text, short sentences, warm and direct. Rules: each email under 110 words; " +
     "no hype words (revolutionize, skyrocket, game-changer), no fake urgency, no claims you can't back up, no exclamation-point spam; " +
     "mention one specific, true detail about their business from the facts given; never invent facts; don't include a signature, address, phone or unsubscribe line " +
-    "(those are added automatically); end each email with just the first name on its own line. Subject lines: short, lowercase-friendly, not clickbait. " +
+    "(those are added automatically); end each email with the sender's first name on its own line (or just \"DataSpark\" when writing as the team). Subject lines: short, lowercase-friendly, not clickbait. " +
     "Reply with only <json>{...}</json>.",
     `${leadFacts(l)}\n\nCurrent offer: ${s.offer}\n\nWrite a 3-email sequence:\n` +
     `1) First touch: noticed they don't have a website of their own (or only a weak one), explain the offer in one or two lines, include the offer link once as a plain URL, and ask if they'd like one of the free spots.\n` +
@@ -209,7 +212,7 @@ async function tick() {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": `outreach-${o.id}` },
       body: JSON.stringify({
-        from: `${s.sender_name} at DataSpark Tech <${FROM_ADDR}>`, to: [o.to_email], reply_to: FROM_ADDR, subject: o.subject, text: m.text, html: m.html,
+        from: /^datasparks?$/i.test(String(s.sender_name || "").trim()) ? `DataSpark <${FROM_ADDR}>` : `${s.sender_name} at DataSpark Tech <${FROM_ADDR}>`, to: [o.to_email], reply_to: FROM_ADDR, subject: o.subject, text: m.text, html: m.html,
         headers: { "List-Unsubscribe": `<${FN_URL}?unsub=${b64u(o.to_email)}&t=${await token(o.to_email)}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
         tags: [{ name: "kind", value: "outreach" }, { name: "step", value: String(o.step) }],
       }),

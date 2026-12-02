@@ -670,15 +670,15 @@
           t.sort(function (a, b) { return (order[a.status] - order[b.status]) || ((b.urgent ? 1 : 0) - (a.urgent ? 1 : 0)); });
           var setStatus = function (x, st) { return async function (e) { e.stopPropagation(); try { await q(sb.from('support_tickets').update({ status: st, updated_at: new Date().toISOString() }).eq('id', x.id)); V.support(main); } catch (er) { DS.err(er); } }; };
           var open = t.filter(function (x) { return x.status === 'open'; }).length;
-          main.replaceChildren(head('Support tickets', open + ' open. Promise: reply within 1 business day (Mon-Fri 9-5 Central), same day for outages. Reply by email; customers get a DS- reference.', h('a', { class: 'btn ghost', href: '../status.html', target: '_blank', text: 'Status page' })),
+          main.replaceChildren(head('Support tickets', open + ' open. Promise: reply within 1 business day (Mon-Fri 9-5 Central), same day for outages. Open a ticket to reply; the customer gets a branded email from connect@datasparktech.com.', h('a', { class: 'btn ghost', href: '../status.html', target: '_blank', text: 'Status page' })),
             h('div', { class: 'card' }, table([
               ['Ticket', function (x) { return [h('b', { text: (x.urgent ? 'URGENT · ' : '') + x.ref + ' · ' + (x.topic || '') }), h('div', { class: 'small', text: (x.message || '').slice(0, 180) })]; }],
               ['From', function (x) { return [h('span', { text: x.name || '' }), h('div', { class: 'small muted', text: x.email + (x.domain ? ' · ' + x.domain : '') })]; }],
               ['Status', function (x) { return DS.badge(x.status); }], ['Opened', function (x) { return DS.when(x.created_at); }],
-              ['', function (x) { return h('div', { class: 'row' }, h('a', { class: 'btn sm', href: 'mailto:' + encodeURIComponent(x.email) + '?subject=' + encodeURIComponent('Re: [' + x.ref + '] ' + (x.topic || 'Your message')), text: 'Reply', onclick: function (e) { e.stopPropagation(); } }),
+              ['', function (x) { return h('div', { class: 'row' }, h('button', { class: 'btn sm', text: 'Open & reply', onclick: function (e) { e.stopPropagation(); ticketView(x, function () { V.support(main); }); } }),
                 x.status !== 'answered' ? h('button', { class: 'btn ghost sm', text: 'Answered', onclick: setStatus(x, 'answered') }) : null,
                 x.status !== 'closed' ? h('button', { class: 'btn ghost sm', text: 'Close', onclick: setStatus(x, 'closed') }) : h('button', { class: 'btn ghost sm', text: 'Reopen', onclick: setStatus(x, 'open') })); }]], t,
-              function (x) { DS.modal(x.ref + ' · ' + (x.topic || ''), h('div', {}, h('p', { class: 'small muted', text: (x.name || '') + ' · ' + x.email + (x.phone ? ' · ' + x.phone : '') + (x.domain ? ' · ' + x.domain : '') + ' · ' + DS.when(x.created_at) }), h('pre', { style: 'white-space:pre-wrap;font-family:inherit', text: x.message || '' })), []); })),
+              function (x) { ticketView(x, function () { V.support(main); }); })),
             h('div', { class: 'card' }, h('div', { class: 'toolbar' }, h('h2', { style: 'margin:0', text: 'Status page incidents' }), h('button', { class: 'btn sm', text: '+ Incident', onclick: function () { incidentForm(function () { V.support(main); }); } })),
               h('p', { class: 'small muted', text: 'Shown on websites.datasparktech.com/status.html for 30 days. Uptime bars update automatically every 30 minutes.' }),
               inc.length ? table([['Incident', function (x) { return [h('b', { text: x.title }), h('div', { class: 'small', text: x.body || '' })]; }], ['Type', function (x) { return DS.badge(x.severity); }], ['Started', function (x) { return DS.when(x.started_at); }],
@@ -1542,6 +1542,61 @@
           if (!form.reportValidity()) return;
           try { await q(sb.from('status_incidents').insert(nullify(DS.formData(form)))); m.remove(); DS.toast('Posted'); done(); } catch (e) { DS.err(e); }
         } })]);
+      }
+
+      // Support ticket thread with in-portal replies (sent as branded emails by the `support` function)
+      async function ticketView(x, done) {
+        var data;
+        try { data = await callFn('support', { action: 'thread', ticket_id: x.id }); } catch (e) { return DS.err(e); }
+        var t = data.ticket;
+        var bubble = function (who, when, text, cls) {
+          return h('div', { class: 'tk-msg ' + cls }, h('div', { class: 'tk-meta' }, h('b', { text: who }), h('span', { text: DS.when(when) })), h('div', { class: 'tk-body', text: text }));
+        };
+        var thread = h('div', { class: 'tk-thread' }, bubble((t.name || t.email) + ' (customer)', t.created_at, t.message || '', 'cust'));
+        data.replies.forEach(function (r) {
+          thread.append(r.kind === 'reply' ? bubble('DataSpark Support · ' + (r.author || ''), r.created_at, r.body, 'us')
+            : r.kind === 'note' ? bubble('Internal note · ' + (r.author || ''), r.created_at, r.body, 'note')
+            : bubble((t.name || t.email) + ' (customer, by email)', r.created_at, r.body, 'cust'));
+        });
+        var box = h('textarea', { style: 'min-height:150px', placeholder: 'Hi ' + ((t.name || '').split(' ')[0] || 'there') + ',\n\nThanks for reaching out...' });
+        var after = h('select', { style: 'margin:0;width:auto' }, opt(['answered', 'open', 'closed'], 'answered', ['Then mark answered', 'Then keep open', 'Then close']));
+        var mode = 'reply';
+        var tabs = h('div', { class: 'row', style: 'gap:6px;margin:14px 0 8px' });
+        var tabDefs = [['reply', 'Reply to customer'], ['note', 'Internal note'], ['customer', 'Log customer email']];
+        var sendBtn = h('button', { class: 'btn', text: 'Send reply' });
+        var preview = h('button', { class: 'btn ghost', text: 'Preview email' });
+        function setMode(m) {
+          mode = m;
+          Array.prototype.forEach.call(tabs.children, function (b, i) { b.className = 'btn sm ' + (tabDefs[i][0] === m ? '' : 'ghost'); });
+          sendBtn.textContent = m === 'reply' ? 'Send reply' : m === 'note' ? 'Save note' : 'Add to thread';
+          after.style.display = preview.style.display = m === 'reply' ? '' : 'none';
+          box.placeholder = m === 'reply' ? 'Hi ' + ((t.name || '').split(' ')[0] || 'there') + ',\n\nThanks for reaching out...' : m === 'note' ? 'Only your team sees this.' : 'Paste the reply the customer sent by email.';
+        }
+        tabDefs.forEach(function (d) { tabs.append(h('button', { type: 'button', class: 'btn sm ghost', text: d[1], onclick: function () { setMode(d[0]); } })); });
+        sendBtn.onclick = async function () {
+          if (box.value.trim().length < 2) return DS.toast('Write a message first', true);
+          sendBtn.disabled = true; var old = sendBtn.textContent; sendBtn.textContent = mode === 'reply' ? 'Sending...' : 'Saving...';
+          try {
+            await callFn('support', { action: mode, ticket_id: t.id, body: box.value, status_after: after.value });
+            DS.toast(mode === 'reply' ? 'Reply sent to ' + t.email : 'Saved');
+            m.remove(); done(); ticketView(Object.assign({}, x), done);
+          } catch (e) { DS.err(e); sendBtn.disabled = false; sendBtn.textContent = old; }
+        };
+        preview.onclick = async function () {
+          if (box.value.trim().length < 2) return DS.toast('Write a message first', true);
+          try {
+            var pv = await callFn('support', { action: 'preview', ticket_id: t.id, body: box.value });
+            var fr = h('iframe', { style: 'width:100%;height:560px;border:1px solid #e6e1f3;border-radius:12px;background:#f4f2fa' }); fr.srcdoc = pv.html;
+            DS.modal('Email preview · to ' + t.email, fr, []);
+          } catch (e) { DS.err(e); }
+        };
+        setMode('reply');
+        var info = h('p', { class: 'small muted', text: [t.name, t.email, t.phone, t.domain, 'via ' + (t.site || 'site')].filter(Boolean).join(' · ') });
+        var body = h('div', {}, h('div', { class: 'row', style: 'justify-content:space-between;align-items:center' }, info, DS.badge(t.status)), thread, tabs, box,
+          h('div', { class: 'row', style: 'margin-top:10px;align-items:center;gap:8px' }, after, preview));
+        var m = DS.modal((t.urgent ? 'URGENT · ' : '') + t.ref + ' · ' + (t.topic || ''), body, [sendBtn]);
+        m.querySelector('.modal').classList.add('wide');
+        setTimeout(function () { thread.scrollTop = thread.scrollHeight; }, 0);
       }
 
       function postForm(p, done) {
