@@ -406,7 +406,7 @@
               var card = h('div', { class: 'card' });
               var lim = a.limits || {};
               var status = a.status === 'active' ? h('span', { class: 'badge ok', text: 'Active' }) : a.status === 'past_due' ? h('span', { class: 'badge bad', text: 'Payment due' }) : DS.badge(a.status);
-              card.append(h('h2', {}, (a.type === 'wordpress' ? 'WordPress' : 'Website') + ' hosting: ' + NAMES[a.tier] + ' ', status),
+              card.append(h('h2', {}, (a.plan_name || ((a.type === 'wordpress' ? 'WordPress' : 'Website') + ' hosting: ' + NAMES[a.tier])) + ' ', status),
                 h('dl', { class: 'kv' },
                   h('dt', { text: 'Price' }), h('dd', { text: a.tier === 'free' ? 'Free' : DS.money(a.price) + ' per ' + a.billing_interval }),
                   a.current_period_end ? [h('dt', { text: 'Renews' }), h('dd', { text: DS.date(String(a.current_period_end).slice(0, 10)) })] : null,
@@ -454,6 +454,8 @@
                 } else card.append(h('p', { class: 'small muted', style: 'margin-top:14px', text: 'Want your own domain? Upgrade to Starter ($5/month) to connect it with free SSL.' }));
               }
               if (a.type === 'wordpress') card.append(h('div', { class: 'note', text: 'Our team sets up WordPress hosting and emails your login, usually within one business day. Need help? Open a request.' }));
+              var srv = ['vps', 'semi', 'dedicated', 'ssl'].indexOf(a.type) > -1;
+              if (srv) card.append(h('div', { class: 'note', text: a.type === 'ssl' ? 'Our team orders your certificate and emails you the verification step, usually within one business day.' : 'Our team sets up your server and emails your login details, usually within one business day. To change plans, open a request.' }));
               // plan management
               var tier = h('select', {}, ['starter', 'business', 'pro'].map(function (t) { return h('option', { value: t, text: NAMES[t] + ' - $' + PR[t] + '/mo or $' + PR[t] * 10 + '/yr', selected: t === a.tier }); }));
               var intv = h('select', {}, [['month', 'Monthly'], ['year', 'Yearly (2 months free)']].map(function (o) { return h('option', { value: o[0], text: o[1], selected: o[0] === (a.billing_interval || 'month') }); }));
@@ -463,9 +465,10 @@
                 try { var r = await fn('stripe-pay', { action: 'hosting_change', account_id: a.id, tier: tier.value, interval: intv.value }); if (r.url) { location.href = r.url; return; } DS.toast('Plan changed. Any difference is prorated on your next bill.'); VIEWS.hosting(main); }
                 catch (e) { DS.err(e); chg.disabled = false; }
               });
-              if (a.status !== 'cancelled') card.append(h('h3', { text: 'Plan', style: 'margin-top:18px' }), h('div', { class: 'row' }, tier, intv, chg,
+              if (srv && a.status !== 'cancelled') card.append(h('div', { class: 'row', style: 'margin-top:14px' }, a.stripe_customer_id ? h('button', { class: 'btn ghost', text: 'Manage billing', title: 'Update your card, download invoices or cancel', onclick: function () { billingPortal(this, { hosting: true, account_id: a.id }); } }) : null));
+              if (!srv && a.status !== 'cancelled') card.append(h('h3', { text: 'Plan', style: 'margin-top:18px' }), h('div', { class: 'row' }, tier, intv, chg,
                 a.stripe_customer_id ? h('button', { class: 'btn ghost', text: 'Manage billing', title: 'Update your card, download invoices or cancel', onclick: function () { billingPortal(this, { hosting: true, account_id: a.id }); } }) : null));
-              if (a.tier !== 'free' && a.status === 'active') {
+              if (!srv && a.tier !== 'free' && a.status === 'active') {
                 var mv = h('textarea', { rows: 2, placeholder: 'Where is your current site hosted? Anything we should know?' });
                 card.append(h('details', { style: 'margin-top:14px' }, h('summary', { text: 'Move my existing site for me (free)' }), mv,
                   h('button', { class: 'btn sm', style: 'margin-top:8px', text: 'Send move request', onclick: async function () { try { await fn('hosting', { action: 'move_request', account_id: a.id, details: mv.value }); DS.toast('Got it. We’ll email you within one business day.'); } catch (e) { DS.err(e); } } })));

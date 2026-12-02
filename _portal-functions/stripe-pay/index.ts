@@ -41,6 +41,21 @@ export const HOSTING: Record<string, { name: string; month: number }> = {
   pro: { name: "Pro", month: 25 },
 };
 const hostPrice = (tier: string, interval: string) => (interval === "year" ? HOSTING[tier].month * 10 : HOSTING[tier].month);
+// Servers and SSL resold from ResellersPanel (bought at wholesale from the reseller wallet after the customer pays).
+const PRODUCTS: Record<string, { type: string; name: string; month?: number; year?: number; wholesale: number; rp: string }> = {
+  vps_4: { type: "vps", name: "VPS 4 (4 GB RAM, 80 GB, 4 TB)", month: 24, wholesale: 12, rp: "KVM 4" },
+  vps_8: { type: "vps", name: "VPS 8 (8 GB RAM, 160 GB, 5 TB)", month: 44, wholesale: 24, rp: "KVM 8" },
+  vps_16: { type: "vps", name: "VPS 16 (16 GB RAM, 320 GB, 6 TB)", month: 84, wholesale: 48, rp: "KVM 16" },
+  semi_l: { type: "semi", name: "Semi-dedicated L", month: 29, wholesale: 15, rp: "Semi-dedicated L" },
+  semi_xl: { type: "semi", name: "Semi-dedicated XL", month: 45, wholesale: 25, rp: "Semi-dedicated XL" },
+  ded_e3: { type: "dedicated", name: "Dedicated Xeon E3 (4 cores, 16 GB, 2x240 GB SSD)", month: 119, wholesale: 70, rp: "Xeon E3 v5" },
+  ded_d: { type: "dedicated", name: "Dedicated Xeon D (8 cores, 16 GB ECC, 2x240 GB SSD)", month: 139, wholesale: 85, rp: "Xeon D" },
+  ded_s6: { type: "dedicated", name: "Dedicated Xeon Scalable (6 cores, 16 GB ECC, 2x240 GB NVMe)", month: 169, wholesale: 105, rp: "Xeon Scalable 6c" },
+  ssl_std: { type: "ssl", name: "SSL certificate (standard, 1 year)", year: 39, wholesale: 16, rp: "SSL Certificate" },
+  ssl_wild: { type: "ssl", name: "Wildcard SSL certificate (1 year)", year: 149, wholesale: 98, rp: "Wildcard SSL" },
+};
+const productPrice = (p: { month?: number; year?: number }, interval: string) => (p.year ? p.year : interval === "year" ? (p.month || 0) * 10 : p.month || 0);
+const planLabel = (a: any) => a.plan_name || `${a.type === "wordpress" ? "WordPress" : "Website"} Hosting ${HOSTING[a.tier]?.name || a.tier}`;
 
 // ---------- email (Resend) ----------
 async function mail(to: string[], subject: string, inner: string, idem: string, from = "DataSpark Tech <connect@datasparktech.com>") {
@@ -162,6 +177,29 @@ Deno.serve(async (req) => {
     }
 
     // ---------- hosting plans (domain store) ----------
+    if (action === "hosting_checkout" && b.product) {
+      const key = String(b.product), p = PRODUCTS[key];
+      if (!p) return json({ error: "Pick a plan" }, 400);
+      const interval = p.year ? "year" : b.interval === "year" ? "year" : "month";
+      const email = clip(b.email, 200).toLowerCase(), name = clip(b.name, 100), business = clip(b.business, 160), domain = clip(b.domain, 120).toLowerCase();
+      if (!name || !okEmail(email)) return json({ error: "Add your name and a valid email." }, 400);
+      if (!b.agree) return json({ error: "Please accept the terms." }, 400);
+      if (p.type === "ssl" && !/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(domain.replace(/^\*\./, ""))) return json({ error: "Enter the domain the certificate is for." }, 400);
+      const price = productPrice(p, interval);
+      const { data: acct, error } = await db.from("hosting_accounts").insert({ email, name, business, type: p.type, tier: key, plan_name: p.name, billing_interval: interval, price, wholesale: p.wholesale, provider: "resellerspanel", domain: domain || null, wants_move: !!b.move, move_details: clip(b.move_details, 1000) || null }).select().single();
+      if (error) throw error;
+      const label = `${p.name}${p.year ? "" : interval === "year" ? " (yearly)" : " (monthly)"}`;
+      const meta = { kind: "hosting", hosting_id: acct.id, tier: key, type: p.type, interval };
+      const s = await stripe("POST", "/checkout/sessions", {
+        mode: "subscription", customer: await customerFor(email, business || name, { hosting: "yes" }),
+        line_items: [lineItem(label, price, 1, interval as "month" | "year")],
+        subscription_data: { metadata: meta, description: label },
+        metadata: meta, success_url: `${STORE}/hosting.html?welcome={CHECKOUT_SESSION_ID}`, cancel_url: `${STORE}/hosting.html?cancelled=1#servers`,
+      });
+      await db.from("hosting_accounts").update({ stripe_session_id: s.id }).eq("id", acct.id);
+      return json({ ok: true, url: s.url });
+    }
+
     if (action === "hosting_checkout") {
       const tier = String(b.tier || ""), type = b.type === "wordpress" ? "wordpress" : "static", interval = b.interval === "year" ? "year" : "month";
       const email = clip(b.email, 200).toLowerCase(), name = clip(b.name, 100), business = clip(b.business, 160), domain = clip(b.domain, 120).toLowerCase();
@@ -171,7 +209,7 @@ Deno.serve(async (req) => {
       if (!b.agree) return json({ error: "Please accept the hosting terms." }, 400);
       const move = !!b.move && tier !== "free", moveDetails = clip(b.move_details, 1000);
       const price = hostPrice(tier, interval);
-      const { data: acct, error } = await db.from("hosting_accounts").insert({ email, name, business, type, tier, billing_interval: tier === "free" ? null : interval, price, domain: domain || null, wants_move: move, move_details: moveDetails || null }).select().single();
+      const { data: acct, error } = await db.from("hosting_accounts").insert({ email, name, business, type, tier, plan_name: `${type === "wordpress" ? "WordPress" : "Website"} Hosting ${HOSTING[tier].name}`, wholesale: type === "wordpress" ? ({ starter: 33, business: 42, pro: 84 } as any)[tier] : 0, provider: type === "wordpress" ? "resellerspanel" : "cloudflare", billing_interval: tier === "free" ? null : interval, price, domain: domain || null, wants_move: move, move_details: moveDetails || null }).select().single();
       if (error) throw error;
       if (tier === "free") {
         await activateHosting(acct.id, {});
@@ -219,6 +257,7 @@ Deno.serve(async (req) => {
       if (!who.isAdmin && !(await myHosting(who)).includes(id)) return json({ error: "Hosting account not found" }, 404);
       const { data: h } = await db.from("hosting_accounts").select("*").eq("id", id).single() as any;
       if (!HOSTING[tier] || tier === "free") return json({ error: "Pick a paid plan. To stop paying, cancel from Manage billing." }, 400);
+      if (!["static", "wordpress"].includes(h.type)) return json({ error: "To change a server or SSL plan, open a request and our team will switch it for you." }, 400);
       if (!h.stripe_subscription_id) {
         // free plan upgrading: start a new subscription through Checkout
         const label = `${h.type === "wordpress" ? "WordPress" : "Website"} Hosting - ${HOSTING[tier].name} (${interval === "year" ? "yearly" : "monthly"})`;
@@ -233,7 +272,7 @@ Deno.serve(async (req) => {
       await stripe("POST", `/subscriptions/${h.stripe_subscription_id}`, { proration_behavior: "create_prorations", cancel_at_period_end: false,
         items: [{ id: item.id, price_data: { currency: "usd", product: item.price.product, unit_amount: cents(hostPrice(tier, interval)), recurring: { interval } } }],
         metadata: { ...sub.metadata, tier, interval } });
-      await db.from("hosting_accounts").update({ tier, billing_interval: interval, price: hostPrice(tier, interval), updated_at: new Date().toISOString() }).eq("id", h.id);
+      await db.from("hosting_accounts").update({ tier, plan_name: `${h.type === "wordpress" ? "WordPress" : "Website"} Hosting ${HOSTING[tier].name}`, billing_interval: interval, price: hostPrice(tier, interval), updated_at: new Date().toISOString() }).eq("id", h.id);
       return json({ ok: true, changed: true });
     }
 
@@ -340,13 +379,18 @@ async function activateHosting(id: string, o: { customer?: string; subscription?
   if (o.subscription) { try { const sub = await stripe("GET", `/subscriptions/${o.subscription}`); periodEnd = new Date(sub.current_period_end * 1000).toISOString(); } catch { /* */ } }
   await db.from("hosting_accounts").update({ status: "active", client_id: client.id, stripe_customer_id: o.customer || null, stripe_subscription_id: o.subscription || null, current_period_end: periodEnd, updated_at: new Date().toISOString() }).eq("id", a.id);
   if (o.customer) await db.from("clients").update({ stripe_customer_id: o.customer }).eq("id", client.id).is("stripe_customer_id", null);
-  const plan = `${a.type === "wordpress" ? "WordPress" : "Website"} Hosting ${HOSTING[a.tier].name}`;
-  const steps = a.type === "wordpress"
+  const plan = planLabel(a);
+  const rp = PRODUCTS[a.tier]?.rp || (a.type === "wordpress" ? ({ starter: "Beginner", business: "Professional", pro: "Expert" } as any)[a.tier] + " (Cloud Hosting)" : "");
+  const steps = ["vps", "semi", "dedicated"].includes(a.type)
+    ? `<p>We're setting up your server now. You'll get your login details by email, usually within one business day${a.type === "dedicated" ? " (dedicated servers can take up to 3 business days)" : ""}.</p>`
+    : a.type === "ssl"
+    ? `<p>We're ordering your certificate for <b>${esc(a.domain || "your domain")}</b>. We'll email you the next step (a quick domain verification), usually within one business day.</p>`
+    : a.type === "wordpress"
     ? `<p>We're setting up your WordPress hosting now and will email your login within one business day${a.wants_move ? ", then move your existing site over for free" : ""}.</p>`
     : `<p><b>Next step:</b> sign in to your client portal with this email address and open <b>Hosting</b> to upload your site as a ZIP file. It goes live on a free address right away${a.tier === "free" ? "" : ", and we'll connect your own domain with free SSL"}.</p><p><a href="${PORTAL}#hosting" style="display:inline-block;background:#5B2EC9;color:#fff;padding:11px 18px;border-radius:10px;text-decoration:none;font-weight:600">Open my hosting</a></p>` +
       (a.wants_move ? `<p>You asked us to move your current site. Reply with where it's hosted now and we'll take care of it for free.</p>` : "");
-  await mail([a.email], `Your ${plan} is ready`, `<p>Hi ${esc((a.name || "").split(" ")[0] || "there")},</p><p>Welcome to DataSpark hosting. Your <b>${esc(plan)}</b> plan is active${a.price ? ` (${money(Number(a.price))}/${a.billing_interval})` : ""}.</p>${steps}<p>You can change or cancel your plan any time from the portal under Billing.</p>`, "host-welcome-" + a.id, "DataSpark Domains <domains@datasparktech.com>");
-  await adminMail(`New hosting: ${plan} - ${a.email}`, `<p>${esc(a.name)} &lt;${esc(a.email)}&gt; ${a.business ? "(" + esc(a.business) + ")" : ""}<br>${esc(plan)}, ${a.price ? money(Number(a.price)) + "/" + a.billing_interval : "free"}<br>Domain: ${esc(a.domain || "-")}<br>Move existing site: ${a.wants_move ? "YES - " + esc(a.move_details || "") : "no"}</p>${a.type === "wordpress" ? "<p><b>Action:</b> create the WordPress hosting account at ResellersPanel and email the customer their login.</p>" : ""}`, "host-admin-" + a.id);
+  await mail([a.email], `Your ${plan} is ready`, `<p>Hi ${esc((a.name || "").split(" ")[0] || "there")},</p><p>Welcome to DataSpark hosting. Your <b>${esc(plan)}</b> plan is active${a.price ? ` (${money(Number(a.price))}/${a.billing_interval})` : ""}.</p>${steps}<p>You can manage billing or cancel any time from your portal at <a href="${PORTAL}#hosting">websites.datasparktech.com/portal</a>.</p>`, "host-welcome-" + a.id, "DataSpark Domains <domains@datasparktech.com>");
+  await adminMail(`New hosting: ${plan} - ${a.email}`, `<p>${esc(a.name)} &lt;${esc(a.email)}&gt; ${a.business ? "(" + esc(a.business) + ")" : ""}<br>${esc(plan)}, ${a.price ? money(Number(a.price)) + "/" + a.billing_interval : "free"}<br>Domain: ${esc(a.domain || "-")}<br>Move existing site: ${a.wants_move ? "YES - " + esc(a.move_details || "") : "no"}</p>${a.provider === "resellerspanel" ? `<p><b>Action:</b> in ResellersPanel, use Buy @ Wholesale to order <b>${esc(rp)}</b> for this customer (wholesale about ${money(Number(a.wholesale || 0))}${a.type === "ssl" || a.type === "wordpress" ? "/yr" : "/mo"}), then email them their login and add a note in Admin → Hosting.</p>` : ""}`, "host-admin-" + a.id);
   await db.from("leads").insert({ source: "hosting", stage: "won", name: a.name, email: a.email, business: a.business, website: a.domain, client_id: client.id, message: `Signed up for ${plan}${a.wants_move ? " and wants their site moved" : ""}.` }).then(() => {}, () => {});
 }
 
@@ -370,7 +414,7 @@ async function handleEvent(ev: any) {
     }
     if (h) {
       await db.from("hosting_accounts").update({ status: "active", current_period_end: o.lines?.data?.[0]?.period?.end ? new Date(o.lines.data[0].period.end * 1000).toISOString() : h.current_period_end, updated_at: new Date().toISOString() }).eq("id", h.id);
-      await recordPayment({ client_id: h.client_id, event_type: type, paypal_id: o.id, amount, status: "paid", method: "card", paid_on: new Date().toISOString().slice(0, 10), note: "Hosting: " + h.tier, raw: o });
+      await recordPayment({ client_id: h.client_id, event_type: type, paypal_id: o.id, amount, status: "paid", method: "card", paid_on: new Date().toISOString().slice(0, 10), note: "Hosting: " + (h.plan_name || h.tier), raw: o });
       return;
     }
     const site = await siteForSub(o.subscription);
@@ -396,7 +440,7 @@ async function handleEvent(ev: any) {
     const { data: h } = await db.from("hosting_accounts").select("*").eq("stripe_subscription_id", o.id).maybeSingle();
     if (h) {
       await db.from("hosting_accounts").update({ status: "cancelled", updated_at: new Date().toISOString() }).eq("id", h.id);
-      await adminMail(`Hosting cancelled: ${h.email}`, `<p>${esc(h.type)} ${esc(h.tier)} hosting for ${esc(h.email)} was cancelled. ${h.type === "wordpress" ? "Cancel the ResellersPanel account." : "The site stays up for 7 days, then take it down."}</p>`, "host-cancel-" + h.id);
+      await adminMail(`Hosting cancelled: ${h.email}`, `<p>${esc(h.plan_name || h.type + " " + h.tier)} for ${esc(h.email)} was cancelled. ${h.provider === "resellerspanel" ? "Cancel the service in ResellersPanel (My Clients) so the wallet is not charged again." : "The site stays up for 7 days, then take it down."}</p>`, "host-cancel-" + h.id);
       return;
     }
     const site = await siteForSub(o.id); if (!site) return;

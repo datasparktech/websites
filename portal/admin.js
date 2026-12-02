@@ -661,15 +661,15 @@
           var j; try { j = await callFn('hosting', { action: 'admin_list' }); } catch (e) { return DS.err(e); }
           var A = j.accounts || [], act = A.filter(function (a) { return a.status === 'active'; });
           var mrr = act.reduce(function (t, a) { return t + (a.billing_interval === 'year' ? Number(a.price) / 12 : Number(a.price || 0)); }, 0);
-          var wp = A.filter(function (a) { return a.type === 'wordpress' && a.status === 'active' && !a.pages_url && !(a.notes || '').length; });
+          var wp = A.filter(function (a) { return a.provider === 'resellerspanel' && a.status === 'active' && !(a.notes || '').length; });
           var moves = A.filter(function (a) { return a.wants_move && a.status === 'active'; });
           main.replaceChildren(head('Hosting', 'Standalone hosting plans sold on domain.datasparktech.com.', h('a', { class: 'btn ghost', href: 'https://dashboard.stripe.com/subscriptions', target: '_blank', text: 'Stripe subscriptions' })),
             h('div', { class: 'grid g4', style: 'margin-bottom:16px' }, [['Active plans', act.length], ['Paying', act.filter(function (a) { return a.tier !== 'free'; }).length], ['Hosting MRR', DS.money(mrr)], ['Past due', A.filter(function (a) { return a.status === 'past_due'; }).length]].map(function (k) { return h('div', { class: 'stat' }, h('b', { text: String(k[1]) }), h('span', { text: k[0] })); })),
-            wp.length ? h('div', { class: 'note warn', text: wp.length + ' WordPress plan' + (wp.length > 1 ? 's need' : ' needs') + ' setting up at ResellersPanel. Add a note (e.g. the login sent) when done.' }) : null,
+            wp.length ? h('div', { class: 'note warn', text: wp.length + ' order' + (wp.length > 1 ? 's need' : ' needs') + ' setting up at ResellersPanel. Add a note (e.g. the login sent) when done.' }) : null,
             moves.length ? h('div', { class: 'note', text: moves.length + ' customer' + (moves.length > 1 ? 's want' : ' wants') + ' a free site move. See the Move column.' }) : null,
             h('div', { class: 'card' }, A.length ? table([
               ['Customer', function (a) { return h('div', {}, h('b', { text: a.business || a.name || '' }), h('div', { class: 'small muted', text: a.email })); }],
-              ['Plan', function (a) { return (a.type === 'wordpress' ? 'WordPress ' : 'Static ') + a.tier + (a.price ? ' · ' + DS.money(a.price) + '/' + a.billing_interval : ''); }],
+              ['Plan', function (a) { return (a.plan_name || a.type + ' ' + a.tier) + (a.price ? ' · ' + DS.money(a.price) + '/' + a.billing_interval : '') + (a.wholesale ? ' (cost ' + DS.money(a.wholesale) + ')' : ''); }],
               ['Status', function (a) { return DS.badge(a.status); }],
               ['Site', function (a) { return a.pages_url ? h('a', { href: a.pages_url, target: '_blank', text: a.pages_url.replace('https://', '') }) : '-'; }],
               ['Domain', function (a) { return a.domain || '-'; }],

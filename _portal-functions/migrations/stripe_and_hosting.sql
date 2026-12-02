@@ -7,3 +7,4 @@
 -- cron: domain-sync-nightly -> domains {action: cron_sync}
 -- Stripe: webhook we_1Ui818FUVdahNbCwhHEVMoR4 -> functions/v1/stripe-pay (events verified by refetch)
 --         portal configs bpc_1Ui81KFUVdahNbCwSGDBF3pM (clients, no cancel) / bpc_1Ui81KFUVdahNbCwGGNlMZay (hosting, cancel at period end)
+-- hosting_more_products: type adds vps, semi, dedicated, ssl; tier is free text (plan key); plan_name, wholesale, provider columns
