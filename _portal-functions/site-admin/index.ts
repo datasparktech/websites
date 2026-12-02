@@ -1,4 +1,4 @@
-// Admin-only actions: publish an approved edit, reject an edit, suspend / unsuspend a site.
+// Admin-only actions: publish an approved edit, reject an edit, suspend / unsuspend a site, design style, launch SEO, white-label.
 import { admin, cors, json, sanitizeContent, merge, updateRepoConfig } from "./shared.ts";
 
 Deno.serve(async (req) => {
@@ -73,6 +73,25 @@ Deno.serve(async (req) => {
     await db.from("sites").update({ live_url: s.live_url || dom, content: merge(s.content || {}, patch) }).eq("id", s.id);
     await log(s.client_id, s.id, "seo_launched", { domain: dom, verification: !!verification, github: gh });
     return json({ ok: true, github: gh, sitemap: dom + "/sitemap.xml" });
+  }
+
+  // white-label (reseller clients): hide the "Website by DataSpark" footer credit and brand client emails with the reseller's name
+  if (action === "white_label") {
+    const on = !!body.on, brand = String(body.brand || "").trim().slice(0, 60) || null;
+    if (on && !brand) return json({ error: "Enter the brand name to show in emails." }, 400);
+    const { data: c } = await db.from("clients").select("id").eq("id", body.client_id).single();
+    if (!c) return json({ error: "Client not found" }, 404);
+    await db.from("clients").update({ white_label: on, brand_name: brand }).eq("id", c.id);
+    const credit = on ? { text: "", url: "" } : { text: "Website by DataSpark Tech LLC", url: "https://websites.datasparktech.com" };
+    const { data: ss } = await db.from("sites").select("id,repo,content").eq("client_id", c.id);
+    const results = [];
+    for (const s of ss || []) {
+      const gh = await updateRepoConfig(s.repo, { credit }, on ? "White-label: hide footer credit" : "Restore footer credit");
+      await db.from("sites").update({ content: merge(s.content || {}, { credit }) }).eq("id", s.id);
+      results.push({ site: s.id, github: gh });
+    }
+    await log(c.id, (ss || [])[0]?.id || null as any, on ? "white_label_on" : "white_label_off", { brand, results });
+    return json({ ok: true, sites: results });
   }
 
   return json({ error: "Unknown action" }, 400);

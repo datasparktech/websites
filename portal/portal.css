@@ -207,3 +207,5 @@ table.mini td{padding:6px 4px;border-bottom:1px solid var(--line);font-size:14px
 .card input[type=color]{width:48px;min-width:48px;height:36px;padding:3px;border-radius:10px;cursor:pointer;background:#fff}
 .card input[type=color]:disabled{cursor:not-allowed}
 .card label.small{white-space:nowrap}
+/* newsletter preview */
+.nl-preview{background:#f6f4fb;border-radius:12px;padding:18px 20px}.nl-preview h3{margin:6px 0 12px;font-size:18px}.nl-preview p{margin:0 0 10px;line-height:1.6}

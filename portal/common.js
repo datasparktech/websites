@@ -42,7 +42,7 @@ window.DS = (function () {
   var date = function (d) { return d ? new Date(d.length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '-'; };
   var when = function (d) { return d ? new Date(d).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '-'; };
   var TONE = { live: 'ok', active: 'ok', paid: 'ok', published: 'ok', done: 'ok', preview: '', awaiting_payment: 'warn', submitted: 'warn', open: 'warn', in_progress: '', due: 'warn', pending: 'warn', expiring: 'warn',
-    suspended: 'bad', cancelled: 'bad', payment_failed: 'bad', rejected: 'bad', declined: 'bad', expired: 'bad', void: 'muted', transferred: 'muted', draft: 'muted' };
+    suspended: 'bad', cancelled: 'bad', payment_failed: 'bad', rejected: 'bad', declined: 'bad', expired: 'bad', void: 'muted', transferred: 'muted', draft: 'muted', overdue: 'bad', sent: 'ok' };
   function badge(s) { return h('span', { class: 'badge ' + (TONE[s] || ''), text: String(s || '-').replace(/_/g, ' ') }); }
   function err(e) { console.error(e); toast((e && e.message) || 'Something went wrong', true); }
   function modal(title, body, actions) {

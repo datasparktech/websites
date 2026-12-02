@@ -43,10 +43,10 @@
 
       var myRole = 'owner';
       if (client.owner_user !== session.user.id) { var mm = await q(sb.from('client_members').select('role').eq('client_id', client.id).eq('user_id', session.user.id)); myRole = (mm[0] || {}).role || 'staff'; }
-      var HIDE = myRole === 'staff' ? ['billing', 'quotes', 'logins', 'referrals', 'account'] : [];
+      var HIDE = myRole === 'staff' ? ['invoicing', 'billing', 'quotes', 'logins', 'referrals', 'account'] : [];
       var nav = DS.shell(root, prof, [
         { id: 'overview', label: 'My website' }, { id: 'start', label: 'Get started' }, { id: 'health', label: 'Site health' }, { id: 'leads', label: 'Leads' }, { id: 'assistant', label: 'Chat assistant' }, { id: 'edit', label: 'Edit content' }, { id: 'requests', label: 'Requests' },
-        { id: 'report', label: 'Monthly report' }, { id: 'reviews', label: 'Review booster' }, { id: 'billing', label: 'Billing & plan' }, { id: 'quotes', label: 'Quotes' },
+        { id: 'report', label: 'Monthly report' }, { id: 'reviews', label: 'Review booster' }, { id: 'social', label: 'Social posts' }, { id: 'newsletter', label: 'Newsletter' }, { id: 'invoicing', label: 'Invoice customers' }, { id: 'billing', label: 'Billing & plan' }, { id: 'quotes', label: 'Quotes' },
         { id: 'files', label: 'Files' }, { id: 'logins', label: 'My logins' }, { id: 'domains', label: 'Domains' }, { id: 'hosting', label: 'Hosting' }, { id: 'team', label: 'Team' },
         { id: 'referrals', label: 'Refer & earn $50' }, { id: 'account', label: 'Ownership & account' }, { id: 'help', label: 'Help' }
       ].filter(function (n) { return HIDE.indexOf(n.id) < 0; }), function (id, main) { return VIEWS[id](main); });
@@ -747,8 +747,215 @@
                     h('button', { class: 'btn ghost', text: 'Email it', onclick: function () { if (!urlIn.value.trim()) return DS.toast('Add your review link first', true); log('email'); location.href = 'mailto:?subject=' + encodeURIComponent('Thank you from ' + client.business_name) + '&body=' + encodeURIComponent(msg.value); } }),
                     h('button', { class: 'btn ghost', text: 'Copy', onclick: function () { navigator.clipboard.writeText(msg.value).then(function () { DS.toast('Copied'); log('copy'); }); } })),
                   h('p', { class: 'small muted', text: 'Text opens your phone’s messages app. Best times to ask: right after a finished job or a happy visit.' }),
-                  h('h2', { style: 'margin-top:20px', text: 'Sent' }), h('p', { text: sent.length + ' review request' + (sent.length === 1 ? '' : 's') + ' sent' + (sent[0] ? ', last on ' + DS.date(sent[0].created_at) : '') + '.' }))));
+                  h('h2', { style: 'margin-top:20px', text: 'Sent' }), h('p', { text: sent.length + ' review request' + (sent.length === 1 ? '' : 's') + ' sent' + (sent[0] ? ', last on ' + DS.date(sent[0].created_at) : '') + '.' }))),
+              bulkCard());
+            function bulkCard() {
+              var list = h('textarea', { style: 'min-height:130px', placeholder: 'Maria Lopez, maria@example.com\njohn@example.com\nSam Lee <sam@example.com>' });
+              var out = h('p', { class: 'small muted' });
+              var btn = h('button', { class: 'btn', text: 'Send review emails', onclick: async function () {
+                if (!(s.google_review_url || urlIn.value.trim())) return DS.toast('Save your review link first', true);
+                var people = list.value.split(/\n+/).map(function (line) {
+                  var m = line.match(/[^\s<>,;]+@[^\s<>,;]+\.[a-z]{2,}/i); if (!m) return null;
+                  var name = line.replace(m[0], '').replace(/[<>,;"]/g, ' ').replace(/\s+/g, ' ').trim();
+                  return { email: m[0], name: name };
+                }).filter(Boolean);
+                if (!people.length) return DS.toast('Add at least one email address', true);
+                if (people.length > 50) return DS.toast('Up to 50 people a day, please split the list', true);
+                if (!confirm('Email a review request to ' + people.length + ' customer' + (people.length > 1 ? 's' : '') + ' from ' + client.business_name + '?')) return;
+                btn.disabled = true;
+                try {
+                  var r = await sb.rpc('request_reviews', { p_site: s.id, p_people: people });
+                  if (r.error) throw r.error;
+                  var n = r.data || 0, skipped = people.length - n;
+                  out.textContent = n + ' email' + (n === 1 ? '' : 's') + ' queued. They go out within 5 minutes.' + (skipped ? ' ' + skipped + ' skipped (already asked this month, opted out, or over the daily limit).' : '');
+                  DS.toast(n + ' review request' + (n === 1 ? '' : 's') + ' on the way'); list.value = '';
+                } catch (e) { DS.err(e); } finally { btn.disabled = false; }
+              } });
+              return h('div', { class: 'card', style: 'margin-top:16px' }, h('h2', { text: '3. Let us email them for you' }),
+                h('p', { class: 'small muted', text: 'Paste customers below, one per line (name and email). We send a short thank-you email with your review button, from ' + client.business_name + '. Replies come straight to you. Each customer is asked at most once a month, up to 50 a day.' }),
+                DS.field('Customers', list), h('div', { class: 'row' }, btn), out);
+            }
           });
+        },
+
+        social: async function (main) {
+          // Ready-to-post drafts built from the website's own content (no AI, no account connection). The owner picks, edits, copies and posts.
+          pickSite(main, async function (s, sel) {
+            var c = s.content || {}, b = c.business || {};
+            var biz = b.name || client.business_name, city = (b.address || {}).city || (c.serviceAreas || [])[0] || '', phone = b.phone || '';
+            var svcs = (c.services || []).filter(function (x) { return x && x.name; });
+            var url = s.live_url || s.domain || '', review = s.google_review_url || (b.social || {}).google || '';
+            var month = new Date().toLocaleDateString('en-US', { month: 'long' }), m = new Date().getMonth();
+            var season = m < 2 || m === 11 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'fall';
+            var inCity = city ? ' in ' + city : '', link = url ? '\n\n👉 ' + (/^https?:/.test(url) ? url : 'https://' + url) : '', call = phone ? ' Call ' + phone + ' or' : '';
+            var pick = function (arr, i) { return arr.length ? arr[i % arr.length] : null; };
+            var ideas = [];
+            svcs.forEach(function (x, i) {
+              ideas.push({ tag: 'Service spotlight', text: 'Did you know ' + biz + ' offers ' + x.name.toLowerCase() + inCity + '? ' + (x.short || '') + '\n\n' + (call ? call.trim() + ' message us' : 'Message us') + ' to get started.' + link });
+              if (x.price) ideas.push({ tag: 'Pricing', text: 'Straightforward pricing, no surprises: ' + x.name + ' starts at ' + x.price + '.\n\nQuestions? We’re happy to help.' + link });
+            });
+            var top = pick(svcs, 0);
+            ideas.push(
+              { tag: 'Seasonal', text: season.charAt(0).toUpperCase() + season.slice(1) + ' is here! ' + (top ? 'It’s a great time to think about ' + top.name.toLowerCase() + '. ' : '') + 'Book now before the schedule fills up.' + link },
+              { tag: 'Thank you', text: 'A big thank you to everyone' + inCity + ' who chose ' + biz + ' this ' + month + '. Supporting a local business means the world to us. ❤️' },
+              { tag: 'Reviews', text: 'Happy with your experience at ' + biz + '? A quick Google review helps neighbors find us and takes about a minute. Thank you!' + (review ? '\n\n⭐ ' + review : '') },
+              { tag: 'Behind the scenes', text: '[Add a photo of your team or your work]\n\nMeet the people behind ' + biz + '. We take pride in doing the job right' + inCity + ', every time.' },
+              { tag: 'Tip', text: 'Quick tip from ' + biz + ': [share one practical tip your customers would find useful]. Questions? Ask us anything in the comments!' },
+              { tag: 'Before & after', text: '[Add a before and after photo]\n\nAnother job done right' + inCity + '. Swipe to see the difference! Want results like this?' + link },
+              { tag: 'FAQ', text: (c.faq && c.faq[0] ? 'Q: ' + c.faq[0].q + '\nA: ' + c.faq[0].a : 'We get asked this a lot: [question]. Here’s the answer: [answer].') + link },
+              { tag: 'Service area', text: biz + ' proudly serves ' + ((c.serviceAreas || []).slice(0, 6).join(', ') || city || 'our community') + '. Not sure if we cover your area? Just ask!' + link },
+              { tag: 'Hiring / community', text: '[Share a local event, charity or milestone]\n\nWe love being part of the' + (city ? ' ' + city : '') + ' community. 💪' });
+            var box = h('div', { class: 'grid g2' }, ideas.map(function (it) {
+              var ta = h('textarea', { style: 'min-height:150px', text: it.text });
+              return h('div', { class: 'card' }, h('div', { class: 'row', style: 'justify-content:space-between' }, h('b', { text: it.tag }), h('span', { class: 'small muted', text: ta.value.length + ' chars' })), ta,
+                h('div', { class: 'row' }, h('button', { class: 'btn sm', text: 'Copy', onclick: function () { navigator.clipboard.writeText(ta.value).then(function () { DS.toast('Copied. Paste it into Facebook, Instagram or your Google profile.'); }); } }),
+                  h('a', { class: 'btn ghost sm', href: 'https://www.facebook.com/', target: '_blank', rel: 'noopener', text: 'Open Facebook' }),
+                  h('a', { class: 'btn ghost sm', href: 'https://business.google.com/', target: '_blank', rel: 'noopener', text: 'Google profile' })));
+            }));
+            main.replaceChildren(head('Social posts', 'Ready-made posts written from your website. Edit, copy and post. Fill in anything in [brackets] first.', sel || null),
+              svcs.length ? null : h('div', { class: 'note', text: 'Add your services in Edit content and these posts get more specific.' }),
+              h('p', { class: 'small muted', text: 'Tip: posts with a real photo of your work get far more reach. Aim for 2 to 3 posts a week.' }), box);
+          });
+        },
+
+        newsletter: async function (main) {
+          var pro = sites.some(function (s) { return s.plan === 'pro'; });
+          var R = await Promise.all([
+            q(sb.from('newsletters').select('*').eq('client_id', client.id).order('created_at', { ascending: false }).limit(50)),
+            q(sb.from('client_leads').select('email,status').eq('client_id', client.id).not('email', 'is', null)),
+            q(sb.from('newsletter_optouts').select('email').eq('client_id', client.id))
+          ]);
+          var list = R[0], optouts = R[2].map(function (o) { return o.email; });
+          var leadEmails = R[1].filter(function (l) { return l.status !== 'spam' && optouts.indexOf(String(l.email).toLowerCase()) < 0; }).map(function (l) { return String(l.email).toLowerCase(); });
+          leadEmails = leadEmails.filter(function (e, i) { return leadEmails.indexOf(e) === i; });
+          var subj = h('input', { maxlength: 150, placeholder: 'Spring special: 15% off AC tune-ups' });
+          var body = h('textarea', { style: 'min-height:220px', placeholder: 'Hi there,\n\nWrite your news, offer or tips here. Blank lines start a new paragraph. Links like https://... become clickable.\n\nThanks,\n' + client.business_name });
+          var useLeads = h('input', { type: 'checkbox', checked: true });
+          var extra = h('textarea', { style: 'min-height:90px', placeholder: 'More customer emails, one per line or separated by commas' });
+          var editing = null;
+          function emails() { return (extra.value.match(/[^\s<>,;]+@[^\s<>,;]+\.[a-z]{2,}/gi) || []).map(function (e) { return e.toLowerCase(); }); }
+          async function save() {
+            if (subj.value.trim().length < 3 || body.value.trim().length < 10) throw new Error('Add a subject and a message first.');
+            var d = { client_id: client.id, site_id: siteIds[0] || null, subject: subj.value.trim(), body: body.value.trim(), created_by: session.user.id };
+            if (editing) { await q(sb.from('newsletters').update(d).eq('id', editing)); return editing; }
+            var r = await q(sb.from('newsletters').insert(d).select('id').single()); editing = r.id; return r.id;
+          }
+          var sendBtn = h('button', { class: 'btn', text: 'Send newsletter', onclick: async function () {
+            if (!pro) return DS.toast('Newsletters are part of the Pro plan.', true);
+            var n = (useLeads.checked ? leadEmails.length : 0) + emails().length;
+            if (!window.confirm('Send "' + subj.value.trim() + '" to about ' + n + ' people? This can’t be undone.')) return;
+            sendBtn.disabled = true;
+            try { var id = await save(); var r = await sb.rpc('send_newsletter', { p_id: id, p_extra: emails(), p_include_leads: useLeads.checked }); if (r.error) throw r.error; DS.toast('Sent to ' + r.data + ' people. Emails go out over the next few minutes.'); VIEWS.newsletter(main); }
+            catch (e) { DS.err(e); } finally { sendBtn.disabled = false; }
+          } });
+          var draftBtn = h('button', { class: 'btn ghost', text: 'Save draft', onclick: async function () { try { await save(); DS.toast('Draft saved'); } catch (e) { DS.err(e); } } });
+          var previewBox = h('div', { class: 'nl-preview' });
+          function preview() {
+            previewBox.replaceChildren(h('p', { class: 'small muted', text: 'From: ' + client.business_name + ' · Replies go to ' + (client.email || 'you') }), h('h3', { text: subj.value || 'Your subject' }),
+              (body.value || 'Your message').split(/\n{2,}/).map(function (p) { return h('p', { style: 'white-space:pre-wrap', text: p }); }), h('p', { class: 'small muted', text: 'Every email has an unsubscribe link at the bottom.' }));
+          }
+          subj.addEventListener('input', preview); body.addEventListener('input', preview); preview();
+          main.replaceChildren(head('Newsletter', 'Email your customers news, offers and tips. Sent from your business name; replies come to you.'),
+            pro ? null : h('div', { class: 'note row', style: 'justify-content:space-between' }, h('span', { text: 'Newsletters are included in the Pro plan ($59/mo). You can write and save drafts now.' }), h('button', { class: 'btn sm', text: 'See plans', onclick: function () { nav.select('billing'); } })),
+            h('div', { class: 'grid g2' },
+              h('div', { class: 'card' }, h('h2', { text: 'Write' }), DS.field('Subject', subj), DS.field('Message', body),
+                h('h2', { style: 'margin-top:18px', text: 'Who gets it' }),
+                h('label', { class: 'f', style: 'font-weight:500' }, useLeads, ' People who contacted you through your website (' + leadEmails.length + ')'),
+                DS.field('Add more emails', extra, 'Only people who agreed to hear from you.'),
+                h('p', { class: 'small muted', text: optouts.length + ' unsubscribed and always skipped. Up to 500 people per send, 2 sends a day.' }),
+                h('div', { class: 'row' }, sendBtn, draftBtn)),
+              h('div', { class: 'card' }, h('h2', { text: 'Preview' }), previewBox)),
+            h('div', { class: 'card', style: 'margin-top:16px' }, h('h2', { text: 'Past newsletters' }),
+              list.length ? h('table', {}, h('tr', {}, ['Subject', 'Status', 'Sent to', 'Date', ''].map(function (t) { return h('th', { text: t }); })),
+                list.map(function (n) {
+                  return h('tr', {}, h('td', { text: n.subject }), h('td', {}, DS.badge(n.status)), h('td', { text: n.status === 'sent' ? n.recipients + ' people' : '-' }), h('td', { text: DS.date(n.sent_at || n.created_at) }),
+                    h('td', {}, h('button', { class: 'btn ghost sm', text: n.status === 'sent' ? 'Reuse' : 'Edit', onclick: function () { editing = n.status === 'sent' ? null : n.id; subj.value = n.subject; body.value = n.body; preview(); window.scrollTo(0, 0); } })));
+                })) : h('p', { class: 'empty', text: 'No newsletters yet. Your first one is a great place to share a seasonal offer.' })));
+        },
+
+        invoicing: async function (main) {
+          var pro = sites.some(function (s) { return s.plan === 'pro'; });
+          var list = await q(sb.from('client_invoices').select('*').eq('client_id', client.id).order('created_at', { ascending: false }).limit(200));
+          var box = h('div');
+          var money = DS.money;
+          function totals(items, rate) { var sub = items.reduce(function (a, it) { return a + (Number(it.qty) || 0) * (Number(it.price) || 0); }, 0); var tax = Math.round(sub * (Number(rate) || 0)) / 100; return { sub: Math.round(sub * 100) / 100, tax: tax, total: Math.round((sub + tax) * 100) / 100 }; }
+          function printable(inv) {
+            var e = function (x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+            var rows = (inv.items || []).map(function (it) { return '<tr><td>' + e(it.desc) + '</td><td class="r">' + e(it.qty) + '</td><td class="r">' + money(it.price) + '</td><td class="r">' + money(it.qty * it.price) + '</td></tr>'; }).join('');
+            var w = window.open('', '_blank'); if (!w) return DS.toast('Allow pop-ups to print', true);
+            w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Invoice ' + e(inv.number) + '</title><style>body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#1d1a2b;max-width:760px;margin:40px auto;padding:0 24px}h1{font-size:28px;margin:0}table{width:100%;border-collapse:collapse;margin:24px 0}th,td{padding:10px 8px;border-bottom:1px solid #e6e1f3;text-align:left}.r{text-align:right}.top{display:flex;justify-content:space-between;gap:24px}.muted{color:#6b6780}.tot td{border:0}.pay{display:inline-block;background:#1d1a2b;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none}@media print{.pay{border:1px solid #1d1a2b;color:#1d1a2b;background:none}}</style></head><body>' +
+              '<div class="top"><div><h1>' + e(client.business_name) + '</h1><p class="muted">' + e(client.email || '') + (client.phone ? '<br>' + e(client.phone) : '') + '</p></div><div style="text-align:right"><h1>Invoice</h1><p class="muted">' + e(inv.number) + '<br>Issued ' + e(DS.date(inv.issue_date)) + (inv.due_date ? '<br>Due ' + e(DS.date(inv.due_date)) : '') + '</p></div></div>' +
+              '<p><b>Bill to</b><br>' + e(inv.customer_name) + (inv.customer_email ? '<br>' + e(inv.customer_email) : '') + (inv.customer_address ? '<br>' + e(inv.customer_address).replace(/\n/g, '<br>') : '') + '</p>' +
+              '<table><tr><th>Description</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr>' + rows +
+              '<tr class="tot"><td colspan="3" class="r">Subtotal</td><td class="r">' + money(inv.subtotal) + '</td></tr>' + (Number(inv.tax) ? '<tr class="tot"><td colspan="3" class="r">Tax (' + e(inv.tax_rate) + '%)</td><td class="r">' + money(inv.tax) + '</td></tr>' : '') +
+              '<tr class="tot"><td colspan="3" class="r"><b>Total</b></td><td class="r"><b>' + money(inv.total) + '</b></td></tr></table>' +
+              (inv.status === 'paid' ? '<p><b>PAID</b> ' + e(DS.date(inv.paid_at)) + '</p>' : inv.pay_link ? '<p><a class="pay" href="' + e(inv.pay_link) + '">Pay online</a> <span class="muted">' + e(inv.pay_link) + '</span></p>' : '') +
+              (inv.notes ? '<p class="muted" style="white-space:pre-wrap">' + e(inv.notes) + '</p>' : '') + '<script>setTimeout(function(){print()},300)<\/script></body></html>');
+            w.document.close();
+          }
+          async function setStatus(inv, st) { try { await q(sb.from('client_invoices').update({ status: st, paid_at: st === 'paid' ? new Date().toISOString() : null }).eq('id', inv.id)); DS.toast('Marked ' + st); VIEWS.invoicing(main); } catch (e) { DS.err(e); } }
+          async function emailIt(inv) {
+            if (!inv.customer_email) return DS.toast('Add the customer’s email first', true);
+            if (!window.confirm('Email invoice ' + inv.number + ' (' + money(inv.total) + ') to ' + inv.customer_email + '?')) return;
+            try { var r = await sb.rpc('send_client_invoice', { p_id: inv.id }); if (r.error) throw r.error; DS.toast('Invoice emailed'); VIEWS.invoicing(main); } catch (e) { DS.err(e); }
+          }
+          function form(inv) {
+            inv = inv || { items: [{ desc: '', qty: 1, price: 0 }], tax_rate: 0, issue_date: new Date().toISOString().slice(0, 10) };
+            var f = {}; ['customer_name', 'customer_email', 'pay_link'].forEach(function (k) { f[k] = h('input', { value: inv[k] || '' }); });
+            f.customer_email.type = 'email'; f.pay_link.placeholder = 'https://buy.stripe.com/... or your PayPal / Square link';
+            f.customer_address = h('textarea', { style: 'min-height:60px', text: inv.customer_address || '' }); f.notes = h('textarea', { style: 'min-height:60px', text: inv.notes || '', placeholder: 'Thank you for your business! Payment due within 14 days.' });
+            f.tax_rate = h('input', { type: 'number', step: '0.001', min: 0, max: 30, value: inv.tax_rate || 0 }); f.due_date = h('input', { type: 'date', value: inv.due_date || '' });
+            var items = (inv.items || []).map(function (x) { return Object.assign({}, x); }), rowsBox = h('div'), sum = h('p', { class: 'right' });
+            function draw() {
+              rowsBox.replaceChildren.apply(rowsBox, items.map(function (it, i) {
+                var d = h('input', { value: it.desc, placeholder: 'Service or product' }), qn = h('input', { type: 'number', min: 0, step: 'any', value: it.qty, style: 'max-width:80px' }), pr = h('input', { type: 'number', min: 0, step: '0.01', value: it.price, style: 'max-width:110px' });
+                d.oninput = function () { it.desc = d.value; }; qn.oninput = function () { it.qty = Number(qn.value); calc(); }; pr.oninput = function () { it.price = Number(pr.value); calc(); };
+                return h('div', { class: 'row', style: 'gap:8px;margin-bottom:8px' }, d, qn, pr, h('button', { class: 'btn ghost sm', text: 'Remove', onclick: function () { items.splice(i, 1); draw(); } }));
+              })); calc();
+            }
+            function calc() { var t = totals(items, f.tax_rate.value); sum.textContent = 'Subtotal ' + money(t.sub) + ' · Tax ' + money(t.tax) + ' · Total ' + money(t.total); }
+            f.tax_rate.oninput = calc; draw();
+            var save = h('button', { class: 'btn', text: inv.id ? 'Save changes' : 'Create invoice', onclick: async function () {
+              var clean = items.filter(function (it) { return String(it.desc || '').trim() && Number(it.qty) > 0; });
+              if (!f.customer_name.value.trim()) return DS.toast('Add the customer’s name', true);
+              if (!clean.length) return DS.toast('Add at least one line item', true);
+              var pl = f.pay_link.value.trim(); if (pl && !/^https:\/\//i.test(pl)) return DS.toast('The pay link should start with https://', true);
+              var t = totals(clean, f.tax_rate.value);
+              var d = { client_id: client.id, customer_name: f.customer_name.value.trim(), customer_email: f.customer_email.value.trim() || null, customer_address: f.customer_address.value.trim() || null, items: clean, tax_rate: Number(f.tax_rate.value) || 0, subtotal: t.sub, tax: t.tax, total: t.total, notes: f.notes.value.trim() || null, pay_link: pl || null, due_date: f.due_date.value || null };
+              try {
+                if (inv.id) await q(sb.from('client_invoices').update(d).eq('id', inv.id));
+                else { var nums = list.map(function (x) { return Number(String(x.number).replace(/\D/g, '')) || 0; }); d.number = 'INV-' + String((nums.length ? Math.max.apply(null, nums) : 1000) + 1); await q(sb.from('client_invoices').insert(d)); }
+                DS.toast('Saved'); VIEWS.invoicing(main);
+              } catch (e) { DS.err(e); }
+            } });
+            box.replaceChildren(h('div', { class: 'card' }, h('h2', { text: inv.id ? 'Edit ' + inv.number : 'New invoice' }),
+              h('div', { class: 'grid g2' }, DS.field('Customer name', f.customer_name), DS.field('Customer email', f.customer_email)), DS.field('Customer address (optional)', f.customer_address),
+              h('h3', { style: 'font-size:15px;margin:14px 0 8px', text: 'Items (description, quantity, price)' }), rowsBox,
+              h('button', { class: 'btn ghost sm', text: 'Add item', onclick: function () { items.push({ desc: '', qty: 1, price: 0 }); draw(); } }),
+              h('div', { class: 'grid g2', style: 'margin-top:12px' }, DS.field('Sales tax %', f.tax_rate, 'Texas is often 8.25%. Ask your accountant.'), DS.field('Due date', f.due_date)), sum,
+              DS.field('Online payment link (optional)', f.pay_link, 'Your own Stripe, Square or PayPal link. Money goes straight to you.'), DS.field('Notes', f.notes),
+              h('div', { class: 'row' }, save, h('button', { class: 'btn ghost', text: 'Cancel', onclick: function () { VIEWS.invoicing(main); } }))));
+            window.scrollTo(0, 0);
+          }
+          var open = list.filter(function (x) { return x.status === 'sent'; }), paidM = list.filter(function (x) { return x.status === 'paid' && String(x.paid_at || '').slice(0, 7) === new Date().toISOString().slice(0, 7); });
+          main.replaceChildren(head('Invoice customers', 'Create simple, professional invoices for your own customers, then print, save as PDF or email them.', pro ? h('button', { class: 'btn', text: 'New invoice', onclick: function () { form(); } }) : null),
+            pro ? null : h('div', { class: 'note row', style: 'justify-content:space-between' }, h('span', { text: 'Customer invoicing is included in the Pro plan ($59/mo).' }), h('button', { class: 'btn sm', text: 'See plans', onclick: function () { nav.select('billing'); } })),
+            h('div', { class: 'grid g3', style: 'margin-bottom:16px' },
+              h('div', { class: 'stat' }, h('b', { text: money(open.reduce(function (a, x) { return a + Number(x.total); }, 0)) }), h('span', { text: open.length + ' unpaid invoice' + (open.length === 1 ? '' : 's') })),
+              h('div', { class: 'stat' }, h('b', { text: money(paidM.reduce(function (a, x) { return a + Number(x.total); }, 0)) }), h('span', { text: 'Paid this month' })),
+              h('div', { class: 'stat' }, h('b', { text: list.length }), h('span', { text: 'Invoices total' }))),
+            box,
+            h('div', { class: 'card' }, list.length ? h('table', {}, h('tr', {}, ['Invoice', 'Customer', 'Total', 'Status', 'Due', ''].map(function (t) { return h('th', { text: t }); })),
+              list.map(function (inv) {
+                var late = inv.status === 'sent' && inv.due_date && inv.due_date < new Date().toISOString().slice(0, 10);
+                return h('tr', {}, h('td', { text: inv.number }), h('td', { text: inv.customer_name }), h('td', { text: money(inv.total) }), h('td', {}, DS.badge(late ? 'overdue' : inv.status)), h('td', { text: inv.due_date ? DS.date(inv.due_date) : '-' }),
+                  h('td', { class: 'right' }, h('div', { class: 'row', style: 'gap:6px;justify-content:flex-end' },
+                    h('button', { class: 'btn ghost sm', text: 'Print / PDF', onclick: function () { printable(inv); } }),
+                    inv.status === 'draft' || inv.status === 'sent' ? h('button', { class: 'btn ghost sm', text: 'Email', onclick: function () { emailIt(inv); } }) : null,
+                    inv.status === 'draft' ? h('button', { class: 'btn ghost sm', text: 'Edit', onclick: function () { form(inv); } }) : null,
+                    inv.status === 'sent' ? h('button', { class: 'btn sm', text: 'Mark paid', onclick: function () { setStatus(inv, 'paid'); } }) : null,
+                    inv.status !== 'void' && inv.status !== 'paid' ? h('button', { class: 'btn ghost sm', text: 'Void', onclick: function () { if (window.confirm('Void ' + inv.number + '?')) setStatus(inv, 'void'); } }) : null)));
+              })) : h('p', { class: 'empty', text: pro ? 'No invoices yet. Click New invoice to bill your first customer.' : 'Upgrade to Pro to start invoicing your customers.' })));
         },
 
         quotes: async function (main) {

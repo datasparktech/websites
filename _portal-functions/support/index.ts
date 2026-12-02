@@ -4,6 +4,8 @@ import { admin, cors, json } from "./mini.ts";
 
 const db = admin();
 const FROM = "DataSpark Support <connect@datasparktech.com>";
+// When INBOUND_DOMAIN is set (e.g. reply.datasparktech.com, receiving in Resend), customer replies route back into the ticket.
+const replyTo = (ref: string) => { const d = Deno.env.get("INBOUND_DOMAIN"); return d ? `ticket+${ref}@${d}` : "connect@datasparktech.com"; };
 const LOGO = "https://websites.datasparktech.com/assets/img/logo-lockup-light.png";
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
@@ -124,7 +126,7 @@ Deno.serve(async (req) => {
     const text = `${body}\n\nDataSpark Support\nDataSpark Tech LLC - connect@datasparktech.com\n\nReference: ${t.ref}. Reply to this email to continue.\n\n--- Your message ---\n${quotedText}`;
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: FROM, to: [t.email], reply_to: "connect@datasparktech.com", subject, html: brandedEmail(t, toHtml(body), quoted), text, headers: { "X-Entity-Ref-ID": `${t.ref}-${Date.now()}` } }),
+      body: JSON.stringify({ from: FROM, to: [t.email], reply_to: replyTo(t.ref), subject, html: brandedEmail(t, toHtml(body), quoted), text, headers: { "X-Entity-Ref-ID": `${t.ref}-${Date.now()}` } }),
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return json({ error: `Email didn't send: ${j.message || r.status}` }, 502);

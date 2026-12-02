@@ -11,7 +11,17 @@ const money = (n: unknown) => "$" + Number(n || 0).toFixed(2).replace(/\B(?=(\d{
 const date = (d: unknown) => d ? new Date(String(d).length <= 10 ? d + "T12:00:00" : String(d)).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/Chicago" }) : "";
 const num = (n: unknown) => Number(n || 0).toLocaleString("en-US");
 
-type Mail = { subject: string; title: string; lines: string[]; button?: [string, string]; facts?: [string, string][]; optional?: boolean };
+const UNSUB = "https://toptsrkvtjckqjeiplfa.supabase.co/functions/v1/nl-unsub";
+async function unsubLink(client: string, email: string) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`nl:${client}:${email.toLowerCase()}`));
+  const t = [...new Uint8Array(sig)].slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `${UNSUB}?c=${client}&e=${encodeURIComponent(email.toLowerCase())}&t=${t}`;
+}
+// Plain text from the client -> safe paragraphs with clickable links.
+const paras = (t: string) => String(t || "").trim().split(/\n{2,}/).map((p) => esc(p).replace(/(https?:\/\/[^\s<]+?)([.,;:!?)]*)(?=\s|<|$)/g, `<a href="$1" style="color:${BRAND}">$1</a>$2`).replace(/\n/g, "<br>"));
+
+type Mail = { subject: string; title: string; lines: string[]; button?: [string, string]; facts?: [string, string][]; optional?: boolean; client?: boolean; brand?: string; unsub?: string };
 
 function build(kind: string, d: any): Mail | null {
   const biz = d.business || "your business";
@@ -56,7 +66,7 @@ function build(kind: string, d: any): Mail | null {
       lines: [`Good news: ${esc(d.site || "your website")} is online again. Thank you!`], button: ["Open your portal", PORTAL] };
     case "domain_renewal": return { subject: `${d.domain} renews in ${d.days} days`, title: "Domain renewal coming up",
       lines: d.store
-        ? [`Your domain <b>${esc(d.domain)}</b> expires on <b>${date(d.expires_on)}</b>. It doesn't renew automatically, so renew it in your portal in a few clicks (same price as last year).`,
+        ? [`Your domain <b>${esc(d.domain)}</b> expires on <b>${date(d.expires_on)}</b>. Renew it in your portal in a few clicks, or turn on auto-renew there so it never lapses.`,
           "If it expires, any website and email on that domain stop working, and someone else could register it."]
         : d.managed
         ? [`Your domain <b>${esc(d.domain)}</b> expires on ${date(d.expires_on)}. We manage it for you, so we'll renew it${d.price ? ` (${money(d.price)}/year)` : ""}. Just pay the renewal invoice in your portal before then.`]
@@ -67,6 +77,25 @@ function build(kind: string, d: any): Mail | null {
       lines: [`Here's how the ${esc(biz)} website did last month.`],
       facts: [["Visitors", num(d.visitors)], ["Page views", num(d.views)], ["Leads from your website", num(d.leads)], ["Uptime", d.uptime != null ? d.uptime + "%" : "-"]],
       button: ["See the full report", PORTAL + "#report"] };
+    case "new_lead": return { subject: `New lead from your website${d.name ? ": " + d.name : ""}`, title: "You have a new lead 🎉",
+      lines: [`Someone just reached out through the ${esc(biz)} website. Reply soon: people who hear back within an hour are far more likely to book.`,
+        ...(d.message ? [`<i>"${esc(String(d.message).slice(0, 600))}"</i>`] : [])],
+      facts: [["Name", esc(d.name || "-")], ["Email", d.email ? `<a href="mailto:${esc(d.email)}">${esc(d.email)}</a>` : "-"], ["Phone", d.phone ? `<a href="tel:${esc(String(d.phone).replace(/[^\d+]/g, ""))}">${esc(d.phone)}</a>` : "-"], ["Service", esc(d.service || "-")]],
+      button: ["See all my leads", PORTAL + "#leads"] };
+    case "review_request": return { subject: `Quick favor from ${biz}?`, title: `Thanks for choosing ${esc(biz)}!`, client: true,
+      lines: [`Hi${d.name ? " " + esc(String(d.name).split(" ")[0]) : ""},`, `Thank you for your business. If you were happy with our work, would you mind leaving us a quick Google review? It takes about a minute and really helps a small local business like ours.`,
+        "If anything wasn't right, just reply to this email and we'll make it right."],
+      button: ["Leave a review", esc(String(d.review_url || ""))] };
+    case "newsletter": return { subject: String(d.subject || "News").slice(0, 150), title: esc(d.subject || ""), client: true, lines: paras(d.body) };
+    case "client_invoice": {
+      const items: [string, string][] = (Array.isArray(d.items) ? d.items : []).slice(0, 30).map((it: any) => [`${esc(it.desc)}${Number(it.qty) !== 1 ? ` × ${esc(it.qty)}` : ""}`, money(Number(it.qty) * Number(it.price))]);
+      const pay = /^https:\/\//i.test(String(d.pay_link || "")) ? String(d.pay_link) : "";
+      return { subject: `Invoice ${d.number} from ${biz} - ${money(d.total)}`, title: `Invoice ${esc(d.number)}`, client: true,
+        lines: [`Hi${d.customer ? " " + esc(String(d.customer).split(" ")[0]) : ""},`, `Here's your invoice from ${esc(biz)} for <b>${money(d.total)}</b>${d.due_date ? `, due <b>${date(d.due_date)}</b>` : ""}.`,
+          ...(d.notes ? [esc(d.notes).replace(/\n/g, "<br>")] : []), pay ? "You can pay securely online with the button below." : "Questions about this invoice? Just reply to this email."],
+        facts: [...items, ...(Number(d.tax) ? [["Subtotal", money(d.subtotal)], [`Tax (${esc(d.tax_rate)}%)`, money(d.tax)]] as [string, string][] : []), ["<b>Total</b>", `<b>${money(d.total)}</b>`]],
+        button: pay ? ["Pay online", esc(pay)] : undefined };
+    }
     case "test": return { subject: "Test email from your DataSpark portal", title: "Client emails are working ✅",
       lines: ["This is a test from the admin portal. If you can read this, client emails are set up correctly."], button: ["Open admin", PORTAL + "admin.html"] };
   }
@@ -79,17 +108,19 @@ function html(m: Mail) {
   const foot = m.optional ? `You get these updates because you have a website with DataSpark Tech. <a href="${PORTAL}#account" style="color:#6b6780">Turn off update emails</a>.` : "This is a service email about your account.";
   return `<!doctype html><html><body style="margin:0;background:#f1eff7;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1d1a2b">
 <div style="max-width:560px;margin:0 auto;padding:28px 16px">
-<p style="margin:0 0 14px;font-weight:800;font-size:18px;color:${BRAND}">DataSpark Tech</p>
+<p style="margin:0 0 14px;font-weight:800;font-size:18px;color:${BRAND}">${esc(m.brand || "DataSpark Tech")}</p>
 <div style="background:#fff;border-radius:16px;padding:28px 26px;box-shadow:0 2px 10px rgba(30,20,60,.06)">
 <h1 style="margin:0 0 14px;font-size:22px;line-height:1.3">${m.title}</h1>
 ${m.lines.map((l) => `<p style="margin:0 0 12px;font-size:15px;line-height:1.6">${l}</p>`).join("")}
 ${facts}${btn}
-<p style="margin:18px 0 0;font-size:14px;color:#6b6780">Questions? Just reply to this email.</p>
+${m.client ? "" : `<p style="margin:18px 0 0;font-size:14px;color:#6b6780">Questions? Just reply to this email.</p>`}
 </div>
-<p style="font-size:12px;color:#8a869b;line-height:1.6;margin:16px 6px">DataSpark Tech LLC · Dallas, TX · <a href="mailto:connect@datasparktech.com" style="color:#8a869b">connect@datasparktech.com</a><br>${foot}</p>
+${m.client ? `<p style="font-size:12px;color:#8a869b;line-height:1.6;margin:16px 6px">Sent by ${esc(m.brand)}. You received this because you're a customer or contacted ${esc(m.brand)}. ${m.unsub ? `<a href="${m.unsub}" style="color:#8a869b">Unsubscribe</a>` : "Reply to opt out."}</p>`
+  : m.brand && m.brand !== "DataSpark Tech" ? `<p style="font-size:12px;color:#8a869b;line-height:1.6;margin:16px 6px">${esc(m.brand)}<br>${foot.replace(/DataSpark Tech/g, esc(m.brand))}</p>`
+  : `<p style="font-size:12px;color:#8a869b;line-height:1.6;margin:16px 6px">DataSpark Tech LLC · Dallas, TX · <a href="mailto:connect@datasparktech.com" style="color:#8a869b">connect@datasparktech.com</a><br>${foot}</p>`}
 </div></body></html>`;
 }
-const text = (m: Mail) => [m.title, "", ...m.lines.map((l) => l.replace(/<[^>]+>/g, "")), ...(m.facts || []).map(([k, v]) => `${k}: ${v.replace(/<[^>]+>/g, "")}`), "", m.button ? `${m.button[0]}: ${m.button[1]}` : "", "", "DataSpark Tech LLC · connect@datasparktech.com"].join("\n");
+const text = (m: Mail) => [m.title, "", ...m.lines.map((l) => l.replace(/<[^>]+>/g, "")), ...(m.facts || []).map(([k, v]) => `${k}: ${v.replace(/<[^>]+>/g, "")}`), "", m.button ? `${m.button[0]}: ${m.button[1]}` : "", "", m.client ? (m.unsub ? `Unsubscribe: ${m.unsub}` : "") : (m.brand && m.brand !== "DataSpark Tech" ? m.brand : "DataSpark Tech LLC · connect@datasparktech.com")].join("\n");
 
 Deno.serve(async () => {
   const key = Deno.env.get("RESEND_API_KEY");
@@ -101,14 +132,25 @@ Deno.serve(async () => {
   const { data: rows, error } = await db.rpc("claim_emails", { p_n: 40 });
   if (error) return json({ ok: false, error: error.message }, 500);
   let sent = 0, failed = 0;
+  // White-label (reseller) clients: their brand replaces DataSpark in client emails.
+  const ids = [...new Set((rows || []).map((r: any) => r.client_id).filter(Boolean))];
+  const brands: Record<string, string> = {};
+  if (ids.length) { const { data: cs } = await db.from("clients").select("id,white_label,brand_name").in("id", ids); for (const c of cs || []) if (c.white_label && c.brand_name) brands[c.id] = c.brand_name; }
   for (const row of rows || []) {
     const m = build(row.kind, row.data || {});
+    if (m) {
+      const biz = String(row.data?.business || "Your business").replace(/[<>"]/g, "").slice(0, 60);
+      m.brand = m.client ? biz : (brands[row.client_id] || "DataSpark Tech");
+      if (!m.client && m.brand !== "DataSpark Tech") { const rb = (x: string) => x.replace(/DataSpark Tech( LLC)?|DataSpark/g, esc(m.brand!)); m.subject = m.subject.replace(/DataSpark Tech( LLC)?|DataSpark/g, m.brand!); m.title = rb(m.title); m.lines = m.lines.map(rb); }
+      if (row.kind === "newsletter" && row.client_id) m.unsub = await unsubLink(row.client_id, row.to_email);
+    }
     if (!m) { await db.from("email_outbox").update({ status: "skipped", last_error: "unknown kind" }).eq("id", row.id); continue; }
     try {
       const r = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": row.id },
-        body: JSON.stringify({ from: FROM, to: [row.to_email], reply_to: "connect@datasparktech.com", subject: m.subject, html: html(m), text: text(m),
+        body: JSON.stringify({ from: m.brand !== "DataSpark Tech" ? `${m.brand!.replace(/[<>"]/g, "").slice(0, 60)} <connect@datasparktech.com>` : FROM, to: [row.to_email], reply_to: m.client && row.data?.reply_to ? row.data.reply_to : "connect@datasparktech.com", subject: m.subject, html: html(m), text: text(m),
+          ...(m.unsub ? { headers: { "List-Unsubscribe": `<${m.unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } } : {}),
           tags: [{ name: "kind", value: row.kind }] }),
       });
       const j = await r.json().catch(() => ({}));

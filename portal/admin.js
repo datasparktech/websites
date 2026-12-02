@@ -12,6 +12,19 @@
   var overdue = function (i) { return i.status === 'due' && i.due_date && i.due_date < today(); };
   var sum = function (a, f) { return a.reduce(function (t, x) { return t + Number(f(x) || 0); }, 0); };
 
+  // Reseller white-label: no "Website by DataSpark" footer credit, client emails branded with the reseller's name.
+  function whiteLabelBox(c) {
+    var on = h('input', { type: 'checkbox', checked: !!c.white_label }), brand = h('input', { value: c.brand_name || '', placeholder: 'Reseller brand, e.g. Acme Web Co' });
+    var save = h('button', { class: 'btn ghost sm', text: 'Save white-label', onclick: async function () {
+      if (on.checked && !brand.value.trim()) return DS.toast('Enter the brand name first', true);
+      save.disabled = true;
+      try { var j = await fn({ action: 'white_label', client_id: c.id, on: on.checked, brand: brand.value.trim() }); c.white_label = on.checked; c.brand_name = brand.value.trim(); DS.toast(on.checked ? 'White-label on for ' + (j.sites || []).length + ' site(s)' : 'White-label off'); }
+      catch (e) { DS.err(e); } finally { save.disabled = false; }
+    } });
+    return h('div', { style: 'margin-top:16px;padding-top:14px;border-top:1px solid var(--line)' }, h('h3', { style: 'font-size:15px;margin:0 0 6px', text: 'White-label (reseller)' }),
+      h('label', { class: 'f', style: 'font-weight:500' }, on, ' Hide the DataSpark footer credit and send client emails under this brand'), DS.field('Brand name', brand), save);
+  }
+
   async function fn(body) {
     var s = (await sb.auth.getSession()).data.session;
     var r = await fetch(DS.url + '/functions/v1/site-admin', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token }, body: JSON.stringify(body) });
@@ -1080,7 +1093,8 @@
                   h('dt', { text: 'Phone' }), h('dd', { text: c.phone || '-' }), h('dt', { text: 'Address' }), h('dd', { text: c.address || '-' }),
                   h('dt', { text: 'Current website' }), h('dd', {}, c.website ? h('a', { href: c.website, target: '_blank', text: c.website }) : '-'),
                   h('dt', { text: 'Portal' }), h('dd', { text: c.owner_user ? 'Signed in' : 'Not joined yet' }), h('dt', { text: 'Client since' }), h('dd', { text: DS.date(c.created_at) })),
-                  c.notes ? h('div', { class: 'note', style: 'margin-top:14px;white-space:pre-wrap', text: c.notes }) : null),
+                  c.notes ? h('div', { class: 'note', style: 'margin-top:14px;white-space:pre-wrap', text: c.notes }) : null,
+                  whiteLabelBox(c)),
                 h('div', { class: 'card' }, h('h2', { text: 'Sites' }), sites.length ? sites.map(function (s) {
                   return h('div', { class: 'list-item', style: 'cursor:pointer', onclick: function () { reload('sites'); } }, h('div', { class: 'row', style: 'justify-content:space-between' }, h('b', { text: s.name }), DS.badge(s.status)),
                     h('div', { class: 'small muted', text: s.plan + ' · ' + (s.domain || 'no domain') + (s.term_end ? ' · term ends ' + DS.date(s.term_end) : '') }));

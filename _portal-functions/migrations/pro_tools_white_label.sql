@@ -1,0 +1,4 @@
+-- Applied 2026-12-02 via Supabase MCP (migrations: request_reviews_logs, white_label_newsletter_invoicing, send_client_invoice).
+-- clients.white_label / clients.brand_name; tables newsletters, newsletter_optouts, client_invoices (RLS via is_client_member);
+-- RPCs send_newsletter(uuid, jsonb, boolean) [Pro, 500/send, 2/day], send_client_invoice(uuid) [Pro], request_reviews now logs review_requests.
+-- See the live database for the exact definitions.
