@@ -4,9 +4,9 @@
   var PRICE = { care: 39, pro: 59 };
   var TAX = 0.066;
   var PORTAL = 'https://websites.datasparktech.com/portal/';
-  var INCOME = ['MANUAL.PAYMENT', 'PAYMENT.CAPTURE.COMPLETED', 'PAYMENT.SALE.COMPLETED'];
+  var INCOME = ['MANUAL.PAYMENT', 'PAYMENT.CAPTURE.COMPLETED', 'PAYMENT.SALE.COMPLETED', 'checkout.session.completed', 'invoice.paid'];
   var CATS = ['hosting', 'domain', 'email', 'github', 'cms', 'payments', 'booking', 'google', 'social', 'other'];
-  var METHODS = ['paypal', 'zelle', 'cash', 'check', 'card', 'bank transfer', 'venmo', 'other'];
+  var METHODS = ['card', 'paypal', 'zelle', 'cash', 'check', 'card', 'bank transfer', 'venmo', 'other'];
   var today = function () { return new Date().toISOString().slice(0, 10); };
   var isIncome = function (p) { return INCOME.indexOf(p.event_type) > -1 && Number(p.amount) > 0 && p.method !== 'referral credit'; };
   var overdue = function (i) { return i.status === 'due' && i.due_date && i.due_date < today(); };
@@ -89,7 +89,7 @@
       var hash0 = (location.hash || '').slice(1).split('/');
       var nav = DS.shell(root, prof, [
         { id: 'dash', label: 'Dashboard' }, { id: 'approvals', label: 'Approvals' }, { id: 'leads', label: 'Leads' }, { id: 'sales', label: 'Sales assistant' }, { id: 'clients', label: 'Clients' }, { id: 'tasks', label: 'Tasks' }, { id: 'invoices', label: 'Invoices' }, { id: 'quotes', label: 'Quotes' }, { id: 'payments', label: 'Payments' },
-        { id: 'expenses', label: 'Expenses' }, { id: 'time', label: 'Time' }, { id: 'reports', label: 'Reports' }, { id: 'edits', label: 'Content edits' }, { id: 'requests', label: 'Requests' }, { id: 'domains', label: 'Domains' }, { id: 'reviews', label: 'Reviews' }, { id: 'blog', label: 'Blog' }, { id: 'referrals', label: 'Referrals' }, { id: 'calendar', label: 'Calendar' }, { id: 'accounting', label: 'Sales tax & books' }, { id: 'audit', label: 'Audit log' }, { id: 'setup', label: 'Setup & rules' }
+        { id: 'expenses', label: 'Expenses' }, { id: 'time', label: 'Time' }, { id: 'reports', label: 'Reports' }, { id: 'edits', label: 'Content edits' }, { id: 'requests', label: 'Requests' }, { id: 'domains', label: 'Domains' }, { id: 'hosting', label: 'Hosting' }, { id: 'reviews', label: 'Reviews' }, { id: 'blog', label: 'Blog' }, { id: 'referrals', label: 'Referrals' }, { id: 'calendar', label: 'Calendar' }, { id: 'accounting', label: 'Sales tax & books' }, { id: 'audit', label: 'Audit log' }, { id: 'setup', label: 'Setup & rules' }
       ], function (id, main) {
         if (hash0[0] === 'client' && hash0[1]) { var c = hash0; hash0 = []; return openClient(c[1], c[2]); }
         return V[id](main);
@@ -237,7 +237,7 @@
             ], rows, function (i) { invoiceForm(i.client_id, i); }, ['', '', '', '', '', { v: rows.length + ' invoices', cls: 'small' }, { v: DS.money(sum(rows, function (i) { return i.total; })), cls: 'right' }, '']));
           }
           draw();
-          main.replaceChildren(head('Invoices', 'Every invoice, with balances and overdue tracking.', h('div', { class: 'quick' }, h('a', { class: 'btn ghost', href: 'https://www.paypal.com/invoice/manage', target: '_blank', text: 'PayPal invoicing' }), h('button', { class: 'btn', text: '+ New invoice', onclick: function () { invoiceForm(); } }))),
+          main.replaceChildren(head('Invoices', 'Every invoice, with balances and overdue tracking.', h('div', { class: 'quick' }, h('a', { class: 'btn ghost', href: 'https://dashboard.stripe.com/payments', target: '_blank', text: 'PayPal invoicing' }), h('button', { class: 'btn', text: '+ New invoice', onclick: function () { invoiceForm(); } }))),
             h('div', { class: 'toolbar' }, bar, search), box);
         },
 
@@ -247,12 +247,12 @@
           var filter = 'income', range = 'all';
           var bar = h('div'), rbar = h('div'), box = h('div', { class: 'card' });
           function draw() {
-            bar.replaceChildren(chips([['income', 'Money in'], ['manual', 'Manual'], ['paypal', 'PayPal events'], ['unmatched', 'Unmatched'], ['all', 'All events']], filter, function (f) { filter = f; draw(); }));
+            bar.replaceChildren(chips([['income', 'Money in'], ['manual', 'Manual'], ['paypal', 'Online (Stripe / PayPal)'], ['unmatched', 'Unmatched'], ['all', 'All events']], filter, function (f) { filter = f; draw(); }));
             rbar.replaceChildren(chips([['month', 'This month'], ['30', 'Last 30 days'], ['year', 'This year'], ['all', 'All time']], range, function (r) { range = r; draw(); }));
             var from = range === 'month' ? today().slice(0, 7) + '-01' : range === '30' ? new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10) : range === 'year' ? today().slice(0, 4) + '-01-01' : '0000';
             var rows = pays.filter(function (p) {
               var d = (p.paid_on || p.created_at).slice(0, 10);
-              var ok = filter === 'all' || (filter === 'income' && isIncome(p)) || (filter === 'manual' && p.source === 'manual') || (filter === 'paypal' && p.source === 'paypal') || (filter === 'unmatched' && !p.client_id);
+              var ok = filter === 'all' || (filter === 'income' && isIncome(p)) || (filter === 'manual' && p.source === 'manual') || (filter === 'paypal' && (p.source === 'paypal' || p.source === 'stripe')) || (filter === 'unmatched' && !p.client_id);
               return ok && d >= from;
             });
             box.replaceChildren(table([
@@ -272,7 +272,7 @@
             });
           }
           draw();
-          main.replaceChildren(head('Payments', 'PayPal payments arrive automatically. Record Zelle, cash or check payments by hand.', h('button', { class: 'btn', text: 'Record payment', onclick: function () { paymentForm(); } })),
+          main.replaceChildren(head('Payments', 'Stripe (and older PayPal) payments arrive automatically. Record Zelle, cash or check payments by hand.', h('button', { class: 'btn', text: 'Record payment', onclick: function () { paymentForm(); } })),
             h('div', { class: 'toolbar' }, bar, rbar), box);
         },
 
@@ -399,7 +399,7 @@
                 h('button', { class: 'btn ghost sm', text: 'Payments CSV', onclick: function () { csv('payments.csv', P, [['Date', payDay], ['Client', function (p) { return (p.clients || {}).business_name || ''; }], ['Type', function (p) { return p.source === 'manual' ? 'manual ' + (p.method || '') : p.event_type; }], ['Amount', 'amount'], ['Note', 'note']]); } }),
                 h('button', { class: 'btn ghost sm', text: 'Expenses CSV', onclick: function () { csv('expenses.csv', E, [['Date', 'paid_on'], ['Client', function (p) { return (p.clients || {}).business_name || 'Overhead'; }], ['Expense', function (p) { return (p.expenses || {}).description; }], ['Category', function (p) { return (p.expenses || {}).category; }], ['Amount', 'amount'], ['Note', 'note']]); } }),
                 h('button', { class: 'btn ghost sm', text: 'Paid invoices + tax CSV', onclick: function () { csv('paid-invoices.csv', paidInv, [['Invoice', 'number'], ['Client', function (i) { return (i.clients || {}).business_name; }], ['Description', 'description'], ['Amount', 'amount'], ['Sales tax', 'tax'], ['Total', 'total'], ['Paid', function (i) { return (i.paid_at || '').slice(0, 10); }]]); } })),
-                h('p', { class: 'small muted', text: 'Sales tax shown is from invoices marked paid. Tax collected through the website checkout is in each PayPal payment record. I’m not a tax advisor; confirm filings with your CPA.' })));
+                h('p', { class: 'small muted', text: 'Sales tax shown is from invoices marked paid. Tax collected through the website checkout is a separate line on each Stripe payment. I’m not a tax advisor; confirm filings with your CPA.' })));
           }
           draw();
           main.replaceChildren(head('Reports', 'Profit & loss, client profitability, sales tax and exports.'), h('div', { class: 'toolbar' }, pbar, h('span')), box);
@@ -655,6 +655,36 @@
 
         // ================= DOMAINS =================
         // Synced with the DataSpark Domains (Dynadot) account. Buy for a client ($30/yr) or see store sales ($19.99/yr).
+
+        hosting: async function (main) {
+          main.replaceChildren(head('Hosting', 'Standalone hosting plans sold on domain.datasparktech.com.'), h('div', { class: 'card' }, h('p', { class: 'muted', text: 'Loading…' })));
+          var j; try { j = await callFn('hosting', { action: 'admin_list' }); } catch (e) { return DS.err(e); }
+          var A = j.accounts || [], act = A.filter(function (a) { return a.status === 'active'; });
+          var mrr = act.reduce(function (t, a) { return t + (a.billing_interval === 'year' ? Number(a.price) / 12 : Number(a.price || 0)); }, 0);
+          var wp = A.filter(function (a) { return a.type === 'wordpress' && a.status === 'active' && !a.pages_url && !(a.notes || '').length; });
+          var moves = A.filter(function (a) { return a.wants_move && a.status === 'active'; });
+          main.replaceChildren(head('Hosting', 'Standalone hosting plans sold on domain.datasparktech.com.', h('a', { class: 'btn ghost', href: 'https://dashboard.stripe.com/subscriptions', target: '_blank', text: 'Stripe subscriptions' })),
+            h('div', { class: 'grid g4', style: 'margin-bottom:16px' }, [['Active plans', act.length], ['Paying', act.filter(function (a) { return a.tier !== 'free'; }).length], ['Hosting MRR', DS.money(mrr)], ['Past due', A.filter(function (a) { return a.status === 'past_due'; }).length]].map(function (k) { return h('div', { class: 'stat' }, h('b', { text: String(k[1]) }), h('span', { text: k[0] })); })),
+            wp.length ? h('div', { class: 'note warn', text: wp.length + ' WordPress plan' + (wp.length > 1 ? 's need' : ' needs') + ' setting up at ResellersPanel. Add a note (e.g. the login sent) when done.' }) : null,
+            moves.length ? h('div', { class: 'note', text: moves.length + ' customer' + (moves.length > 1 ? 's want' : ' wants') + ' a free site move. See the Move column.' }) : null,
+            h('div', { class: 'card' }, A.length ? table([
+              ['Customer', function (a) { return h('div', {}, h('b', { text: a.business || a.name || '' }), h('div', { class: 'small muted', text: a.email })); }],
+              ['Plan', function (a) { return (a.type === 'wordpress' ? 'WordPress ' : 'Static ') + a.tier + (a.price ? ' · ' + DS.money(a.price) + '/' + a.billing_interval : ''); }],
+              ['Status', function (a) { return DS.badge(a.status); }],
+              ['Site', function (a) { return a.pages_url ? h('a', { href: a.pages_url, target: '_blank', text: a.pages_url.replace('https://', '') }) : '-'; }],
+              ['Domain', function (a) { return a.domain || '-'; }],
+              ['Move', function (a) { return a.wants_move ? h('span', { class: 'small', text: 'Yes' + (a.move_details ? ': ' + a.move_details : '') }) : '-'; }],
+              ['Since', function (a) { return DS.date(String(a.created_at).slice(0, 10)); }],
+              ['', function (a) { return h('button', { class: 'btn ghost sm', text: 'Edit', onclick: function () {
+                var st = h('select', {}, ['pending', 'active', 'past_due', 'cancelled'].map(function (x) { return h('option', { text: x, selected: x === a.status }); }));
+                var nt = h('textarea', { rows: 3, value: a.notes || '' }), url = h('input', { value: a.pages_url || '', placeholder: 'https://… (WordPress site address)' });
+                DS.modal('Hosting: ' + a.email, h('div', {}, h('label', { text: 'Status' }), st, h('label', { text: 'Site address' }), url, h('label', { text: 'Notes (login sent, ResellersPanel account…)' }), nt,
+                  a.stripe_subscription_id ? h('p', { class: 'small' }, h('a', { href: 'https://dashboard.stripe.com/subscriptions/' + a.stripe_subscription_id, target: '_blank', text: 'Open in Stripe (refunds, cancel)' })) : null),
+                  h('button', { class: 'btn', text: 'Save', onclick: async function () { try { await callFn('hosting', { action: 'admin_update', id: a.id, status: st.value, notes: nt.value, pages_url: url.value.trim() || null }); document.querySelectorAll('.modal-bg').forEach(function (x) { x.remove(); }); DS.toast('Saved'); V.hosting(main); } catch (e) { DS.err(e); } } }));
+              } }); }]
+            ], A) : h('p', { class: 'empty', text: 'No hosting customers yet. Plans are sold at domain.datasparktech.com/hosting.html.' })));
+        },
+
         domains: async function (main) {
           var R = await Promise.all([q(sb.from('domains').select('*, clients(business_name)').order('expires_on', { nullsFirst: false })), q(sb.from('clients').select('id,business_name').order('business_name')), q(sb.from('domain_orders').select('*').order('created_at', { ascending: false }).limit(50))]);
           var d = R[0], clients = R[1], orders = R[2];
@@ -873,7 +903,7 @@
             h('div', { class: 'card' }, h('h2', { text: 'Client emails' }), emailBox),
             h('div', { class: 'card' }, h('h2', { text: 'Rules enforced automatically' }), h('ul', {},
               li('No launch before payment', 'Keep new sites in "preview" or "awaiting payment". Only set "live" and connect the client’s domain once the payment has cleared.'),
-              li('Monthly plan cancelled or payment failed during the 12-month term', 'For plans bought as a PayPal subscription on the pay page, the webhook suspends the site automatically (holding page) and restores it when payment resumes.'),
+              li('Monthly plan cancelled or payment failed during the 12-month term', 'For plans bought as a Stripe subscription on the pay page, Stripe retries failed cards automatically; if the subscription ends during the term, the site is suspended (holding page) and restores it when payment resumes.'),
               li('Optional autopay (turned on by the client in Billing)', 'Charges the monthly invoice automatically on its issue date. If autopay fails or is turned off, the site is NOT suspended: the client gets an email and goes back to normal monthly invoices.'),
               li('Chargebacks / disputes', 'Logged on the dashboard. Suspend the site (reason: dispute) while it is resolved. Each payment email includes the client’s clickwrap consent record.'),
               li('Credentials are encrypted', 'Passwords are stored encrypted in Supabase Vault, never in a normal table. Every time anyone reveals one, it is written to the activity log. Clients only see credentials you share with them.'),
@@ -893,7 +923,7 @@
               h('li', { text: 'Add the client with the email on their agreement (status: Lead until they approve).' }), h('li', { text: 'Add a site: copy the client template to a private repo (datasparktech/client-name), connect it to Cloudflare Pages, paste the preview URL and repo.' }),
               h('li', { text: 'Save every login you create (hosting, domain, Google, email) under Logins.' }), h('li', { text: 'Click "Portal invite" to email them their sign-in instructions.' }),
               h('li', { text: 'When the preview is ready, paste the Preview URL on the site (status: preview). The client sees an "Approve & sign" card, picks a plan and e-signs; the site moves to "awaiting payment" and you get an email.' }),
-              h('li', { text: 'After payment: set the client Active, the site Live, add the PayPal subscription ID and 12-month term dates, connect the domain.' }))));
+              h('li', { text: 'After payment: set the client Active, the site Live, check the Stripe subscription was linked (it is matched by business name) and set the 12-month term dates, connect the domain.' }))));
         }
       };
 
@@ -1510,7 +1540,7 @@
       function remindInvoice(i, c, done) {
         var od = i.due_date && i.due_date < today();
         var text = 'Hi ' + ((c && (c.contact_name || c.business_name)) || 'there') + ',\n\n' + (od ? 'A friendly reminder that invoice ' + i.number + ' for ' + DS.money(i.total) + ' was due on ' + DS.date(i.due_date) + '.' : 'Here’s invoice ' + i.number + ' for ' + DS.money(i.total) + (i.due_date ? ', due ' + DS.date(i.due_date) : '') + '.') +
-          '\n\n' + i.description + '\n\nYou can pay online in seconds (PayPal, Venmo or card):\n' + (i.pay_link || ('https://websites.datasparktech.com/pay.html?inv=' + encodeURIComponent(i.number) + '&amt=' + Number(i.total).toFixed(2) + (c ? '&biz=' + encodeURIComponent(c.business_name) + '&email=' + encodeURIComponent(c.email) : ''))) +
+          '\n\n' + i.description + '\n\nYou can pay online in seconds by card, Apple Pay or Google Pay:\n' + (i.pay_link || ('https://websites.datasparktech.com/pay.html?inv=' + encodeURIComponent(i.number) + '&amt=' + Number(i.total).toFixed(2) + (c ? '&biz=' + encodeURIComponent(c.business_name) + '&email=' + encodeURIComponent(c.email) : ''))) +
           '\n\nOr sign in to your client portal: https://websites.datasparktech.com/portal/\n\nThank you!\nDataSpark Tech LLC';
         var ta = h('textarea', { style: 'min-height:240px' }); ta.value = text;
         var mark = async function () { try { await q(sb.from('invoices').update({ last_reminded_at: new Date().toISOString(), reminder_count: (i.reminder_count || 0) + 1 }).eq('id', i.id)); } catch (e) {} };
@@ -1607,7 +1637,7 @@
         var form = h('form', {}, csel ? F('Client', csel) : null, F('For invoice', isel),
           h('div', { class: 'grid g3' }, F('Amount', amount), F('Method', h('select', { name: 'method' }, opt(METHODS, 'zelle'))), F('Date paid', inp('paid_on', today(), 'date'))),
           F('Note', inp('note', '', 'text', { placeholder: 'Reference / confirmation #' })),
-          h('p', { class: 'small muted', text: 'PayPal payments made on your site are recorded automatically; use this for Zelle, cash, checks or anything else. The invoice is marked paid once payments cover its total.' }));
+          h('p', { class: 'small muted', text: 'Card payments made on your site are recorded automatically; use this for Zelle, cash, checks or anything else. The invoice is marked paid once payments cover its total.' }));
         var m = DS.modal('Record payment', form, h('button', { class: 'btn', text: 'Save payment', onclick: async function () {
           if (!form.reportValidity()) return;
           var d = DS.formData(form);
@@ -1695,7 +1725,7 @@
             F('Plan', h('select', { name: 'plan' }, opt(['starter', 'care', 'pro'], s.plan || 'starter'))), F('Host', h('select', { name: 'host' }, opt(['cloudflare', 'vercel', 'other'], s.host || 'cloudflare'))),
             F('Preview URL', inp('preview_url', s.preview_url, 'url')), F('Live URL', inp('live_url', s.live_url, 'url')),
             F('Domain', inp('domain', s.domain, 'text', { placeholder: 'clientbusiness.com' })), F('GitHub repo', inp('repo', s.repo, 'text', { placeholder: 'datasparktech/client-name' })),
-            F('PayPal subscription ID', inp('paypal_subscription_id', s.paypal_subscription_id, 'text', { placeholder: 'I-XXXXXXXX' })), F('Subscription status', h('select', { name: 'subscription_status' }, opt(['', 'active', 'approval_pending', 'payment_failed', 'suspended', 'cancelled', 'expired', 'autopay_off'], s.subscription_status || '', ['none', 'active', 'waiting for PayPal approval', 'payment failed', 'suspended', 'cancelled', 'expired', 'autopay off (invoiced)']))),
+            F('Stripe subscription ID', inp('stripe_subscription_id', s.stripe_subscription_id, 'text', { placeholder: 'sub_...' })), F('Old PayPal subscription ID', inp('paypal_subscription_id', s.paypal_subscription_id, 'text', { placeholder: 'I-XXXXXXXX' })), F('Subscription status', h('select', { name: 'subscription_status' }, opt(['', 'active', 'approval_pending', 'payment_failed', 'suspended', 'cancelled', 'expired', 'autopay_off'], s.subscription_status || '', ['none', 'active', 'waiting for PayPal approval', 'payment failed', 'suspended', 'cancelled', 'expired', 'autopay off (invoiced)']))),
             F('Term start', inp('term_start', s.term_start, 'date')), F('Term end', inp('term_end', s.term_end, 'date'), '(12-month minimum)'),
             F('Site admin / CMS URL', inp('admin_url', s.admin_url, 'url', { placeholder: 'https://.../admin' })), F('DNS provider', inp('dns_provider', s.dns_provider, 'text', { placeholder: 'Cloudflare, GoDaddy...' })),
             F('Hosting project name', inp('hosting_project', s.hosting_project, 'text', { placeholder: 'Cloudflare Pages project' })), F('Launched on', inp('launched_on', s.launched_on, 'date'))),

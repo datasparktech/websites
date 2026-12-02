@@ -1,11 +1,13 @@
 // DataSpark Domains: domain search, checkout and registration under the DataSpark brand (Dynadot reseller account).
-// Public (domain.datasparktech.com):  search, create_order, capture_order, config
+// Public (domain.datasparktech.com):  search, create_order, confirm_session, config, cron_sync
+// Signed-in owners (client portal):    my_list, renew_checkout, transfer_code, owner_dns
 // Admin (two-step verified):           admin_search, admin_register, sync, renew, set_ns, point_dns, auth_code, push, balance, orders, refund
 // Prices: a customer buying on the store pays $19.99/yr (.com and other standard TLDs).
 //         a domain DataSpark buys for a client (admin_register) is billed at $30/yr.
-// Payment: PayPal order created and captured on the server, the price is always recomputed here.
-// If registration fails after payment, the PayPal capture is refunded automatically.
+// Payment: Stripe Checkout session created on the server (price always recomputed here), confirmed with Stripe before registering.
+// If registration fails after payment, the payment is refunded automatically. Older PayPal orders can still be refunded.
 import { admin, cors, json } from "./mini.ts";
+import { stripe, cents, customerFor, stripeReady } from "./stripe.ts";
 
 const db = admin();
 const PP = Deno.env.get("PAYPAL_API") || "https://api-m.paypal.com";
@@ -132,7 +134,7 @@ async function sendEmail(to: string[], subject: string, html: string, text: stri
     body: JSON.stringify({ from: "DataSpark Domains <domains@datasparktech.com>", to, reply_to: "domains@datasparktech.com", subject, html, text }),
   }).catch(() => {});
 }
-const wrap = (inner: string) => `<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;color:#1d1a2b;max-width:560px">${inner}<p style="margin:24px 0 0;color:#555;font-size:13px">DataSpark Domains · a service of DataSpark Tech LLC<br><a href="https://domain.datasparktech.com" style="color:#0b6e4f">domain.datasparktech.com</a> · reply to this email for help</p></div>`;
+const wrap = (inner: string) => `<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;color:#1d1a2b;max-width:560px">${inner}<p style="margin:24px 0 0;color:#555;font-size:13px">DataSpark Domains · a service of DataSpark Tech LLC<br><a href="https://domain.datasparktech.com" style="color:#5B2EC9">domain.datasparktech.com</a> · reply to this email for help</p></div>`;
 
 async function ipHash(req: Request) {
   const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "0";
@@ -155,6 +157,32 @@ async function saveDomainRow(row: Record<string, unknown>) {
   else await db.from("domains").insert(row);
 }
 
+async function signedIn(req: Request) {
+  const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!jwt) return null;
+  const { data: u } = await db.auth.getUser(jwt);
+  if (!u?.user) return null;
+  const { data: prof } = await db.from("profiles").select("role,email").eq("id", u.user.id).single();
+  const { data: cl } = await db.from("clients").select("id").eq("owner_user", u.user.id);
+  const { data: mem } = await db.from("client_members").select("client_id,role").eq("user_id", u.user.id);
+  const ids = [...(cl || []).map((c: any) => c.id), ...(mem || []).filter((m: any) => m.role !== "staff").map((m: any) => m.client_id)];
+  return { id: u.user.id, email: String(prof?.email || u.user.email || "").toLowerCase(), clientIds: ids };
+}
+async function ownedDomain(w: any, domainId: string) {
+  const { data: d } = await db.from("domains").select("*").eq("id", domainId).maybeSingle();
+  if (!d) return null;
+  if ((d.client_id && w.clientIds.includes(d.client_id)) || String(d.customer_email || "").toLowerCase() === w.email) return d;
+  return null;
+}
+async function linkClient(email: string, name: string, org: string) {
+  const { data: ex } = await db.from("clients").select("id").ilike("email", email).limit(1);
+  if (ex?.[0]) return ex[0].id as string;
+  const { data: prof } = await db.from("profiles").select("id").ilike("email", email).maybeSingle();
+  const { data: c } = await db.from("clients").insert({ business_name: org || name || email, contact_name: name || null, email, status: "active", source: "domain store", owner_user: prof?.id || null }).select("id").single();
+  return c?.id as string;
+}
+const OWNER_ACTIONS = ["my_list", "renew_checkout", "transfer_code", "owner_dns"];
+
 const ADMIN_ACTIONS = ["admin_search", "admin_register", "sync", "renew", "set_ns", "point_dns", "auth_code", "push", "balance", "orders", "refund"];
 
 Deno.serve(async (req) => {
@@ -166,7 +194,7 @@ Deno.serve(async (req) => {
   try {
     // ================= PUBLIC =================
     if (action === "config") {
-      return json({ ok: true, store_price: STORE_STD, tlds: TLDS, paypal_client_id: Deno.env.get("PAYPAL_CLIENT_ID") || null, ready: !!Deno.env.get("DYNADOT_API_KEY") });
+      return json({ ok: true, store_price: STORE_STD, tlds: TLDS, payments: stripeReady() ? "stripe" : null, ready: !!Deno.env.get("DYNADOT_API_KEY") });
     }
 
     if (action === "search") {
@@ -194,35 +222,64 @@ Deno.serve(async (req) => {
         address: b.address && typeof b.address === "object" ? b.address : null, ip_hash: await ipHash(req),
       }).select("id").single();
       if (error) throw error;
-      const o = await pp("/v2/checkout/orders", {
-        intent: "CAPTURE",
-        purchase_units: [{ reference_id: ord.id, custom_id: `DOM-${ord.id}`, description: `Domain registration: ${domain} (${years} yr)`.slice(0, 127), amount: { currency_code: "USD", value: total.toFixed(2) } }],
-        application_context: { brand_name: "DataSpark Domains", shipping_preference: "NO_SHIPPING", user_action: "PAY_NOW" },
-      }, `dom-create-${ord.id}`);
-      await db.from("domain_orders").update({ paypal_order_id: o.id }).eq("id", ord.id);
-      return json({ ok: true, order_id: ord.id, paypal_order_id: o.id, total });
+      const sess = await stripe("POST", "/checkout/sessions", {
+        mode: "payment", customer: await customerFor(email, name, { source: "domain_store" }),
+        line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: cents(total), product_data: { name: `Domain registration: ${domain} (${years} yr)`, description: "Includes free WHOIS privacy. Domain registrations are non-refundable." } } }],
+        metadata: { kind: "domain", order_id: ord.id, domain },
+        payment_intent_data: { description: `DataSpark Domains - ${domain} (${years} yr)`, metadata: { kind: "domain", order_id: ord.id, domain }, statement_descriptor_suffix: "DOMAINS" },
+        invoice_creation: { enabled: true },
+        success_url: `https://domain.datasparktech.com/domains.html?paid={CHECKOUT_SESSION_ID}`,
+        cancel_url: `https://domain.datasparktech.com/domains.html?q=${encodeURIComponent(domain)}&cancelled=1`,
+      }, `dom-sess-${ord.id}`);
+      await db.from("domain_orders").update({ stripe_session_id: sess.id }).eq("id", ord.id);
+      return json({ ok: true, order_id: ord.id, url: sess.url, total });
     }
 
-    if (action === "capture_order") {
-      const { data: ord } = await db.from("domain_orders").select("*").eq("paypal_order_id", String(b.paypal_order_id || "")).maybeSingle();
-      if (!ord) return json({ error: "Order not found" }, 404);
-      if (ord.status === "registered") return json({ ok: true, status: "registered", domain: ord.domain, expires_on: ord.expires_on });
-      if (ord.status !== "created") return json({ error: `This order is ${ord.status}` }, 409);
-      const cap = await pp(`/v2/checkout/orders/${ord.paypal_order_id}/capture`, {}, `dom-cap-${ord.id}`);
-      const capture = cap.purchase_units?.[0]?.payments?.captures?.[0];
-      if (cap.status !== "COMPLETED" || !capture || Number(capture.amount?.value) + 0.001 < Number(ord.total)) {
-        return json({ error: "Payment was not completed" }, 402);
+    if (action === "confirm_session") {
+      const sid = String(b.session_id || "");
+      if (!/^cs_/.test(sid)) return json({ error: "Bad session" }, 400);
+      const sess = await stripe("GET", `/checkout/sessions/${sid}`);
+      const { data: ord0 } = await db.from("domain_orders").select("*").eq("stripe_session_id", sid).maybeSingle();
+      if (!ord0 || sess.metadata?.order_id !== ord0.id) return json({ error: "Order not found" }, 404);
+      if (ord0.status === "registered") return json({ ok: true, status: "registered", renewed: ord0.kind === "renew", domain: ord0.domain, expires_on: ord0.expires_on });
+      if (["refunded", "failed"].includes(ord0.status)) return json({ ok: false, status: ord0.status, domain: ord0.domain, error: ord0.status === "refunded" ? "We couldn't complete this order, and you've been refunded in full." : "We couldn't complete this order. Our team will refund you." });
+      if (sess.payment_status !== "paid" || Number(sess.amount_total) + 1 < cents(Number(ord0.total))) return json({ ok: false, status: "unpaid", error: "Payment was not completed" }, 402);
+      // claim the order atomically so the webhook and the browser can't both register it
+      const { data: claimed } = await db.from("domain_orders").update({ status: "paid", stripe_payment_intent: sess.payment_intent }).eq("id", ord0.id).eq("status", "created").select("*");
+      if (!claimed?.length) return json({ ok: true, status: "processing", domain: ord0.domain });
+      const ord = claimed[0];
+      const capture = { id: String(sess.payment_intent), stripe: true };
+      if (ord.kind === "renew") {
+        await db.from("payments").upsert({ source: "stripe", client_id: ord.client_id, event_type: "checkout.session.completed", paypal_id: sess.id, amount: (sess.amount_total || 0) / 100, status: "paid", method: "card", paid_on: new Date().toISOString().slice(0, 10), note: `Domain renewal: ${ord.domain} (${ord.years} yr)`, raw: sess }, { onConflict: "source,paypal_id,event_type", ignoreDuplicates: true }).then(() => {}, () => {});
+        try {
+          const d = await dyn("POST", `/restful/v2/domains/${enc(ord.domain)}/renew`, { duration: ord.years, currency: "usd" });
+          const expires_on = msDate(d.expiration_date);
+          await db.from("domain_orders").update({ status: "registered", registered_at: new Date().toISOString(), expires_on }).eq("id", ord.id);
+          if (ord.domain_id) await db.from("domains").update({ expires_on, status: "active", synced_at: new Date().toISOString() }).eq("id", ord.domain_id);
+          const exp = expires_on ? new Date(expires_on + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "";
+          await sendEmail([ord.email], `${ord.domain} is renewed`, wrap(`<p>Hi ${esc(ord.name.split(" ")[0])},</p><p><b>${esc(ord.domain)}</b> is renewed${exp ? ` until <b>${exp}</b>` : ""}. Paid: ${money(Number(ord.total))}.</p><p>Thanks for staying with DataSpark Domains.</p>`), "", `dom-renok-${ord.id}`);
+          await sendEmail(["connect@datasparktech.com"], `Domain renewed: ${ord.domain} (${money(Number(ord.total))})`, wrap(`<p>${esc(ord.domain)} renewed ${ord.years} yr for ${esc(ord.email)}.</p>`), "", `dom-renadm-${ord.id}`);
+          return json({ ok: true, status: "registered", renewed: true, domain: ord.domain, expires_on });
+        } catch (e) {
+          const msg = (e as Error).message; let refunded = false;
+          try { await stripe("POST", "/refunds", { payment_intent: capture.id }, `dom-ref-${ord.id}`); refunded = true; } catch { /* manual */ }
+          await db.from("domain_orders").update({ status: refunded ? "refunded" : "failed", error: msg.slice(0, 300) }).eq("id", ord.id);
+          await sendEmail(["connect@datasparktech.com"], `Domain RENEWAL failed: ${ord.domain}`, wrap(`<p>${esc(msg)}</p><p>${refunded ? "Refunded automatically." : "<b>Refund in Stripe.</b>"} Renew it by hand in Dynadot if possible.</p>`), msg, `dom-renfail-${ord.id}`);
+          return json({ error: `We couldn't renew the domain right now. ${refunded ? "You've been refunded in full." : "Our team will sort it out."} We'll email you.`, refunded }, 502);
+        }
       }
-      await db.from("domain_orders").update({ status: "paid", paypal_capture_id: capture.id }).eq("id", ord.id);
+      await db.from("payments").upsert({ source: "stripe", event_type: "checkout.session.completed", paypal_id: sess.id, amount: (sess.amount_total || 0) / 100, status: "paid", method: "card", paid_on: new Date().toISOString().slice(0, 10), note: `Domain store: ${ord.domain} (${ord.years} yr) - ${ord.email}`, raw: sess }, { onConflict: "source,paypal_id,event_type", ignoreDuplicates: true }).then(() => {}, () => {});
 
       try {
         const contact = await createContact(ord);
         const reg = await register(ord.domain, ord.years, contact);
         await db.from("domain_orders").update({ status: "registered", registered_at: new Date().toISOString(), expires_on: reg.expires_on }).eq("id", ord.id);
+        const clientId = await linkClient(ord.email, ord.name, ord.address?.org || "").catch(() => null);
         await saveDomainRow({
           domain: ord.domain, purchased_by: "client", registrar: "DataSpark Domains (Dynadot)", expires_on: reg.expires_on, registered_on: new Date().toISOString().slice(0, 10),
-          renewal_price: ord.price, auto_renew: false, status: "active", source: "store", customer_name: ord.name, customer_email: ord.email, order_id: ord.id, synced_at: new Date().toISOString(),
+          renewal_price: ord.price, auto_renew: false, status: "active", source: "store", customer_name: ord.name, customer_email: ord.email, order_id: ord.id, synced_at: new Date().toISOString(), client_id: clientId,
         });
+        if (clientId) await db.from("domain_orders").update({ client_id: clientId }).eq("id", ord.id);
         const wantsEmail = (ord.addons || []).length > 0;
         await db.from("leads").insert({
           source: wantsEmail ? "email_addon" : "domain_store", stage: "new", name: ord.name, email: ord.email, phone: ord.phone, website: ord.domain,
@@ -232,9 +289,9 @@ Deno.serve(async (req) => {
         const exp = reg.expires_on ? new Date(reg.expires_on + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "";
         await sendEmail([ord.email], `${ord.domain} is yours`, wrap(
           `<p>Hi ${esc(ord.name.split(" ")[0])},</p><p><b>${esc(ord.domain)}</b> is registered to you${exp ? ` until <b>${exp}</b>` : ""}. Paid: ${money(Number(ord.total))} (order ${esc(ord.id.slice(0, 8))}).</p>` +
-          `<p>WHOIS privacy is on at no extra cost. Need it pointed somewhere, a website built on it, or email set up? Just reply and our team will take care of it.</p>` +
-          ((ord.addons || []).length ? `<p>You asked for business email (${esc(ord.addons.map((a: any) => a.provider).join(", "))}). We'll reply within one business day to set it up.</p>` : `<p>Want a website on it? Our builds start at $99 during the flash sale: <a href="https://websites.datasparktech.com/flash-sale.html">see the offer</a>.</p>`)),
-          `${ord.domain} is registered to you${exp ? " until " + exp : ""}. Paid ${money(Number(ord.total))}. Reply for help with DNS, a website or email.`, `dom-ok-${ord.id}`);
+          `<p>WHOIS privacy is on at no extra cost. Manage it any time in your portal at <a href="https://websites.datasparktech.com/portal/#domains">websites.datasparktech.com/portal</a>: sign in with this email to renew it, change DNS or get a transfer code. Need it pointed somewhere, a website built on it, or email set up? Just reply and our team will take care of it.</p>` +
+          ((ord.addons || []).length ? `<p>You asked for business email (${esc(ord.addons.map((a: any) => a.provider).join(", "))}). We'll reply within one business day to set it up.</p>` : `<p>Want a website on it? Host one free at <a href="https://domain.datasparktech.com/hosting.html">domain.datasparktech.com/hosting</a>, or have us build one: <a href="https://websites.datasparktech.com/flash-sale.html">see the offer</a>.</p>`)),
+          `${ord.domain} is registered to you${exp ? " until " + exp : ""}. Paid ${money(Number(ord.total))}. Manage it at websites.datasparktech.com/portal.`, `dom-ok-${ord.id}`);
         await sendEmail(["connect@datasparktech.com"], `Domain sold: ${ord.domain} (${money(Number(ord.total))})`, wrap(
           `<p><b>${esc(ord.domain)}</b> registered for ${esc(ord.name)} &lt;${esc(ord.email)}&gt;, ${ord.years} yr, paid ${money(Number(ord.total))}, our cost ~${money(Number(ord.cost || 0) * ord.years)}.</p>` +
           ((ord.addons || []).length ? `<p><b>Wants business email:</b> ${esc(JSON.stringify(ord.addons))}</p>` : "")), "", `dom-admin-${ord.id}`);
@@ -242,11 +299,102 @@ Deno.serve(async (req) => {
       } catch (e) {
         const msg = (e as Error).message;
         let refunded = false;
-        try { await pp(`/v2/payments/captures/${capture.id}/refund`, {}, `dom-ref-${ord.id}`); refunded = true; } catch { /* manual */ }
+        try { await stripe("POST", "/refunds", { payment_intent: capture.id }, `dom-ref-${ord.id}`); refunded = true; } catch { /* manual */ }
         await db.from("domain_orders").update({ status: refunded ? "refunded" : "failed", error: msg.slice(0, 300) }).eq("id", ord.id);
-        await sendEmail(["connect@datasparktech.com"], `Domain registration FAILED: ${ord.domain}`, wrap(`<p>${esc(msg)}</p><p>Customer: ${esc(ord.name)} &lt;${esc(ord.email)}&gt;. ${refunded ? "PayPal refund issued automatically." : "<b>Refund NOT issued automatically. Refund in PayPal.</b>"}</p>`), msg, `dom-fail-${ord.id}`);
+        await sendEmail(["connect@datasparktech.com"], `Domain registration FAILED: ${ord.domain}`, wrap(`<p>${esc(msg)}</p><p>Customer: ${esc(ord.name)} &lt;${esc(ord.email)}&gt;. ${refunded ? "Stripe refund issued automatically." : "<b>Refund NOT issued automatically. Refund in Stripe.</b>"}</p>`), msg, `dom-fail-${ord.id}`);
         await sendEmail([ord.email], `We couldn't register ${ord.domain}`, wrap(`<p>Hi ${esc(ord.name.split(" ")[0])},</p><p>Your payment went through but the registry didn't accept the registration for <b>${esc(ord.domain)}</b>. ${refunded ? "We've refunded you in full; it can take a few days to show." : "Our team will refund you in full within one business day."}</p><p>Reply to this email and we'll help you find another name.</p>`), "", `dom-failc-${ord.id}`);
         return json({ error: `We couldn't register the domain. ${refunded ? "You've been refunded in full." : "Our team will refund you."}`, refunded }, 502);
+      }
+    }
+
+    // nightly expiry sync (read-only, at most every 6 hours)
+    if (action === "cron_sync") {
+      const since = new Date(Date.now() - 6 * 3600e3).toISOString();
+      const { count } = await db.from("agent_log").select("id", { count: "exact", head: true }).eq("action", "domain_cron_sync").gte("created_at", since);
+      if ((count || 0) > 0) return json({ ok: true, skipped: true });
+      await db.from("agent_log").insert({ action: "domain_cron_sync", detail: {} });
+      let synced = 0;
+      try {
+        for (let page = 1; page <= 20; page++) {
+          const d = await dyn("GET", `/restful/v2/domains?page=${page}&page_size=100`);
+          const arr = firstArray(d);
+          for (const x of arr) {
+            const name = String(x.domain_name || x.Name || "").toLowerCase(); if (!name) continue;
+            const expires_on = msDate(x.expiration_date); if (!expires_on) continue;
+            const status = expires_on < new Date().toISOString().slice(0, 10) ? "expired" : "active";
+            const { data: ex } = await db.from("domains").select("id,status,expires_on").ilike("domain", name).maybeSingle();
+            if (ex && ex.status !== "transferred" && (ex.expires_on !== expires_on || (ex.status !== status && ex.status !== "expiring"))) { await db.from("domains").update({ expires_on, status: ex.expires_on !== expires_on ? "active" : status, synced_at: new Date().toISOString() }).eq("id", ex.id); synced++; }
+          }
+          const more = d.pagination_result?.has_next_page ?? d.has_next_page;
+          if (more === false || arr.length < 100) break;
+        }
+      } catch (e) { return json({ ok: false, error: (e as Error).message }); }
+      return json({ ok: true, synced });
+    }
+
+    // ================= SIGNED-IN DOMAIN OWNERS =================
+    if (OWNER_ACTIONS.includes(action)) {
+      const w = await signedIn(req);
+      if (!w) return json({ error: "Please sign in again." }, 401);
+      if (action === "my_list") {
+        const ors = [`customer_email.ilike.${w.email}`]; if (w.clientIds.length) ors.push(`client_id.in.(${w.clientIds.join(",")})`);
+        const { data } = await db.from("domains").select("id,domain,purchased_by,source,expires_on,registered_on,status,renewal_price,auto_renew,nameservers").or(ors.join(",")).order("domain");
+        const today = Date.now();
+        return json({ ok: true, domains: (data || []).map((d: any) => ({ ...d, self_service: d.source === "store", transfer_ready: d.registered_on ? today - new Date(d.registered_on + "T12:00:00Z").getTime() > 60 * 864e5 : false })) });
+      }
+      const d = await ownedDomain(w, String(b.domain_id || ""));
+      if (!d) return json({ error: "Domain not found on your account" }, 404);
+      if (d.source !== "store") return json({ error: "This domain is managed by our team. Open a request and we'll take care of it." }, 400);
+      if (action === "renew_checkout") {
+        const years = Math.min(5, Math.max(1, Number(b.years) || 1));
+        const price = Number(d.renewal_price || STORE_STD), total = r2(price * years);
+        const { data: ord, error } = await db.from("domain_orders").insert({ kind: "renew", domain_id: d.id, client_id: d.client_id, domain: d.domain, years, price, total, name: d.customer_name || w.email, email: w.email }).select("id").single();
+        if (error) throw error;
+        const sess = await stripe("POST", "/checkout/sessions", {
+          mode: "payment", customer: await customerFor(w.email, d.customer_name || undefined, { source: "domain_store" }),
+          line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: cents(total), product_data: { name: `Domain renewal: ${d.domain} (${years} yr)`, description: "Renewals are non-refundable once processed." } } }],
+          metadata: { kind: "domain", order_id: ord.id, domain: d.domain, renew: "yes" },
+          payment_intent_data: { description: `DataSpark Domains renewal - ${d.domain} (${years} yr)`, metadata: { kind: "domain", order_id: ord.id }, statement_descriptor_suffix: "DOMAINS" },
+          invoice_creation: { enabled: true },
+          success_url: `https://websites.datasparktech.com/portal/?renewed={CHECKOUT_SESSION_ID}#domains`, cancel_url: `https://websites.datasparktech.com/portal/#domains`,
+        }, `dom-rsess-${ord.id}`);
+        await db.from("domain_orders").update({ stripe_session_id: sess.id }).eq("id", ord.id);
+        return json({ ok: true, url: sess.url, total });
+      }
+      if (action === "transfer_code") {
+        if (d.registered_on && Date.now() - new Date(d.registered_on + "T12:00:00Z").getTime() < 60 * 864e5) return json({ error: "Domains can be transferred 60 days after registration (a registry rule)." }, 400);
+        const x = await dyn("GET", `/restful/v2/domains/${enc(d.domain)}/transfer_auth_code?unlock_domain_for_transfer=true`);
+        await db.from("activity").insert({ client_id: d.client_id, action: "domain_transfer_code", detail: { domain: d.domain, by: w.email } }).then(() => {}, () => {});
+        await sendEmail(["connect@datasparktech.com"], `Transfer code requested: ${d.domain}`, wrap(`<p>${esc(w.email)} requested the transfer code for ${esc(d.domain)} in the portal.</p>`), "", `dom-tc-${d.id}-${new Date().toISOString().slice(0, 10)}`);
+        return json({ ok: true, auth_code: x.auth_code, note: "The domain is unlocked. Give this code to your new registrar to start the transfer." });
+      }
+      if (action === "owner_dns") {
+        const mode = String(b.mode || "");
+        if (mode === "nameservers") {
+          const ns: string[] = (Array.isArray(b.ns) ? b.ns : String(b.ns || "").split(/[\s,]+/)).map((x: string) => x.trim().toLowerCase()).filter((x: string) => /^[a-z0-9.-]+\.[a-z]{2,}$/.test(x)).slice(0, 13);
+          if (ns.length < 2) return json({ error: "Enter at least two nameservers" }, 400);
+          await dyn("PUT", `/restful/v2/domains/${enc(d.domain)}/nameservers`, { nameserver_list: ns });
+          await db.from("domains").update({ nameservers: ns }).eq("id", d.id);
+          return json({ ok: true, nameservers: ns });
+        }
+        if (mode === "records") {
+          const recs = Array.isArray(b.records) ? b.records.slice(0, 20) : [];
+          const main: any[] = [], sub: any[] = [];
+          for (const r of recs) {
+            const type = String(r.type || "").toLowerCase(), host = String(r.host || "@").trim().toLowerCase(), val = String(r.value || "").trim();
+            if (!["a", "aaaa", "cname", "txt", "mx"].includes(type) || !val || val.length > 255) continue;
+            if (type === "a" && !/^\d{1,3}(\.\d{1,3}){3}$/.test(val)) return json({ error: `"${val}" isn't a valid IPv4 address` }, 400);
+            const rec: any = { record_type: type, record_value1: val };
+            if (type === "mx") rec.record_value2 = String(Number(r.priority) || 10);
+            if (host === "@" || host === "") { if (type === "cname") return json({ error: "The root (@) can't be a CNAME. Use an A record, or point www and we'll forward the root." }, 400); main.push(rec); }
+            else if (/^[a-z0-9_-]+(\.[a-z0-9_-]+)*$/.test(host)) sub.push({ ...rec, sub_host: host });
+          }
+          if (!main.length && !sub.length) return json({ error: "Add at least one valid record" }, 400);
+          await dyn("POST", `/restful/v2/domains/${enc(d.domain)}/records`, { dns_main_list: main, dns_sub_list: sub, add_dns_to_current_setting: !!b.keep_existing });
+          await db.from("activity").insert({ client_id: d.client_id, action: "domain_dns_changed", detail: { domain: d.domain, by: w.email, records: recs.length } }).then(() => {}, () => {});
+          return json({ ok: true });
+        }
+        return json({ error: "Unknown DNS change" }, 400);
       }
     }
 
@@ -355,8 +503,9 @@ Deno.serve(async (req) => {
 
     if (action === "refund") {
       const { data: ord } = await db.from("domain_orders").select("*").eq("id", b.id).single();
-      if (!ord?.paypal_capture_id) return json({ error: "No payment to refund" }, 400);
-      await pp(`/v2/payments/captures/${ord.paypal_capture_id}/refund`, {}, `dom-ref-${ord.id}`);
+      if (ord?.stripe_payment_intent) await stripe("POST", "/refunds", { payment_intent: ord.stripe_payment_intent }, `dom-ref-${ord.id}`);
+      else if (ord?.paypal_capture_id) await pp(`/v2/payments/captures/${ord.paypal_capture_id}/refund`, {}, `dom-ref-${ord.id}`);
+      else return json({ error: "No payment to refund" }, 400);
       await db.from("domain_orders").update({ status: "refunded" }).eq("id", ord.id);
       return json({ ok: true });
     }

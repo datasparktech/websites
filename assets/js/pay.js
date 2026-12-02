@@ -1,6 +1,7 @@
-/* DataSpark Tech LLC — PayPal checkout (one-time payments + subscriptions) */
+/* DataSpark Tech LLC — Stripe checkout (one-time payments + subscriptions). Prices are recomputed on the server. */
 (function () {
   var cfg = window.DS_PAY || {};
+  var API = 'https://toptsrkvtjckqjeiplfa.supabase.co/functions/v1/stripe-pay';
   var TAX = cfg.tax || 0;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var msg = $('#pay-msg');
@@ -8,9 +9,7 @@
   var fmt = function (n) { return '$' + n.toFixed(2); };
 
   function details() {
-    var biz = ($('input[name=pay_business]').value || '').trim();
-    var email = ($('input[name=pay_email]').value || '').trim();
-    return { biz: biz, email: email };
+    return { biz: ($('input[name=pay_business]').value || '').trim(), email: ($('input[name=pay_email]').value || '').trim() };
   }
   function valid(showErrors) {
     var b = $('input[name=pay_business]'), e = $('input[name=pay_email]'), a = $('#pay-agree');
@@ -23,42 +22,21 @@
     }
     return !!ok;
   }
-  // Clickwrap evidence: who accepted what, when, from where. Sent with every payment record.
+  // Clickwrap evidence: who accepted what, when, from where. Stored with the Stripe payment.
   var consentAt = null;
   document.addEventListener('change', function (e) { if (e.target && e.target.id === 'pay-agree') consentAt = e.target.checked ? new Date() : null; });
   function consent() {
     var at = consentAt || new Date();
-    return {
-      'Terms accepted': 'Yes - checkbox (clickwrap)',
-      'Terms version': cfg.terms || '',
-      'Accepted at (UTC)': at.toISOString(),
-      'Accepted at (local)': at.toString(),
-      'Page': location.href,
-      'Browser': navigator.userAgent,
-      'Consent ref': ref(at)
-    };
+    return { ref: 'DS-' + at.toISOString().replace(/\D/g, '').slice(0, 14), terms: cfg.terms || '', at: at.toISOString(), page: location.href.split('?')[0] };
   }
-  function ref(at) { return 'DS-' + at.toISOString().replace(/\D/g, '').slice(0, 14); }
-  function say(t, err) { msg.className = 'form-msg' + (err ? ' err' : ''); msg.textContent = t || ''; }
+  function say(t, err) { if (!msg) return; msg.className = 'form-msg' + (err ? ' err' : ''); msg.textContent = t || ''; }
 
-  function notify(subject, fields) {
-    // Copy of the payment details to connect@datasparktech.com (PayPal also emails a receipt)
-    try {
-      var body = Object.assign({ _subject: subject, _template: 'table', _captcha: 'false' }, fields);
-      fetch(cfg.notify, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(body) }).catch(function () {});
-    } catch (e) {}
-  }
-  function done(ref) {
-    try { sessionStorage.setItem('ds_pay_ref', ref || ''); } catch (e) {}
-    setTimeout(function () { location.href = 'payment-thanks.html'; }, 700);
-  }
-
-  // ---------- add-ons calculator ----------
+  // ---------- add-ons calculator (display only; the server recalculates) ----------
   function addonState() {
-    var items = [], sub = 0;
+    var items = {}, sub = 0;
     document.querySelectorAll('[data-addon]').forEach(function (el) {
       var price = parseFloat(el.dataset.price), qty = el.type === 'checkbox' ? (el.checked ? 1 : 0) : Math.max(0, Math.min(20, parseInt(el.value || '0', 10) || 0));
-      if (qty > 0) { items.push({ name: el.dataset.addon, price: price, qty: qty }); sub += price * qty; }
+      if (qty > 0) { items[el.dataset.key] = qty; sub += price * qty; }
     });
     sub = round(sub); var tax = round(sub * TAX);
     return { items: items, sub: sub, tax: tax, total: round(sub + tax) };
@@ -66,128 +44,55 @@
   function renderAddonTotals() {
     var s = addonState();
     $('#ao-sub').textContent = fmt(s.sub); $('#ao-tax').textContent = fmt(s.tax); $('#ao-tot').textContent = fmt(s.total);
-    $('#pp-addons').classList.toggle('ready', s.total > 0);
+    var b = $('#pp-addons .pay-btn'); if (b) b.textContent = s.total > 0 ? 'Pay ' + fmt(s.total) + ' securely' : 'Choose at least one add-on';
   }
   document.querySelectorAll('[data-addon]').forEach(function (el) { el.addEventListener('input', renderAddonTotals); el.addEventListener('change', renderAddonTotals); });
 
-  // ---------- one-time orders ----------
-  function orderFor(kind) {
-    var d = details();
-    if (kind === 'starter') {
-      var p = 350, t = round(p * TAX);
-      return { desc: 'Starter Website (one-time)', items: [{ name: 'Starter Website (one-time)', price: p, qty: 1 }], sub: p, tax: t, total: round(p + t) };
-    }
-    if (kind === 'flash') {
-      var fp = cfg.flashPrice || 99, ft = round(fp * TAX);
-      return { desc: 'Premium Website - Flash Sale (one-time build)', items: [{ name: 'Premium Website - Flash Sale (one-time build)', price: fp, qty: 1 }], sub: fp, tax: ft, total: round(fp + ft) };
-    }
-    if (kind === 'addons') { var s = addonState(); s.desc = 'Website add-ons'; return s; }
-    if (kind === 'invoice') {
-      var amt = round(parseFloat($('input[name=inv_amount]').value || '0'));
-      var type = $('select[name=inv_type]').value || 'Invoice', ref = ($('input[name=inv_ref]').value || '').trim();
-      var label = type + (ref ? ' ' + ref : '');
-      return { desc: label, ref: ref, items: [{ name: label.slice(0, 120), price: amt, qty: 1 }], sub: amt, tax: 0, total: amt };
-    }
+  function payload(kind) {
+    var d = details(), p = { action: 'pay_checkout', item: kind, biz: d.biz, email: d.email, agree: true, consent: consent(), from: cfg.from || 'pay' };
+    if (kind === 'addons') p.addons = addonState().items;
+    if (kind === 'invoice') { p.inv_amount = $('input[name=inv_amount]').value; p.inv_ref = ($('input[name=inv_ref]').value || '').trim(); p.inv_type = $('select[name=inv_type]').value; }
+    return p;
   }
-  function buildOrder(o) {
-    var d = details();
-    return {
-      intent: 'CAPTURE',
-      purchase_units: [{
-        description: ('DataSpark Tech LLC - ' + o.desc).slice(0, 127),
-        custom_id: (consent()['Consent ref'] + ' | ' + d.biz + (o.ref ? ' | ' + o.ref : '')).slice(0, 127),
-        invoice_id: (consent()['Consent ref'] + '-' + Math.random().toString(36).slice(2, 6)).toUpperCase(),
-        soft_descriptor: 'DATASPARK TECH',
-        amount: {
-          currency_code: 'USD', value: o.total.toFixed(2),
-          breakdown: { item_total: { currency_code: 'USD', value: o.sub.toFixed(2) }, tax_total: { currency_code: 'USD', value: o.tax.toFixed(2) } }
-        },
-        items: o.items.map(function (i) {
-          return { name: i.name.slice(0, 127), quantity: String(i.qty), category: 'DIGITAL_GOODS',
-            unit_amount: { currency_code: 'USD', value: i.price.toFixed(2) },
-            tax: { currency_code: 'USD', value: round(i.price * (o.tax ? TAX : 0)).toFixed(2) } };
-        })
-      }],
-      application_context: { brand_name: 'DataSpark Tech LLC', shipping_preference: 'NO_SHIPPING', user_action: 'PAY_NOW' }
-    };
+  function label(kind) {
+    var card = $('#pp-' + kind).closest('.paycard'), price = card && parseFloat(card.dataset.price);
+    if (kind === 'care' || kind === 'pro' || kind === 'template') return 'Subscribe: ' + fmt(round(price * (1 + TAX))) + '/month';
+    if (kind === 'starter' || kind === 'flash') return 'Pay ' + fmt(round((price || cfg.flashPrice || 99) * (1 + TAX))) + ' securely';
+    if (kind === 'invoice') return 'Pay invoice securely';
+    return 'Choose at least one add-on';
   }
-  function fixTaxRounding(order, o) {
-    // Make sure per-item tax adds up exactly to tax_total (PayPal validates this)
-    var pu = order.purchase_units[0], sum = 0;
-    pu.items.forEach(function (it) { sum += parseFloat(it.tax.value) * parseInt(it.quantity, 10); });
-    if (round(sum) !== o.tax) { pu.items.forEach(function (it) { delete it.tax; }); }
-    return order;
-  }
-  function onetime(kind) {
-    var slot = $('#pp-' + kind);
-    window.paypal_pay.Buttons({
-      style: { layout: 'vertical', shape: 'pill', color: 'gold', label: 'pay', height: 48 },
-      onClick: function (data, actions) {
-        if (!valid(true)) return actions.reject();
-        var o = orderFor(kind);
-        if (!o || !(o.total > 0)) { say(kind === 'addons' ? 'Choose at least one add-on.' : 'Enter the amount due.', true); return actions.reject(); }
-        say(''); return actions.resolve();
-      },
-      createOrder: function (data, actions) { var o = orderFor(kind); return actions.order.create(fixTaxRounding(buildOrder(o), o)); },
-      onApprove: function (data, actions) {
-        say('Finalizing your payment...');
-        return actions.order.capture().then(function (res) {
-          var o = orderFor(kind), d = details(), cap = (((res.purchase_units || [])[0] || {}).payments || {}).captures || [];
-          notify('Payment received - ' + d.biz + ' - ' + fmt(o.total), Object.assign({ 'Business': d.biz, 'Email': d.email, 'Paid for': o.desc, 'Subtotal': fmt(o.sub), 'Sales tax': fmt(o.tax), 'Total': fmt(o.total), 'PayPal order ID': res.id, 'Capture ID': (cap[0] || {}).id || '', 'Status': res.status, 'Payer PayPal email': ((res.payer || {}).email_address) || '', 'Payer name': (((res.payer || {}).name || {}).given_name || '') + ' ' + (((res.payer || {}).name || {}).surname || '') }, consent()));
-          done(res.id);
-        });
-      },
-      onError: function () { say('Your payment could not be completed. No money was taken. Please try again or email connect@datasparktech.com.', true); }
-    }).render(slot).then(function () { slot.classList.add('loaded'); });
-  }
-
-  // ---------- subscriptions ----------
-  function subscription(kind, planId) {
-    var slot = $('#pp-' + kind), name = kind === 'care' ? 'Care Plan ($39/month + tax)' : 'Pro Plan ($59/month + tax)';
-    window.paypal_sub.Buttons({
-      style: { layout: 'vertical', shape: 'pill', color: kind === 'care' ? 'gold' : 'blue', label: 'subscribe', height: 48 },
-      onClick: function (data, actions) { if (!valid(true)) return actions.reject(); say(''); return actions.resolve(); },
-      createSubscription: function (data, actions) {
-        var d = details();
-        return actions.subscription.create({ plan_id: planId, custom_id: (consent()['Consent ref'] + ' | ' + d.biz).slice(0, 127),
-          application_context: { brand_name: 'DataSpark Tech LLC', shipping_preference: 'NO_SHIPPING', user_action: 'SUBSCRIBE_NOW' } });
-      },
-      onApprove: function (data) {
-        var d = details();
-        notify('New subscription - ' + d.biz + ' - ' + name, Object.assign({ 'Business': d.biz, 'Email': d.email, 'Plan': name, 'PayPal subscription ID': data.subscriptionID, 'Order ID': data.orderID || '', 'Minimum term': '12 months' }, consent()));
-        done(data.subscriptionID);
-      },
-      onError: function () { say('Your subscription could not be started. No money was taken. Please try again or email connect@datasparktech.com.', true); }
-    }).render(slot).then(function () { slot.classList.add('loaded'); });
+  function mount(kind) {
+    var slot = $('#pp-' + kind); if (!slot) return;
+    slot.innerHTML = '';
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-primary pay-btn'; b.style.width = '100%'; b.textContent = label(kind);
+    var note = document.createElement('p'); note.className = 'pay-methods'; note.textContent = 'Card, Apple Pay or Google Pay · secured by Stripe';
+    slot.appendChild(b); slot.appendChild(note); slot.classList.add('loaded');
+    b.addEventListener('click', function () {
+      if (!valid(true)) return;
+      if (kind === 'addons' && !(addonState().total > 0)) return say('Choose at least one add-on.', true);
+      if (kind === 'invoice' && !(parseFloat($('input[name=inv_amount]').value) > 0) && !/^DS-\d{4}-\d+$/i.test(($('input[name=inv_ref]').value || '').trim())) return say('Enter the amount due.', true);
+      say(''); var old = b.textContent; b.disabled = true; b.textContent = 'Opening secure checkout…';
+      fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload(kind)) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { if (!j.url) throw new Error(j.error || 'Checkout could not be started.'); location.href = j.url; })
+        .catch(function (e) { b.disabled = false; b.textContent = old; say(e.message + ' No money was taken. Email connect@datasparktech.com if this keeps happening.', true); });
+    });
   }
 
   // Prefill from the client portal: ?biz=&email=&plan=&inv=&amt=&type=
-  function prefill() {
-    try {
-      var u = new URLSearchParams(location.search), set = function (sel, v) { var el = $(sel); if (el && v) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } };
-      set('input[name=pay_business]', u.get('biz')); set('input[name=pay_email]', u.get('email'));
-      var target = null;
-      if (u.get('amt') || u.get('inv')) {
-        set('input[name=inv_amount]', u.get('amt')); set('input[name=inv_ref]', u.get('inv'));
-        var t = u.get('type'); if (t) { var s = $('select[name=inv_type]'); Array.prototype.forEach.call(s.options, function (o) { if (o.value === t || o.text === t) s.value = o.value; }); }
-        target = $('#pp-invoice');
-      } else if (u.get('plan')) { target = $('#pp-' + u.get('plan')); }
-      if (target) setTimeout(function () { (target.closest('.paycard') || target).scrollIntoView({ behavior: 'smooth', block: 'center' }); (target.closest('.paycard') || target).classList.add('flash'); }, 600);
-    } catch (e) {}
-  }
-  prefill();
+  try {
+    var u = new URLSearchParams(location.search), set = function (sel, v) { var el = $(sel); if (el && v) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } };
+    set('input[name=pay_business]', u.get('biz')); set('input[name=pay_email]', u.get('email'));
+    var target = null;
+    if (u.get('amt') || u.get('inv')) {
+      set('input[name=inv_amount]', u.get('amt')); set('input[name=inv_ref]', u.get('inv'));
+      var t = u.get('type'); if (t) { var s = $('select[name=inv_type]'); Array.prototype.forEach.call(s.options, function (o) { if (o.value === t || o.text === t) s.value = o.value; }); }
+      target = $('#pp-invoice');
+    } else if (u.get('plan')) { target = $('#pp-' + u.get('plan')); }
+    if (u.get('cancelled')) say('Checkout cancelled. No money was taken.', false);
+    if (target) setTimeout(function () { var c = target.closest('.paycard') || target; c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.add('flash'); }, 600);
+  } catch (e) {}
 
-  function init() {
-    if (!window.paypal_pay || (!window.paypal_sub && !cfg.oneTimeOnly)) return setTimeout(init, 150);
-    ['starter', 'addons', 'invoice', 'flash'].forEach(function (k) { if ($('#pp-' + k)) onetime(k); });
-    if ($('#pp-care')) subscription('care', cfg.care);
-    if ($('#pp-pro')) subscription('pro', cfg.pro);
-    if ($('#ao-sub')) renderAddonTotals();
-  }
-  var tries = 0;
-  (function wait() {
-    if (window.paypal_pay && (window.paypal_sub || cfg.oneTimeOnly)) return init();
-    if (++tries > 120) { document.querySelectorAll('.pp-wait').forEach(function (w) { w.textContent = 'Payment buttons could not load. Please disable ad blockers or email connect@datasparktech.com.'; }); return; }
-    setTimeout(wait, 150);
-  })();
+  ['starter', 'flash', 'care', 'pro', 'template', 'addons', 'invoice'].forEach(mount);
+  if ($('#ao-sub')) renderAddonTotals();
 })();

@@ -1,0 +1,9 @@
+-- Applied via MCP on 2026-12-02: stripe_and_hosting, domain_self_service
+-- clients.stripe_customer_id; sites.stripe_subscription_id/stripe_customer_id; sites plan adds template, hosting
+-- domain_orders: stripe_session_id, stripe_payment_intent, kind (register|renew), domain_id, client_id
+-- leads source adds template, hosting
+-- hosting_accounts table (static via Cloudflare Pages direct upload, wordpress via ResellersPanel, manual)
+-- storage bucket hosting-uploads (private); daily_emails passes 'store' flag for store domains
+-- cron: domain-sync-nightly -> domains {action: cron_sync}
+-- Stripe: webhook we_1Ui818FUVdahNbCwhHEVMoR4 -> functions/v1/stripe-pay (events verified by refetch)
+--         portal configs bpc_1Ui81KFUVdahNbCwSGDBF3pM (clients, no cancel) / bpc_1Ui81KFUVdahNbCwGGNlMZay (hosting, cancel at period end)

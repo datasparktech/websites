@@ -18,10 +18,10 @@ function build(kind: string, d: any): Mail | null {
   const inv: [string, string][] = [["Invoice", d.number || "-"], ["For", d.description || "-"], ["Amount", money(d.total)]];
   switch (kind) {
     case "invoice_new": return { subject: `New invoice ${d.number || ""} - ${money(d.total)} due ${date(d.due_date)}`, title: "You have a new invoice",
-      lines: [`Here's your latest invoice from DataSpark Tech for ${esc(biz)}.`, `It's due on <b>${date(d.due_date)}</b>. You can pay online by card or PayPal in your client portal.`],
+      lines: [`Here's your latest invoice from DataSpark Tech for ${esc(biz)}.`, `It's due on <b>${date(d.due_date)}</b>. You can pay online by card, Apple Pay or Google Pay in your client portal.`],
       facts: [...inv, ["Due", date(d.due_date)]], button: ["View & pay invoice", PORTAL + "#billing"] };
     case "invoice_autopay": return { subject: `Invoice ${d.number || ""} - ${money(d.total)} (paid automatically)`, title: "Your monthly invoice",
-      lines: ["Your monthly plan invoice is ready. <b>You're on autopay, so there's nothing to do</b>: PayPal will charge it automatically and we'll send a receipt."],
+      lines: ["Your monthly plan invoice is ready. <b>You're on autopay, so there's nothing to do</b>: your card will be charged automatically and we'll send a receipt."],
       facts: inv, button: ["View billing", PORTAL + "#billing"] };
     case "invoice_reminder": return { subject: `Reminder: invoice ${d.number || ""} is due ${date(d.due_date)}`, title: "Friendly reminder",
       lines: [`Invoice ${esc(d.number)} for ${money(d.total)} is due in 3 days, on <b>${date(d.due_date)}</b>.`, "Tip: turn on autopay in your portal and you'll never need to think about this again."],
@@ -34,10 +34,10 @@ function build(kind: string, d: any): Mail | null {
       lines: [`We received your payment${d.autopay ? " (autopay)" : ""}. Keep this email for your records.`],
       facts: [...inv, ["Paid on", date(d.paid_at)]], button: ["View billing history", PORTAL + "#billing"] };
     case "autopay_on": return { subject: "Autopay is on", title: "Autopay is set up",
-      lines: [`Your ${esc(d.plan || "monthly")} plan will now be charged automatically through PayPal${d.first ? `, starting <b>${date(d.first)}</b>` : ""}.`,
+      lines: [`Your ${esc(d.plan || "monthly")} plan will now be charged to your card automatically${d.first ? `, starting <b>${date(d.first)}</b>` : ""}.`,
         "You'll get a receipt after each payment. You can turn autopay off any time in your portal."], button: ["View billing", PORTAL + "#billing"] };
     case "autopay_failed": return { subject: "Action needed: your autopay payment didn't go through", title: "Your automatic payment failed",
-      lines: ["PayPal couldn't charge your monthly payment. PayPal will retry, but please check the card or balance on your PayPal account.",
+      lines: ["We couldn't charge your card for your monthly payment. We'll retry automatically, but please update your card in your client portal under Billing, then Manage billing.",
         "You can also pay the invoice directly in your portal so your website stays online."], button: ["Open billing", PORTAL + "#billing"] };
     case "autopay_off": return { subject: "Autopay has been turned off", title: "Autopay is off",
       lines: ["Automatic payments for your plan are now off. Your website stays online: you'll get a monthly invoice by email instead, which you can pay in your portal.",
@@ -55,11 +55,14 @@ function build(kind: string, d: any): Mail | null {
     case "site_restored": return { subject: "Your website is back online", title: "Your website is back online ✅",
       lines: [`Good news: ${esc(d.site || "your website")} is online again. Thank you!`], button: ["Open your portal", PORTAL] };
     case "domain_renewal": return { subject: `${d.domain} renews in ${d.days} days`, title: "Domain renewal coming up",
-      lines: d.managed
+      lines: d.store
+        ? [`Your domain <b>${esc(d.domain)}</b> expires on <b>${date(d.expires_on)}</b>. It doesn't renew automatically, so renew it in your portal in a few clicks (same price as last year).`,
+          "If it expires, any website and email on that domain stop working, and someone else could register it."]
+        : d.managed
         ? [`Your domain <b>${esc(d.domain)}</b> expires on ${date(d.expires_on)}. We manage it for you, so we'll renew it${d.price ? ` (${money(d.price)}/year)` : ""}. Just pay the renewal invoice in your portal before then.`]
         : [`Your domain <b>${esc(d.domain)}</b> expires on <b>${date(d.expires_on)}</b>. You bought it yourself, so please renew it with your registrar before then.`,
           "If it expires, your website and any email on that domain stop working. Want us to manage renewals for you? Open a request."],
-      button: ["View domain details", PORTAL + "#domains"] };
+      button: [d.store ? "Renew my domain" : "View domain details", PORTAL + "#domains"] };
     case "monthly_report": return { optional: true, subject: `Your website report for ${d.month}`, title: `${d.month} at a glance`,
       lines: [`Here's how the ${esc(biz)} website did last month.`],
       facts: [["Visitors", num(d.visitors)], ["Page views", num(d.views)], ["Leads from your website", num(d.leads)], ["Uptime", d.uptime != null ? d.uptime + "%" : "-"]],

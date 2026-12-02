@@ -911,7 +911,7 @@ PAGES['contact.html'] = ('Contact DataSpark Tech | Website Design in Dallas, TX'
 <section class="sec tint"><div class="wrap"><div class="sec-head center"><span class="kicker reveal">FAQ</span><h2 class="split-words">Common questions.</h2></div>{faq(FAQ_PRICING)}</div></section>''')
 
 
-# ------------------------------------------------------------------ payments (PayPal) — unlisted pages for approved clients
+# ------------------------------------------------------------------ payments (Stripe) — unlisted pages for approved clients
 PAYPAL_CLIENT_ID = 'BAAkMbWyb55BOF1aZVyKmg-UzThlG2z4oXbynnFE8I3Nv8kIrOktmudjQtUCPS-1alrFNoOhV7dGWownvI'  # DataSpark Tech app (Live)
 PLAN_CARE = 'P-8EX61997VU772680CNMFGBNQ'
 PLAN_PRO = 'P-8U941535L5075350SNMFGCNQ'
@@ -928,15 +928,15 @@ def plan_card(pid, name, price, period, desc, feats, kind, hot=False):
   <div class="pc-price"><b>{money(price)}</b><span>{per}</span></div>
   <table class="pc-break"><tr><td>{name}</td><td>{money(price)}</td></tr><tr><td>Texas sales tax (6.6%)</td><td>{money(tax)}</td></tr><tr class="tot"><td>Total {'per month' if period=='month' else 'today'}</td><td>{money(total)}</td></tr></table>
   <ul class="pc-feats">{''.join(f'<li>{f}</li>' for f in feats)}</ul>
-  <div class="pp-slot" id="pp-{kind}"><div class="pp-wait">Complete your details above to pay</div></div>
+  <div class="pp-slot" id="pp-{kind}"><div class="pp-wait">Loading secure checkout…</div></div>
 </article>'''
 
 PAY_BODY = f'''<section class="dark page-hero pay-hero">
   <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div><div class="gridlines" aria-hidden="true"></div>
   <div class="wrap">
-    <span class="secure reveal">{LOCK} Secure checkout powered by PayPal</span>
+    <span class="secure reveal">{LOCK} Secure checkout powered by Stripe</span>
     <h1 class="split-words">Complete your <span class="grad-text">payment.</span></h1>
-    <p class="lead reveal" style="--d:.3s">Thank you for approving your website. Choose the option from your agreement below. You can pay with PayPal, Venmo or any major credit or debit card. No PayPal account required.</p>
+    <p class="lead reveal" style="--d:.3s">Thank you for approving your website. Choose the option from your agreement below. You can pay with any major credit or debit card, Apple Pay or Google Pay.</p>
   </div>
 </section>
 <section class="sec tint pay-sec">
@@ -955,16 +955,17 @@ PAY_BODY = f'''<section class="dark page-hero pay-hero">
       {plan_card('', 'Starter Website', 350, 'once', 'Pay once. Own your website.', ['Up to 5 custom pages','Mobile-first design &amp; local SEO','Free hosting included'], 'starter')}
       {plan_card(PLAN_CARE, 'Care Plan', 39, 'month', '$0 down. We handle everything.', ['Managed hosting &amp; SSL','30 min of edits every month','12-month minimum, then monthly'], 'care', hot=True)}
       {plan_card(PLAN_PRO, 'Pro Plan', 59, 'month', 'For payments &amp; bookings.', ['Everything in Care','Online payments &amp; booking','AI chat assistant included','12-month minimum, then monthly'], 'pro')}
+      {plan_card('', 'Template Plan', 19, 'month', 'A free template, set up for you.', ['Free setup with your details','Hosting, SSL &amp; free first-year domain','Edit it yourself in the portal','12-month minimum, then monthly'], 'template')}
     </div>
 
     <div class="paygrid two" data-stagger>
       <article class="paycard reveal" data-kind="addons">
         <div class="pc-head"><img src="assets/img/badge.svg" alt="" class="pc-logo"><div><h3>Add-ons</h3><p>Optional extras from your agreement.</p></div></div>
         <div class="addon-list">
-          <label class="ao"><input type="number" min="0" max="20" value="0" data-addon="Extra Page" data-price="50"><span>Extra page</span><b>$50 each</b></label>
-          <label class="ao"><input type="checkbox" data-addon="Simple Text Logo" data-price="75"><span>Simple text logo</span><b>$75</b></label>
-          <label class="ao"><input type="checkbox" data-addon="Google Business Profile Setup" data-price="75"><span>Google Business Profile setup</span><b>$75</b></label>
-          <label class="ao"><input type="checkbox" data-addon="Rush Delivery (48-hour preview)" data-price="100"><span>Rush 48-hour delivery</span><b>$100</b></label>
+          <label class="ao"><input type="number" min="0" max="20" value="0" data-addon="Extra Page" data-key="extra_page" data-price="50"><span>Extra page</span><b>$50 each</b></label>
+          <label class="ao"><input type="checkbox" data-addon="Simple Text Logo" data-key="logo" data-price="75"><span>Simple text logo</span><b>$75</b></label>
+          <label class="ao"><input type="checkbox" data-addon="Google Business Profile Setup" data-key="gbp" data-price="75"><span>Google Business Profile setup</span><b>$75</b></label>
+          <label class="ao"><input type="checkbox" data-addon="Rush Delivery (48-hour preview)" data-key="rush" data-price="100"><span>Rush 48-hour delivery</span><b>$100</b></label>
         </div>
         <table class="pc-break" id="addon-break"><tr><td>Subtotal</td><td id="ao-sub">$0.00</td></tr><tr><td>Texas sales tax (6.6%)</td><td id="ao-tax">$0.00</td></tr><tr class="tot"><td>Total</td><td id="ao-tot">$0.00</td></tr></table>
         <div class="pp-slot" id="pp-addons"><div class="pp-wait">Choose at least one add-on</div></div>
@@ -980,27 +981,29 @@ PAY_BODY = f'''<section class="dark page-hero pay-hero">
       </article>
     </div>
     <div class="pay-trust reveal">
-      <div>{LOCK}<span><b>Bank-level security.</b> Your card details go directly to PayPal and are never seen or stored by DataSpark.</span></div>
-      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 4h16v16H4z"/><path d="M4 9h16"/></svg><span><b>Instant receipt.</b> PayPal emails your receipt, and we confirm your payment within one business day.</span></div>
+      <div>{LOCK}<span><b>Bank-level security.</b> Your card details go directly to Stripe and are never seen or stored by DataSpark.</span></div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 4h16v16H4z"/><path d="M4 9h16"/></svg><span><b>Instant receipt.</b> Stripe emails your receipt, and you can update your card or download invoices any time from your client portal.</span></div>
       <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span><b>Questions?</b> Email <a href="mailto:{EMAIL}">{EMAIL}</a> before paying.</span></div>
     </div>
     <div class="form-msg" id="pay-msg" role="status" aria-live="polite"></div>
   </div>
 </section>
-<script>window.DS_PAY={{tax:{TAX},care:"{PLAN_CARE}",pro:"{PLAN_PRO}",notify:"{FORM_ENDPOINT}",terms:"{TERMS_VERSION}"}};</script>
-<script src="https://www.paypal.com/sdk/js?client-id={PAYPAL_CLIENT_ID}&currency=USD&components=buttons&enable-funding=venmo&disable-funding=paylater" data-namespace="paypal_pay" defer></script>
-<script src="https://www.paypal.com/sdk/js?client-id={PAYPAL_CLIENT_ID}&vault=true&intent=subscription&components=buttons&disable-funding=credit,paylater" data-namespace="paypal_sub" defer></script>
+<script>window.DS_PAY={{tax:{TAX},terms:"{TERMS_VERSION}",from:"pay"}};</script>
 <script src="assets/js/pay.js?v={ver('assets/js/pay.js')}" defer></script>'''
 
 PAGES['pay.html'] = ('Secure Payment | DataSpark Tech LLC', 'Secure payment for approved DataSpark Tech LLC website clients.', PAY_BODY)
 PAGES['payment-thanks.html'] = ('Payment Received | DataSpark Tech LLC', 'Thank you for your payment.',
- page_hero('Payment', 'Payment <span class="grad-text">received.</span>', 'Thank you! Your payment was processed securely by PayPal, and your receipt is on its way to your inbox.') + f'''
+ page_hero('Payment', 'Payment <span class="grad-text">received.</span>', 'Thank you! Your payment was processed securely by Stripe, and your receipt is on its way to your inbox.') + f'''
 <section class="sec"><div class="wrap narrow center">
   <div class="form-success" style="box-shadow:var(--shadow)"><div class="ok-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg></div>
-  <h2>You&rsquo;re all set.</h2><p id="ty-ref">We&rsquo;ll confirm your payment and next steps by email within one business day. If you chose a monthly plan, PayPal will charge the same amount each month automatically.</p>
+  <h2>You&rsquo;re all set.</h2><p id="ty-ref">We&rsquo;ll confirm your payment and next steps by email within one business day. If you chose a monthly plan, the same amount is charged to your card each month automatically. You can update your card any time from Billing in your client portal.</p>
   <p><b>Next step:</b> if you haven&rsquo;t sent us your business details yet, fill out the short website form (about 5 minutes) so we can start your preview right away.</p>
   <div class="hero-ctas" style="justify-content:center"><a href="preview.html" class="btn btn-primary">Send my business details {ARROW}</a><a href="mailto:{EMAIL}" class="btn btn-line">Email us</a></div></div>
-</div></section>''')
+</div></section>
+<script>(function(){{var id=new URLSearchParams(location.search).get('session_id'),el=document.getElementById('ty-ref');if(!id||!el)return;
+fetch('https://toptsrkvtjckqjeiplfa.supabase.co/functions/v1/stripe-pay',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{action:'session_status',session_id:id}})}}).then(function(r){{return r.json()}}).then(function(j){{
+if(!j.ok)return;var t=j.paid?'Payment of $'+Number(j.total).toFixed(2)+' received'+(j.desc?' for '+j.desc:'')+'. A receipt is on its way to '+(j.email||'your inbox')+'.':'Your payment is processing. We\'ll email you as soon as it clears.';
+el.textContent=t+' If you chose a monthly plan, the same amount is charged to your card each month automatically, and you can update your card any time from Billing in your client portal.';}}).catch(function(){{}});}})();</script>''')
 exec(open(os.path.join(SRC, 'growth.py')).read())
 for _p in ('index.html', 'work.html'):
     t, d, b = PAGES[_p]; i = b.rfind(CTA)
@@ -1054,16 +1057,15 @@ FLASH_BODY = f'''<section class="dark page-hero pay-hero sale-hero">
     </div>
     </div>
     <div class="pay-trust reveal">
-      <div>{LOCK}<span><b>Secure checkout.</b> Pay with PayPal, Venmo or any major card. Your card details go directly to PayPal.</span></div>
+      <div>{LOCK}<span><b>Secure checkout.</b> Pay with any major card, Apple Pay or Google Pay. Your card details go directly to Stripe.</span></div>
       <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg><span><b>Love it or get your money back.</b> Don&rsquo;t like the preview? We&rsquo;ll redo it. Rather withdraw before approving it? Full refund, no questions asked.</span></div>
       <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span><b>Questions?</b> Email <a href="mailto:{EMAIL}">{EMAIL}</a>.</span></div>
     </div>
     <div class="form-msg" id="pay-msg" role="status" aria-live="polite"></div>
   </div>
 </section>
-<script>window.DS_PAY={{tax:{TAX},flashPrice:99,oneTimeOnly:true,notify:"{FORM_ENDPOINT}",terms:"{TERMS_VERSION}"}};
+<script>window.DS_PAY={{tax:{TAX},flashPrice:99,terms:"{TERMS_VERSION}",from:"flash"}};
 (function(){{var end=Date.parse("{SALE_END}"),c=document.querySelector(".sale-count");function t(){{var r=end-Date.now();if(r<=0){{document.querySelectorAll(".sale-live,.sale-count").forEach(function(e){{e.hidden=true}});document.querySelector(".sale-ended").hidden=false;return;}}var u={{d:Math.floor(r/864e5),h:Math.floor(r/36e5)%24,m:Math.floor(r/6e4)%60,s:Math.floor(r/1e3)%60}};Object.keys(u).forEach(function(k){{c.querySelector("[data-u="+k+"]").textContent=u[k]}});setTimeout(t,1000);}}t();}})();</script>
-<script src="https://www.paypal.com/sdk/js?client-id={PAYPAL_CLIENT_ID}&currency=USD&components=buttons&enable-funding=venmo&disable-funding=paylater" data-namespace="paypal_pay" defer></script>
 <script src="assets/js/pay.js?v={ver('assets/js/pay.js')}" defer></script>'''
 PAGES['flash-sale.html'] = ('Flash Sale: Premium Website for $99 | DataSpark Tech', 'Get a premium custom website for your local business for $99 (normally $350) through December 31. Free preview first, then $39/month hosting and support.', FLASH_BODY)
 NOINDEX = {'pay.html', 'payment-thanks.html', '404.html', 'post.html', 'unsubscribe.html'}

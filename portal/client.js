@@ -1,8 +1,8 @@
 /* DataSpark Tech LLC — client portal */
 (function () {
   var h = DS.h, q = DS.q, sb = DS.sb;
-  var PLAN = { starter: 'Starter (one-time)', care: 'Care - $39/month', pro: 'Pro - $59/month' };
-  var PRICE = { starter: 350, care: 39, pro: 59 };
+  var PLAN = { starter: 'Starter (one-time)', care: 'Care - $39/month', pro: 'Pro - $59/month', template: 'Template - $19/month', hosting: 'Hosting' };
+  var PRICE = { starter: 350, care: 39, pro: 59, template: 19, hosting: 0 };
   var TAX = 0.066;
   var NOTIFY = 'https://formsubmit.co/ajax/connect@datasparktech.com';
   var STATUS_TEXT = {
@@ -47,9 +47,10 @@
       var nav = DS.shell(root, prof, [
         { id: 'overview', label: 'My website' }, { id: 'start', label: 'Get started' }, { id: 'health', label: 'Site health' }, { id: 'leads', label: 'Leads' }, { id: 'assistant', label: 'Chat assistant' }, { id: 'edit', label: 'Edit content' }, { id: 'requests', label: 'Requests' },
         { id: 'report', label: 'Monthly report' }, { id: 'reviews', label: 'Review booster' }, { id: 'billing', label: 'Billing & plan' }, { id: 'quotes', label: 'Quotes' },
-        { id: 'files', label: 'Files' }, { id: 'logins', label: 'My logins' }, { id: 'domains', label: 'Domain & hosting' }, { id: 'team', label: 'Team' },
+        { id: 'files', label: 'Files' }, { id: 'logins', label: 'My logins' }, { id: 'domains', label: 'Domains' }, { id: 'hosting', label: 'Hosting' }, { id: 'team', label: 'Team' },
         { id: 'referrals', label: 'Refer & earn $50' }, { id: 'account', label: 'Ownership & account' }, { id: 'help', label: 'Help' }
       ].filter(function (n) { return HIDE.indexOf(n.id) < 0; }), function (id, main) { return VIEWS[id](main); });
+      if (!sites.length && !location.hash) setTimeout(function () { nav.select(client.source === 'hosting' ? 'hosting' : 'domains'); }, 0);
 
       async function obData() {
         var R = await Promise.all([q(sb.from('documents').select('kind,uploaded_by_client').eq('client_id', client.id)), q(sb.from('domains').select('id').eq('client_id', client.id))]);
@@ -73,7 +74,7 @@
         if (!r.ok || j.error) throw new Error(j.error || ('Something went wrong (' + r.status + ')'));
         return j;
       }
-      // back from PayPal after turning on autopay
+      // back from Stripe after turning on autopay
       var apBack = new URLSearchParams(location.search).get('autopay');
       if (apBack) {
         history.replaceState(null, '', location.pathname + location.hash);
@@ -81,7 +82,7 @@
         else (async function () {
           var pending = sites.filter(function (x) { return x.subscription_status === 'approval_pending'; });
           for (var i = 0; i < pending.length; i++) {
-            try { var j = await fn('autopay', { action: 'check', site_id: pending[i].id }); DS.toast(j.autopay ? 'Autopay is on. Thank you!' : 'Almost done: PayPal is confirming your autopay. Refresh in a minute.'); } catch (e) { DS.err(e); }
+            try { var j = await fn('stripe-pay', { action: 'autopay_check', site_id: pending[i].id }); DS.toast(j.autopay ? 'Autopay is on. Thank you!' : 'Almost done: your card is being confirmed. Refresh in a minute.'); } catch (e) { DS.err(e); }
           }
           await loadSites(); nav.select('billing');
         })();
@@ -100,27 +101,33 @@
 
       function autopayCell(s) {
         var on = s.autopay && s.subscription_status === 'active';
-        var legacy = !s.autopay && s.paypal_subscription_id && s.subscription_status === 'active';
+        var legacy = !s.autopay && (s.paypal_subscription_id || s.stripe_subscription_id) && s.subscription_status === 'active';
         var box = h('div');
         async function start(btn) {
-          btn.disabled = true; btn.textContent = 'Opening PayPal...';
-          try { var j = await fn('autopay', { action: 'start', site_id: s.id }); location.href = j.approve_url; } catch (e) { DS.err(e); btn.disabled = false; btn.textContent = 'Turn on autopay'; }
+          btn.disabled = true; btn.textContent = 'Opening secure checkout...';
+          try { var j = await fn('stripe-pay', { action: 'autopay_start', site_id: s.id }); location.href = j.url; } catch (e) { DS.err(e); btn.disabled = false; btn.textContent = 'Turn on autopay'; }
         }
         function stop() {
           var m = DS.modal('Turn off autopay?', h('p', { class: 'muted', text: 'Your website stays online. You’ll get a monthly invoice by email instead and pay it in the portal.' }),
             h('button', { class: 'btn', text: 'Turn off autopay', onclick: async function () {
-              try { await fn('autopay', { action: 'cancel', site_id: s.id }); if (m && m.remove) m.remove(); document.querySelectorAll('.modal-bg').forEach(function (x) { x.remove(); }); DS.toast('Autopay turned off'); await loadSites(); nav.select('billing'); } catch (e) { DS.err(e); }
+              try { await fn('stripe-pay', { action: 'autopay_cancel', site_id: s.id }); if (m && m.remove) m.remove(); document.querySelectorAll('.modal-bg').forEach(function (x) { x.remove(); }); DS.toast('Autopay turned off'); await loadSites(); nav.select('billing'); } catch (e) { DS.err(e); }
             } }));
         }
-        if (on) box.append(h('span', { class: 'badge ok', text: 'On' }), ' Charged automatically each month through PayPal. ', h('button', { class: 'btn ghost sm', text: 'Turn off', onclick: stop }));
-        else if (s.autopay && s.subscription_status === 'payment_failed') box.append(h('span', { class: 'badge bad', text: 'Payment failed' }), ' PayPal will retry. Please check your card in PayPal, or pay the open invoice below. ', h('button', { class: 'btn ghost sm', text: 'Turn off', onclick: stop }));
-        else if (s.subscription_status === 'approval_pending') box.append(h('span', { class: 'badge warn', text: 'Waiting for PayPal' }), ' ',
-          h('button', { class: 'btn ghost sm', text: 'Check again', onclick: async function () { try { var j = await fn('autopay', { action: 'check', site_id: s.id }); DS.toast(j.autopay ? 'Autopay is on!' : 'Not confirmed yet. Finish the PayPal step, then check again.'); await loadSites(); nav.select('billing'); } catch (e) { DS.err(e); } } }),
+        if (on) box.append(h('span', { class: 'badge ok', text: 'On' }), ' Charged to your card automatically each month. ', h('button', { class: 'btn ghost sm', text: 'Turn off', onclick: stop }));
+        else if (s.autopay && s.subscription_status === 'payment_failed') box.append(h('span', { class: 'badge bad', text: 'Payment failed' }), ' We’ll retry automatically. Update your card under Manage billing, or pay the open invoice below. ', h('button', { class: 'btn ghost sm', text: 'Turn off', onclick: stop }));
+        else if (s.subscription_status === 'approval_pending') box.append(h('span', { class: 'badge warn', text: 'Waiting for confirmation' }), ' ',
+          h('button', { class: 'btn ghost sm', text: 'Check again', onclick: async function () { try { var j = await fn('stripe-pay', { action: 'autopay_check', site_id: s.id }); DS.toast(j.autopay ? 'Autopay is on!' : 'Not confirmed yet. Finish the checkout step, then check again.'); await loadSites(); nav.select('billing'); } catch (e) { DS.err(e); } } }),
           ' ', h('button', { class: 'btn ghost sm', text: 'Cancel', onclick: stop }));
-        else if (legacy) box.append(h('span', { class: 'badge ok', text: 'On' }), ' Paid automatically by your PayPal subscription.');
-        else if (['live', 'suspended', 'awaiting_payment'].indexOf(s.status) > -1) { var b = h('button', { class: 'btn sm', text: 'Turn on autopay' }); b.addEventListener('click', function () { start(b); }); box.append(h('span', { class: 'badge', text: 'Off' }), ' Never miss a payment: pay automatically with PayPal or card. ', b); }
+        else if (legacy) box.append(h('span', { class: 'badge ok', text: 'On' }), ' Paid automatically by your subscription.');
+        else if (['live', 'suspended', 'awaiting_payment'].indexOf(s.status) > -1) { var b = h('button', { class: 'btn sm', text: 'Turn on autopay' }); b.addEventListener('click', function () { start(b); }); box.append(h('span', { class: 'badge', text: 'Off' }), ' Never miss a payment: pay automatically by card. ', b); }
         else box.append(h('span', { class: 'small muted', text: 'Available once your monthly billing starts.' }));
         return box;
+      }
+
+      async function billingPortal(btn, extra) {
+        var old = btn.textContent; btn.disabled = true; btn.textContent = 'Opening...';
+        try { var j = await fn('stripe-pay', Object.assign({ action: 'billing_portal', client_id: client.id, return_url: location.href.split('#')[0] + '#' + (extra && extra.hosting ? 'hosting' : 'billing') }, extra || {})); location.href = j.url; }
+        catch (e) { DS.err(e); btn.disabled = false; btn.textContent = old; }
       }
 
       function head(title, sub, right) { return h('div', { class: 'head' }, h('div', {}, h('h1', { text: title }), sub ? h('p', { class: 'sub', text: sub }) : null), right || null); }
@@ -350,10 +357,10 @@
             q(sb.from('invoices').select('*').eq('client_id', client.id).order('created_at', { ascending: false })),
             q(sb.from('payments').select('created_at,paid_on,event_type,amount,status,method,source').eq('client_id', client.id).order('created_at', { ascending: false }).limit(50))
           ]);
-          var inv = R[0], pays = R[1].filter(function (p) { return ['MANUAL.PAYMENT', 'PAYMENT.CAPTURE.COMPLETED', 'PAYMENT.SALE.COMPLETED'].indexOf(p.event_type) > -1; });
+          var inv = R[0], pays = R[1].filter(function (p) { return ['MANUAL.PAYMENT', 'PAYMENT.CAPTURE.COMPLETED', 'PAYMENT.SALE.COMPLETED', 'checkout.session.completed', 'invoice.paid'].indexOf(p.event_type) > -1 && Number(p.amount) > 0; });
           var due = inv.filter(function (i) { return i.status === 'due'; });
           var planCards = sites.map(function (s) {
-            var monthly = s.plan !== 'starter';
+            var monthly = s.plan !== 'starter' && s.plan !== 'hosting';
             var left = 0;
             if (monthly && s.term_end) { var a = new Date(), b = new Date(s.term_end + 'T12:00:00'); left = Math.max(0, (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth()) + (b.getDate() > a.getDate() ? 0 : 0)); }
             var buyout = Math.min(left * PRICE[s.plan], 350);
@@ -370,7 +377,7 @@
                 monthly ? h('button', { class: 'btn ghost', text: 'Change or cancel plan', onclick: function () { nav.select('requests'); } }) : null,
                 monthly && left ? h('a', { class: 'btn ghost', href: payUrl({ type: 'Early-termination buyout', amt: (buyout * (1 + TAX)).toFixed(2), biz: client.business_name, email: prof.email }), target: '_blank', text: 'Pay buyout' }) : null));
           });
-          main.replaceChildren(head('Billing & plan', 'Invoices, payments and your plan.', h('a', { class: 'btn', href: payUrl({ biz: client.business_name, email: prof.email }), target: '_blank', text: 'Make a payment' })),
+          main.replaceChildren(head('Billing & plan', 'Invoices, payments and your plan.', h('div', { class: 'row' }, h('button', { class: 'btn ghost', text: 'Manage billing', title: 'Update your card, billing details and download receipts', onclick: function () { billingPortal(this); } }), h('a', { class: 'btn', href: payUrl({ biz: client.business_name, email: prof.email }), target: '_blank', text: 'Make a payment' }))),
             due.length ? h('div', { class: 'note warn', text: 'You have ' + due.length + ' unpaid invoice' + (due.length > 1 ? 's' : '') + '. Total due: ' + DS.money(due.reduce(function (a, i) { return a + Number(i.total); }, 0)) }) : null,
             planCards,
             h('div', { class: 'card' }, h('h2', { text: 'Invoices' }), inv.length ? h('table', {}, h('tr', {}, ['Invoice', 'Description', 'Total', 'Due', 'Status', ''].map(function (t) { return h('th', { text: t }); })),
@@ -380,8 +387,93 @@
                   h('td', {}, i.status === 'due' ? h('a', { class: 'btn sm', href: i.pay_link || payUrl({ inv: i.number, amt: Number(i.total).toFixed(2), biz: client.business_name, email: prof.email }), target: '_blank', text: 'Pay now' }) : null));
               })) : h('p', { class: 'empty', text: 'No invoices yet.' })),
             h('div', { class: 'card' }, h('h2', { text: 'Payment history' }), pays.length ? h('table', {}, h('tr', {}, ['Date', 'Method', 'Amount'].map(function (t) { return h('th', { text: t }); })),
-              pays.map(function (p) { return h('tr', {}, h('td', { text: DS.date(p.paid_on || p.created_at) }), h('td', { text: p.source === 'manual' ? (p.method || 'payment') : 'PayPal / card' }), h('td', { text: DS.money(p.amount) })); })) : h('p', { class: 'empty', text: 'Payments appear here automatically.' })),
+              pays.map(function (p) { return h('tr', {}, h('td', { text: DS.date(p.paid_on || p.created_at) }), h('td', { text: p.source === 'manual' ? (p.method || 'payment') : p.source === 'stripe' ? 'Card' : 'PayPal / card' }), h('td', { text: DS.money(p.amount) })); })) : h('p', { class: 'empty', text: 'Payments appear here automatically.' })),
             h('p', { class: 'small muted' }, 'Questions about a charge? Open a request. See our ', h('a', { href: '../terms.html', target: '_blank', text: 'Terms & Conditions' }), '.'));
+        },
+
+
+        hosting: async function (main) {
+          main.replaceChildren(head('Hosting', 'Upload your site, connect your domain and manage your hosting plan.'), h('div', { class: 'card' }, h('p', { class: 'muted', text: 'Loading...' })));
+          var j;
+          try { j = await fn('hosting', { action: 'list' }); } catch (e) { return main.replaceChildren(head('Hosting'), h('div', { class: 'card' }, h('p', { class: 'err', text: e.message }))); }
+          var accts = j.accounts || [];
+          if (!accts.length) return main.replaceChildren(head('Hosting', 'Fast hosting with free SSL, from $0.'),
+            h('div', { class: 'card' }, h('h2', { text: 'No hosting plan yet' }), h('p', { class: 'muted', text: sites.length ? 'Your DataSpark website is already hosted for you as part of your plan. Want to host another site? Free and paid plans are available.' : 'Host a static site free, or get your own domain and WordPress from $5/month.' }),
+              h('a', { class: 'btn', href: 'https://domain.datasparktech.com/hosting.html', target: '_blank', text: 'See hosting plans' })));
+          var NAMES = { free: 'Free', starter: 'Starter', business: 'Business', pro: 'Pro' }, PR = { starter: 5, business: 12, pro: 25 };
+          main.replaceChildren(head('Hosting', 'Upload your site, connect your domain and manage your hosting plan.', h('a', { class: 'btn ghost', href: 'https://domain.datasparktech.com/hosting.html', target: '_blank', text: 'Add another plan' })),
+            accts.map(function (a) {
+              var card = h('div', { class: 'card' });
+              var lim = a.limits || {};
+              var status = a.status === 'active' ? h('span', { class: 'badge ok', text: 'Active' }) : a.status === 'past_due' ? h('span', { class: 'badge bad', text: 'Payment due' }) : DS.badge(a.status);
+              card.append(h('h2', {}, (a.type === 'wordpress' ? 'WordPress' : 'Website') + ' hosting: ' + NAMES[a.tier] + ' ', status),
+                h('dl', { class: 'kv' },
+                  h('dt', { text: 'Price' }), h('dd', { text: a.tier === 'free' ? 'Free' : DS.money(a.price) + ' per ' + a.billing_interval }),
+                  a.current_period_end ? [h('dt', { text: 'Renews' }), h('dd', { text: DS.date(String(a.current_period_end).slice(0, 10)) })] : null,
+                  h('dt', { text: 'Live address' }), h('dd', {}, a.pages_url ? h('a', { href: a.pages_url, target: '_blank', rel: 'noopener', text: a.pages_url.replace('https://', '') }) : h('span', { class: 'muted', text: a.type === 'wordpress' ? 'Set up by our team' : 'Appears after your first upload' })),
+                  a.domain ? [h('dt', { text: 'Domain' }), h('dd', { text: a.domain })] : null,
+                  a.type === 'static' ? [h('dt', { text: 'Plan limits' }), h('dd', { text: (lim.mb || '?') + ' MB per upload, ' + (lim.files || '?').toLocaleString() + ' files, ' + (lim.domains ? lim.domains + ' custom domain' + (lim.domains > 1 ? 's' : '') : 'no custom domain') })] : null,
+                  a.last_upload_at ? [h('dt', { text: 'Last upload' }), h('dd', { text: DS.date(String(a.last_upload_at).slice(0, 10)) + ' (' + a.uploads + ' total)' })] : null));
+              if (a.status === 'past_due') card.append(h('div', { class: 'note warn', text: 'Your last payment didn’t go through. Update your card under Manage billing to keep your site online.' }));
+              // upload
+              if (a.type === 'static' && a.status !== 'cancelled') {
+                var file = h('input', { type: 'file', accept: '.zip,application/zip' }), up = h('button', { class: 'btn', text: a.last_upload_at ? 'Upload new version' : 'Upload and publish' }), out = h('p', { class: 'small', style: 'margin-top:8px' });
+                up.addEventListener('click', async function () {
+                  var f = file.files[0];
+                  if (!f) return DS.toast('Choose a ZIP file first', true);
+                  if (!/\.zip$/i.test(f.name)) return DS.toast('Please upload a .zip file', true);
+                  if (lim.mb && f.size > lim.mb * 1048576) return DS.toast('That ZIP is over your plan’s ' + lim.mb + ' MB limit.', true);
+                  up.disabled = true; out.className = 'small muted'; out.textContent = 'Uploading...';
+                  try {
+                    var u = await fn('hosting', { action: 'upload_url', account_id: a.id });
+                    var put = await sb.storage.from('hosting-uploads').uploadToSignedUrl(u.path, u.token, f, { contentType: 'application/zip' });
+                    if (put.error) throw put.error;
+                    out.textContent = 'Publishing to the global network...';
+                    var d = await fn('hosting', { action: 'deploy', account_id: a.id, path: u.path });
+                    out.className = 'small'; out.replaceChildren('Published ' + d.files + ' files. ', h('a', { href: d.url || a.pages_url, target: '_blank', rel: 'noopener', text: 'Open your site' }), ' (it can take up to a minute to update everywhere).');
+                    DS.toast('Your site is live');
+                  } catch (e) { out.className = 'small err'; out.textContent = e.message || String(e); }
+                  up.disabled = false;
+                });
+                card.append(h('h3', { text: 'Publish your site', style: 'margin-top:18px' }), h('p', { class: 'small muted', text: 'Upload a ZIP of your site with index.html at the top level. Each upload replaces the live version.' }), h('div', { class: 'row' }, file, up), out);
+                // domain
+                if (lim.domains) {
+                  var dom = h('input', { type: 'text', placeholder: 'yourbusiness.com', value: a.domain || '' }), cb = h('button', { class: 'btn ghost', text: 'Connect domain' }), dout = h('div', { class: 'small', style: 'margin-top:8px' });
+                  cb.addEventListener('click', async function () {
+                    cb.disabled = true;
+                    try {
+                      var r = await fn('hosting', { action: 'connect_domain', account_id: a.id, domain: dom.value.trim() });
+                      dout.replaceChildren(h('p', { text: 'Added ' + r.domain + '. Set these DNS records where your domain is managed:' }),
+                        h('table', {}, h('tr', {}, h('th', { text: 'Type' }), h('th', { text: 'Name' }), h('th', { text: 'Value' })), r.dns.map(function (x) { return h('tr', {}, h('td', { text: x.type }), h('td', { text: x.name }), h('td', { text: x.value })); })),
+                        h('p', { class: 'muted', text: r.note + ' SSL is issued automatically once the records are in place.' }));
+                    } catch (e) { dout.replaceChildren(h('p', { class: 'err', text: e.message })); }
+                    cb.disabled = false;
+                  });
+                  var st = h('button', { class: 'btn ghost sm', text: 'Check domain status', onclick: async function () { try { var r = await fn('hosting', { action: 'domain_status', account_id: a.id }); dout.replaceChildren(r.domains.length ? h('table', {}, h('tr', {}, h('th', { text: 'Domain' }), h('th', { text: 'Status' })), r.domains.map(function (d) { return h('tr', {}, h('td', { text: d.name }), h('td', {}, DS.badge(d.status), d.error ? h('div', { class: 'small muted', text: d.error }) : null)); })) : h('p', { class: 'muted', text: 'No domains connected yet.' })); } catch (e) { DS.err(e); } } });
+                  card.append(h('h3', { text: 'Your domain', style: 'margin-top:18px' }), h('div', { class: 'row' }, dom, cb, st), dout);
+                } else card.append(h('p', { class: 'small muted', style: 'margin-top:14px', text: 'Want your own domain? Upgrade to Starter ($5/month) to connect it with free SSL.' }));
+              }
+              if (a.type === 'wordpress') card.append(h('div', { class: 'note', text: 'Our team sets up WordPress hosting and emails your login, usually within one business day. Need help? Open a request.' }));
+              // plan management
+              var tier = h('select', {}, ['starter', 'business', 'pro'].map(function (t) { return h('option', { value: t, text: NAMES[t] + ' - $' + PR[t] + '/mo or $' + PR[t] * 10 + '/yr', selected: t === a.tier }); }));
+              var intv = h('select', {}, [['month', 'Monthly'], ['year', 'Yearly (2 months free)']].map(function (o) { return h('option', { value: o[0], text: o[1], selected: o[0] === (a.billing_interval || 'month') }); }));
+              var chg = h('button', { class: 'btn ghost', text: a.tier === 'free' ? 'Upgrade' : 'Change plan' });
+              chg.addEventListener('click', async function () {
+                chg.disabled = true;
+                try { var r = await fn('stripe-pay', { action: 'hosting_change', account_id: a.id, tier: tier.value, interval: intv.value }); if (r.url) { location.href = r.url; return; } DS.toast('Plan changed. Any difference is prorated on your next bill.'); VIEWS.hosting(main); }
+                catch (e) { DS.err(e); chg.disabled = false; }
+              });
+              if (a.status !== 'cancelled') card.append(h('h3', { text: 'Plan', style: 'margin-top:18px' }), h('div', { class: 'row' }, tier, intv, chg,
+                a.stripe_customer_id ? h('button', { class: 'btn ghost', text: 'Manage billing', title: 'Update your card, download invoices or cancel', onclick: function () { billingPortal(this, { hosting: true, account_id: a.id }); } }) : null));
+              if (a.tier !== 'free' && a.status === 'active') {
+                var mv = h('textarea', { rows: 2, placeholder: 'Where is your current site hosted? Anything we should know?' });
+                card.append(h('details', { style: 'margin-top:14px' }, h('summary', { text: 'Move my existing site for me (free)' }), mv,
+                  h('button', { class: 'btn sm', style: 'margin-top:8px', text: 'Send move request', onclick: async function () { try { await fn('hosting', { action: 'move_request', account_id: a.id, details: mv.value }); DS.toast('Got it. We’ll email you within one business day.'); } catch (e) { DS.err(e); } } })));
+              }
+              return card;
+            }),
+            h('p', { class: 'small muted' }, 'Hosting is covered by our ', h('a', { href: 'https://domain.datasparktech.com/terms.html#hosting', target: '_blank', text: 'hosting terms' }), '. New paid plans have a 14-day money-back guarantee.'));
+          if (new URLSearchParams(location.search).get('upgraded')) { history.replaceState(null, '', location.pathname + '#hosting'); DS.toast('Thanks! Your upgrade is being applied.'); }
         },
 
         files: async function (main) {
@@ -441,17 +533,53 @@
         },
 
         domains: async function (main) {
-          var doms = await q(sb.from('domains').select('*').eq('client_id', client.id).order('created_at'));
-          main.replaceChildren(head('Domain & hosting', 'Your web address and where your site is hosted.'),
-            h('div', { class: 'card' }, h('h2', { text: 'Your domains' }), doms.length ? h('table', {}, h('tr', {}, ['Domain', 'Bought by', 'Renews', 'Status'].map(function (t) { return h('th', { text: t }); })),
-              doms.map(function (d) { return h('tr', {}, h('td', { text: d.domain }), h('td', { text: d.purchased_by === 'dataspark' ? 'DataSpark Tech (managed for you)' : 'You' }), h('td', { text: DS.date(d.expires_on) + (d.renewal_price ? ' · ' + DS.money(d.renewal_price) + '/yr' : '') }), h('td', {}, DS.badge(d.status))); }))
-              : h('p', { class: 'empty', text: 'No domain on file yet.' })),
+          main.replaceChildren(head('Domains', 'Your web addresses: renew, manage DNS and get transfer codes.'), h('div', { class: 'card' }, h('p', { class: 'muted', text: 'Loading…' })));
+          var rq = new URLSearchParams(location.search).get('renewed');
+          if (rq) {
+            history.replaceState(null, '', location.pathname + '#domains');
+            try { var cr = await fn('domains', { action: 'confirm_session', session_id: rq }); DS.toast(cr.status === 'registered' ? cr.domain + ' is renewed' + (cr.expires_on ? ' until ' + DS.date(cr.expires_on) : '') : (cr.error || 'Renewal is processing. We’ll email you.'), cr.status !== 'registered'); } catch (e) { DS.err(e); }
+          }
+          var doms = [];
+          try { doms = (await fn('domains', { action: 'my_list' })).domains || []; } catch (e) { doms = await q(sb.from('domains').select('*').eq('client_id', client.id).order('created_at')); }
+          var soon = new Date(Date.now() + 45 * 864e5).toISOString().slice(0, 10);
+          function manage(d) {
+            var yrs = h('select', {}, [1, 2, 3, 5].map(function (y) { return h('option', { value: y, text: y + ' year' + (y > 1 ? 's' : '') + ' - ' + DS.money(Number(d.renewal_price || 19.99) * y) }); }));
+            var ns = h('textarea', { rows: 2, placeholder: 'ns1.example.com, ns2.example.com', value: (d.nameservers || []).join(', ') });
+            var recRows = h('div');
+            function recRow() { var t = h('select', {}, ['A', 'CNAME', 'TXT', 'MX', 'AAAA'].map(function (x) { return h('option', { text: x }); })), host = h('input', { placeholder: '@ or www', value: '@', style: 'max-width:110px' }), val = h('input', { placeholder: 'Value (IP, hostname or text)' }); var row = h('div', { class: 'row', style: 'gap:6px;margin-bottom:6px' }, t, host, val); row._get = function () { return { type: t.value, host: host.value.trim(), value: val.value.trim() }; }; recRows.append(row); }
+            recRow();
+            var keep = h('input', { type: 'checkbox', checked: true });
+            var out = h('div', { class: 'small', style: 'margin-top:8px' });
+            var m = DS.modal('Manage ' + d.domain, h('div', {},
+              h('h3', { text: 'Renew' }), h('p', { class: 'small muted', text: 'Expires ' + DS.date(d.expires_on) + '. Renewing adds time to the current expiry date. Renewals are non-refundable.' }),
+              h('div', { class: 'row' }, yrs, h('button', { class: 'btn', text: 'Renew now', onclick: async function () { this.disabled = true; try { var r = await fn('domains', { action: 'renew_checkout', domain_id: d.id, years: Number(yrs.value) }); location.href = r.url; } catch (e) { DS.err(e); this.disabled = false; } } })),
+              h('h3', { text: 'DNS records', style: 'margin-top:18px' }), h('p', { class: 'small muted', text: 'Point your domain at a website or email provider. Using DataSpark hosting? Connect the domain from the Hosting tab and it shows the exact records.' }),
+              recRows, h('button', { class: 'btn ghost sm', text: '+ Add record', onclick: recRow }),
+              h('label', { style: 'display:flex;gap:8px;align-items:center;margin:8px 0;font-weight:500' }, keep, 'Keep my existing records'),
+              h('button', { class: 'btn ghost', text: 'Save DNS records', onclick: async function () { var recs = Array.prototype.map.call(recRows.children, function (r) { return r._get(); }).filter(function (r) { return r.value; }); try { await fn('domains', { action: 'owner_dns', domain_id: d.id, mode: 'records', records: recs, keep_existing: keep.checked }); out.textContent = 'Saved. DNS changes usually work within minutes, sometimes up to 24 hours.'; } catch (e) { out.textContent = e.message; out.className = 'small err'; } } }),
+              h('h3', { text: 'Nameservers', style: 'margin-top:18px' }), h('p', { class: 'small muted', text: 'Only change these if another provider (like Cloudflare or Shopify) asks you to. It replaces all DNS records here.' }), ns,
+              h('button', { class: 'btn ghost', style: 'margin-top:6px', text: 'Save nameservers', onclick: async function () { try { await fn('domains', { action: 'owner_dns', domain_id: d.id, mode: 'nameservers', ns: ns.value }); out.textContent = 'Nameservers updated.'; } catch (e) { out.textContent = e.message; out.className = 'small err'; } } }),
+              h('h3', { text: 'Transfer out', style: 'margin-top:18px' }),
+              d.transfer_ready ? h('button', { class: 'btn ghost', text: 'Unlock and get transfer code', onclick: async function () { try { var r = await fn('domains', { action: 'transfer_code', domain_id: d.id }); out.replaceChildren(h('p', {}, 'Transfer code: ', h('code', { text: r.auth_code || '(check your email)' })), h('p', { class: 'muted', text: r.note })); } catch (e) { out.textContent = e.message; out.className = 'small err'; } } })
+                : h('p', { class: 'small muted', text: 'Domains can be transferred 60 days after registration (a registry rule).' }),
+              out));
+          }
+          main.replaceChildren(head('Domains', 'Your web addresses: renew, manage DNS and get transfer codes.', h('a', { class: 'btn ghost', href: 'https://domain.datasparktech.com/domains.html', target: '_blank', text: 'Buy another domain' })),
+            h('div', { class: 'card' }, h('h2', { text: 'Your domains' }), doms.length ? h('table', {}, h('tr', {}, ['Domain', 'Managed by', 'Expires', 'Status', ''].map(function (t) { return h('th', { text: t }); })),
+              doms.map(function (d) {
+                var expSoon = d.expires_on && d.expires_on <= soon;
+                return h('tr', {}, h('td', {}, h('b', { text: d.domain })),
+                  h('td', { text: d.self_service ? 'You (DataSpark Domains)' : d.purchased_by === 'dataspark' ? 'DataSpark Tech (renewed for you)' : 'You (another registrar)' }),
+                  h('td', {}, DS.date(d.expires_on) || '-', expSoon ? h('span', { class: 'badge warn', style: 'margin-left:6px', text: 'soon' }) : null),
+                  h('td', {}, DS.badge(d.status)),
+                  h('td', {}, d.self_service ? h('button', { class: 'btn sm', text: expSoon ? 'Renew' : 'Manage', onclick: function () { manage(d); } }) : h('button', { class: 'btn ghost sm', text: 'Ask us', onclick: function () { nav.select('requests'); } })));
+              })) : h('p', { class: 'empty', text: 'No domains on your account yet.' })),
             h('div', { class: 'grid g2' },
-              h('div', { class: 'card' }, h('h2', { text: 'Option 1: Buy it yourself' }), h('p', { class: 'muted small', text: 'Buy your domain at Cloudflare, Namecheap or GoDaddy (usually $10-$20/year). You keep full control. Then open a request and we’ll connect it for you, with free SSL.' }),
-                h('button', { class: 'btn ghost', text: 'I bought a domain - connect it', onclick: function () { nav.select('requests'); } })),
-              h('div', { class: 'card' }, h('h2', { text: 'Option 2: We buy and manage it' }), h('p', { class: 'muted small', text: 'We register the domain for you, set it up and renew it every year so it never expires: $30/year + tax. It’s registered in your business name and transferred to you whenever you ask.' }),
-                h('button', { class: 'btn', text: 'Buy a domain for me', onclick: function () { nav.select('requests'); } }))),
-            h('div', { class: 'card' }, h('h2', { text: 'Hosting' }), h('p', { class: 'muted small', text: 'Your site runs on fast global hosting with free SSL, included in your Care or Pro plan. We check that your website is online every 30 minutes.' })));
+              h('div', { class: 'card' }, h('h2', { text: 'Get a domain' }), h('p', { class: 'muted small', text: '.com and more for $19.99/year with free privacy, registered in your name. Manage it right here.' }),
+                h('a', { class: 'btn', href: 'https://domain.datasparktech.com/domains.html', target: '_blank', text: 'Search domains' })),
+              h('div', { class: 'card' }, h('h2', { text: 'Or let us manage it' }), h('p', { class: 'muted small', text: 'We register the domain for you, connect it and renew it every year so it never expires: $30/year + tax, billed with your plan.' }),
+                h('button', { class: 'btn ghost', text: 'Ask us to manage a domain', onclick: function () { nav.select('requests'); } }))),
+            sites.length ? h('div', { class: 'card' }, h('h2', { text: 'Website hosting' }), h('p', { class: 'muted small', text: 'Your DataSpark website runs on fast global hosting with free SSL, included in your plan. We check it’s online every 30 minutes.' })) : null);
         },
 
         account: async function (main) {
@@ -687,7 +815,7 @@
             ['How do I change something on my website?', 'For text, hours, services, photos and links, use Edit content and submit. We review and publish it, usually within 1 business day. For anything bigger, open a request.'],
             ['How long do changes take?', 'Most small edits are published within 1 business day. New pages or features are quoted first and usually take 2-5 business days.'],
             ['What’s included in my plan?', 'Care: hosting, SSL, security updates, uptime checks and 30 minutes of edits each month. Pro: everything in Care plus online payments and booking. Starter: a one-time build; later edits are $40/hour.'],
-            ['How do I pay?', 'Go to Billing & plan and click Pay now on any invoice. You can pay with PayPal, Venmo or any major card. No PayPal account needed. On a monthly plan, turn on Autopay and it’s charged automatically.'],
+            ['How do I pay?', 'Go to Billing & plan and click Pay now on any invoice. You can pay with any major card, Apple Pay or Google Pay. On a monthly plan, turn on Autopay and it’s charged automatically. Use Manage billing to update your card or download receipts.'],
             ['Which emails will I get?', 'Invoices, receipts and payment reminders, a heads-up when your preview is ready or your domain is about to renew, and (optional) a monthly report with your visitors and leads. Turn off the optional ones in Ownership & account.'],
             ['Can I cancel?', 'Monthly plans have a 12-month minimum. After that, cancel any time with 30 days’ notice. To leave early, you can keep your site by paying the remaining balance (up to $350). Open a request to start.'],
             ['Do I own my website?', 'Yes, once it’s paid in full. Request a transfer and we’ll move the code, domain and hosting to you.'],

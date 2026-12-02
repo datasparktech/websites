@@ -1,0 +1,451 @@
+// DataSpark Tech payments on Stripe (replaces PayPal for new payments across datasparktech.com).
+// Public:   config, pay_checkout (pay page + flash sale), hosting_checkout (domain store hosting plans), session_status
+// Signed-in client: autopay_start, autopay_cancel, billing_portal
+// Webhook:  Stripe POSTs events here. Each event is fetched back from Stripe before anything changes,
+//           so a forged request can't mark anything paid.
+// Prices are always computed here, never taken from the browser.
+import { admin, cors, json, updateRepoConfig } from "./shared.ts";
+import { stripe, cents, customerFor, stripeReady } from "./stripe.ts";
+
+const db = admin();
+const MAIN = "https://websites.datasparktech.com";
+const STORE = "https://domain.datasparktech.com";
+const PORTAL = MAIN + "/portal/";
+const TAX = 0.066; // Texas sales tax on website services (80% of 8.25%)
+const r2 = (n: number) => Math.round(n * 100) / 100;
+const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+const money = (n: number) => "$" + Number(n).toFixed(2);
+const okEmail = (e: string) => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(e);
+const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
+
+// ---------- catalog ----------
+const ONE_TIME: Record<string, { name: string; price: number }> = {
+  starter: { name: "Starter Website (one-time)", price: 350 },
+  flash: { name: "Premium Website - Flash Sale (one-time build)", price: 99 },
+};
+const ADDONS: Record<string, { name: string; price: number; max: number }> = {
+  extra_page: { name: "Extra Page", price: 50, max: 20 },
+  logo: { name: "Simple Text Logo", price: 75, max: 1 },
+  gbp: { name: "Google Business Profile Setup", price: 75, max: 1 },
+  rush: { name: "Rush Delivery (48-hour preview)", price: 100, max: 1 },
+};
+const PLANS: Record<string, { name: string; price: number }> = {
+  care: { name: "Care Plan", price: 39 },
+  pro: { name: "Pro Plan", price: 59 },
+  template: { name: "Template Plan", price: 19 },
+};
+export const HOSTING: Record<string, { name: string; month: number }> = {
+  free: { name: "Free", month: 0 },
+  starter: { name: "Starter", month: 5 },
+  business: { name: "Business", month: 12 },
+  pro: { name: "Pro", month: 25 },
+};
+const hostPrice = (tier: string, interval: string) => (interval === "year" ? HOSTING[tier].month * 10 : HOSTING[tier].month);
+
+// ---------- email (Resend) ----------
+async function mail(to: string[], subject: string, inner: string, idem: string, from = "DataSpark Tech <connect@datasparktech.com>") {
+  const key = Deno.env.get("RESEND_API_KEY"); if (!key) return;
+  const html = `<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;color:#1d1a2b;max-width:560px">${inner}<p style="margin:24px 0 0;color:#555;font-size:13px">DataSpark Tech LLC · Dallas, Texas<br>Reply to this email for help.</p></div>`;
+  await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": idem },
+    body: JSON.stringify({ from, to, reply_to: from.match(/<(.+)>/)?.[1], subject, html }) }).catch(() => {});
+}
+const adminMail = (subject: string, inner: string, idem: string) => mail(["connect@datasparktech.com"], subject, inner, idem);
+
+// ---------- helpers ----------
+async function authUser(req: Request) {
+  const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!jwt) return null;
+  const { data: u } = await db.auth.getUser(jwt);
+  if (!u?.user) return null;
+  let aal = ""; try { aal = JSON.parse(atob(jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).aal; } catch { /* */ }
+  const { data: prof } = await db.from("profiles").select("role,email").eq("id", u.user.id).single();
+  return { user: u.user, isAdmin: prof?.role === "admin" && aal === "aal2", email: prof?.email || u.user.email || "" };
+}
+async function canBill(who: any, clientId: string) {
+  if (who.isAdmin) return true;
+  const { data: c } = await db.from("clients").select("owner_user").eq("id", clientId).single();
+  if (c?.owner_user === who.user.id) return true;
+  const { data: m } = await db.from("client_members").select("role").eq("client_id", clientId).eq("user_id", who.user.id).maybeSingle();
+  return m?.role === "billing";
+}
+async function clientCustomer(clientId: string) {
+  const { data: c } = await db.from("clients").select("id,business_name,email,stripe_customer_id").eq("id", clientId).single() as any;
+  if (c.stripe_customer_id) return c.stripe_customer_id as string;
+  const id = await customerFor(c.email, c.business_name, { client_id: c.id });
+  await db.from("clients").update({ stripe_customer_id: id }).eq("id", c.id);
+  return id;
+}
+const PORTAL_CLIENTS = "bpc_1Ui81KFUVdahNbCwSGDBF3pM", PORTAL_HOSTING = "bpc_1Ui81KFUVdahNbCwGGNlMZay";
+async function myHosting(who: any): Promise<string[]> {
+  const { data: cl } = await db.from("clients").select("id").eq("owner_user", who.user.id);
+  const ids = (cl || []).map((c: any) => c.id);
+  const { data } = await db.from("hosting_accounts").select("id,client_id,email");
+  return (data || []).filter((h: any) => ids.includes(h.client_id) || (h.email || "").toLowerCase() === String(who.email).toLowerCase()).map((h: any) => h.id);
+}
+async function findOrCreateClient(email: string, business: string, name: string, source: string) {
+  const { data: ex } = await db.from("clients").select("*").ilike("email", email).limit(1);
+  if (ex?.[0]) return ex[0];
+  const { data: prof } = await db.from("profiles").select("id").ilike("email", email).maybeSingle();
+  const { data: c } = await db.from("clients").insert({ business_name: business || name || email, contact_name: name || null, email, status: "active", source, owner_user: prof?.id || null }).select().single();
+  return c;
+}
+function lineItem(name: string, amount: number, qty = 1, recurring?: "month" | "year") {
+  return { quantity: qty, price_data: { currency: "usd", unit_amount: cents(amount), product_data: { name: name.slice(0, 250) }, ...(recurring ? { recurring: { interval: recurring } } : {}) } };
+}
+function consentMeta(c: any) {
+  const o: Record<string, string> = {};
+  if (c && typeof c === "object") for (const k of ["ref", "terms", "at", "page"]) if (c[k]) o["consent_" + k] = clip(c[k], 400);
+  return o;
+}
+
+// ================= HANDLER =================
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "POST only" }, 405);
+  const raw = await req.text();
+  let b: any; try { b = JSON.parse(raw); } catch { return json({ error: "Bad JSON" }, 400); }
+
+  try {
+    // ---------- Stripe webhook ----------
+    if (b.object === "event" && typeof b.id === "string" && b.id.startsWith("evt_")) {
+      const ev = await stripe("GET", `/events/${b.id}`); // authoritative copy
+      await handleEvent(ev);
+      return json({ ok: true });
+    }
+
+    const action = String(b.action || "");
+    if (action === "config") return json({ ok: true, ready: stripeReady(), hosting: HOSTING, tax: TAX });
+
+    // ---------- pay page / flash sale ----------
+    if (action === "pay_checkout") {
+      const item = String(b.item || ""), biz = clip(b.biz, 160), email = clip(b.email, 200).toLowerCase();
+      if (!biz || !okEmail(email)) return json({ error: "Add your business name and a valid email." }, 400);
+      if (!b.agree) return json({ error: "Please accept the terms." }, 400);
+      const back = b.from === "flash" ? `${MAIN}/flash-sale.html` : `${MAIN}/pay.html`;
+      const meta: Record<string, string> = { kind: "pay", item, business: biz, ...consentMeta(b.consent) };
+      const base: Record<string, unknown> = {
+        customer: await customerFor(email, biz, { business: biz }),
+        success_url: `${MAIN}/payment-thanks.html?session_id={CHECKOUT_SESSION_ID}`, cancel_url: back + "?cancelled=1",
+        metadata: meta, allow_promotion_codes: false, billing_address_collection: "auto",
+      };
+      let items: any[] = [], mode = "payment", desc = "";
+      if (ONE_TIME[item]) {
+        const p = ONE_TIME[item]; desc = p.name;
+        items = [lineItem(p.name, p.price), lineItem("Texas sales tax (6.6%)", r2(p.price * TAX))];
+      } else if (item === "addons") {
+        let sub = 0; const picked: string[] = [];
+        for (const [k, a] of Object.entries(ADDONS)) {
+          const q = Math.min(a.max, Math.max(0, Math.floor(Number(b.addons?.[k]) || 0)));
+          if (q > 0) { items.push(lineItem(a.name, a.price, q)); sub += a.price * q; picked.push(`${a.name}${q > 1 ? " x" + q : ""}`); }
+        }
+        if (!items.length) return json({ error: "Choose at least one add-on." }, 400);
+        items.push(lineItem("Texas sales tax (6.6%)", r2(sub * TAX))); desc = "Website add-ons: " + picked.join(", ");
+      } else if (item === "invoice") {
+        const ref = clip(b.inv_ref, 40); let amt = r2(Number(b.inv_amount) || 0), label = clip(b.inv_type || "Invoice", 60) + (ref ? " " + ref : "");
+        if (/^DS-\d{4}-\d+$/i.test(ref)) {
+          const { data: inv } = await db.from("invoices").select("id,number,description,total,status,client_id").ilike("number", ref).maybeSingle();
+          if (inv?.status === "paid") return json({ error: `Invoice ${inv.number} is already paid. Thank you!` }, 409);
+          if (inv?.status === "due") { amt = Number(inv.total); label = `Invoice ${inv.number}: ${inv.description || "DataSpark Tech"}`; meta.invoice_id = inv.id; meta.client_id = inv.client_id; }
+        }
+        if (!(amt >= 1 && amt <= 20000)) return json({ error: "Enter the amount due." }, 400);
+        meta.inv_ref = ref; items = [lineItem(label, amt)]; desc = label;
+      } else if (PLANS[item]) {
+        const p = PLANS[item]; mode = "subscription"; desc = `${p.name} ($${p.price}/month + tax)`;
+        items = [lineItem(p.name, p.price, 1, "month"), lineItem("Texas sales tax (6.6%)", r2(p.price * TAX), 1, "month")];
+        base.subscription_data = { metadata: { ...meta, plan: item, min_term: "12 months" }, description: `${p.name} for ${biz}. 12-month minimum term.` };
+      } else return json({ error: "Unknown item" }, 400);
+      meta.desc = desc.slice(0, 450);
+      if (mode === "payment") base.payment_intent_data = { description: `DataSpark Tech LLC - ${desc}`.slice(0, 1000), metadata: meta, statement_descriptor_suffix: "DATASPARK" };
+      if (mode === "payment") base.invoice_creation = { enabled: true };
+      const s = await stripe("POST", "/checkout/sessions", { ...base, mode, line_items: items });
+      return json({ ok: true, url: s.url });
+    }
+
+    // ---------- hosting plans (domain store) ----------
+    if (action === "hosting_checkout") {
+      const tier = String(b.tier || ""), type = b.type === "wordpress" ? "wordpress" : "static", interval = b.interval === "year" ? "year" : "month";
+      const email = clip(b.email, 200).toLowerCase(), name = clip(b.name, 100), business = clip(b.business, 160), domain = clip(b.domain, 120).toLowerCase();
+      if (!HOSTING[tier]) return json({ error: "Pick a plan" }, 400);
+      if (tier === "free" && type === "wordpress") return json({ error: "The free plan is for static sites. WordPress starts on Starter." }, 400);
+      if (!name || !okEmail(email)) return json({ error: "Add your name and a valid email." }, 400);
+      if (!b.agree) return json({ error: "Please accept the hosting terms." }, 400);
+      const move = !!b.move && tier !== "free", moveDetails = clip(b.move_details, 1000);
+      const price = hostPrice(tier, interval);
+      const { data: acct, error } = await db.from("hosting_accounts").insert({ email, name, business, type, tier, billing_interval: tier === "free" ? null : interval, price, domain: domain || null, wants_move: move, move_details: moveDetails || null }).select().single();
+      if (error) throw error;
+      if (tier === "free") {
+        await activateHosting(acct.id, {});
+        return json({ ok: true, free: true, next: PORTAL });
+      }
+      const label = `${type === "wordpress" ? "WordPress" : "Website"} Hosting - ${HOSTING[tier].name} (${interval === "year" ? "yearly" : "monthly"})`;
+      const meta = { kind: "hosting", hosting_id: acct.id, tier, type, interval };
+      const s = await stripe("POST", "/checkout/sessions", {
+        mode: "subscription", customer: await customerFor(email, business || name, { hosting: "yes" }),
+        line_items: [lineItem(label, price, 1, interval as "month" | "year")],
+        subscription_data: { metadata: meta, description: label },
+        metadata: meta, success_url: `${STORE}/hosting.html?welcome={CHECKOUT_SESSION_ID}`, cancel_url: `${STORE}/hosting.html?cancelled=1#plans`,
+      });
+      await db.from("hosting_accounts").update({ stripe_session_id: s.id }).eq("id", acct.id);
+      return json({ ok: true, url: s.url });
+    }
+
+    if (action === "session_status") {
+      const id = String(b.session_id || ""); if (!/^cs_/.test(id)) return json({ error: "Bad session" }, 400);
+      const s = await stripe("GET", `/checkout/sessions/${id}`);
+      if (s.status === "complete") await fulfillSession(s); // in case the webhook is slow
+      return json({ ok: true, status: s.status, paid: s.payment_status === "paid" || s.payment_status === "no_payment_required", total: (s.amount_total || 0) / 100, kind: s.metadata?.kind, desc: s.metadata?.desc || null, email: s.customer_details?.email || null });
+    }
+
+    // ---------- signed-in client actions ----------
+    const who = await authUser(req);
+    if (!who) return json({ error: "Please sign in again." }, 401);
+
+    if (action === "billing_portal") {
+      let clientId = String(b.client_id || "");
+      if (!clientId) { const { data: c } = await db.from("clients").select("id").eq("owner_user", who.user.id).limit(1).maybeSingle(); clientId = c?.id || ""; }
+      let customer = "";
+      if (b.hosting) {
+        const { data: h } = await db.from("hosting_accounts").select("stripe_customer_id").eq("id", String(b.account_id || "")).maybeSingle();
+        if (h?.stripe_customer_id && (who.isAdmin || (await myHosting(who)).includes(String(b.account_id)))) customer = h.stripe_customer_id;
+      } else if (clientId && await canBill(who, clientId)) customer = await clientCustomer(clientId);
+      else { const found = await stripe("GET", "/customers", { email: who.email, limit: 1 }); customer = found.data?.[0]?.id || ""; }
+      if (!customer) return json({ error: "No billing account yet. It's created with your first payment." }, 404);
+      const p = await stripe("POST", "/billing_portal/sessions", { customer, configuration: b.hosting ? PORTAL_HOSTING : PORTAL_CLIENTS, return_url: clip(b.return_url, 300).startsWith(MAIN) ? b.return_url : PORTAL + (b.hosting ? "#hosting" : "#billing") });
+      return json({ ok: true, url: p.url });
+    }
+
+    if (action === "hosting_change") {
+      const id = String(b.account_id || ""), tier = String(b.tier || ""), interval = b.interval === "year" ? "year" : "month";
+      if (!who.isAdmin && !(await myHosting(who)).includes(id)) return json({ error: "Hosting account not found" }, 404);
+      const { data: h } = await db.from("hosting_accounts").select("*").eq("id", id).single() as any;
+      if (!HOSTING[tier] || tier === "free") return json({ error: "Pick a paid plan. To stop paying, cancel from Manage billing." }, 400);
+      if (!h.stripe_subscription_id) {
+        // free plan upgrading: start a new subscription through Checkout
+        const label = `${h.type === "wordpress" ? "WordPress" : "Website"} Hosting - ${HOSTING[tier].name} (${interval === "year" ? "yearly" : "monthly"})`;
+        const meta = { kind: "hosting_upgrade", hosting_id: h.id, tier, interval };
+        const s = await stripe("POST", "/checkout/sessions", { mode: "subscription", customer: await customerFor(h.email, h.business || h.name, { hosting: "yes" }),
+          line_items: [lineItem(label, hostPrice(tier, interval), 1, interval)], subscription_data: { metadata: meta, description: label }, metadata: meta,
+          success_url: `${PORTAL}?upgraded=1#hosting`, cancel_url: `${PORTAL}#hosting` });
+        return json({ ok: true, url: s.url });
+      }
+      const sub = await stripe("GET", `/subscriptions/${h.stripe_subscription_id}`);
+      const item = sub.items?.data?.[0];
+      await stripe("POST", `/subscriptions/${h.stripe_subscription_id}`, { proration_behavior: "create_prorations", cancel_at_period_end: false,
+        items: [{ id: item.id, price_data: { currency: "usd", product: item.price.product, unit_amount: cents(hostPrice(tier, interval)), recurring: { interval } } }],
+        metadata: { ...sub.metadata, tier, interval } });
+      await db.from("hosting_accounts").update({ tier, billing_interval: interval, price: hostPrice(tier, interval), updated_at: new Date().toISOString() }).eq("id", h.id);
+      return json({ ok: true, changed: true });
+    }
+
+    if (action === "autopay_start" || action === "autopay_cancel" || action === "autopay_check") {
+      const { data: site } = await db.from("sites").select("*").eq("id", String(b.site_id || "")).maybeSingle();
+      if (!site) return json({ error: "Website not found" }, 404);
+      if (!(await canBill(who, site.client_id))) return json({ error: "Only the account owner or a billing team member can change autopay." }, 403);
+
+      if (action === "autopay_cancel") {
+        if (site.stripe_subscription_id) await stripe("DELETE", `/subscriptions/${site.stripe_subscription_id}`).catch(() => {});
+        await db.from("sites").update({ autopay: false, stripe_subscription_id: null, subscription_status: "autopay_off" }).eq("id", site.id);
+        await db.from("activity").insert({ client_id: site.client_id, site_id: site.id, action: "autopay_off", detail: { by: who.email } });
+        return json({ ok: true, autopay: false });
+      }
+      if (action === "autopay_check") {
+        const { data: s2 } = await db.from("sites").select("autopay,subscription_status").eq("id", site.id).single();
+        return json({ ok: true, autopay: !!s2?.autopay, status: s2?.subscription_status });
+      }
+      if (site.autopay && site.stripe_subscription_id) return json({ error: "Autopay is already on." }, 409);
+      const { data: parent } = await db.from("invoices").select("*").eq("site_id", site.id).eq("recurring", "monthly").neq("status", "void").order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (!parent || !parent.next_issue_date) return json({ error: "Autopay becomes available once your monthly billing has started. Open a request if you need help." }, 400);
+      const anchor = Math.floor(new Date(parent.next_issue_date + "T18:00:00Z").getTime() / 1000);
+      const meta = { kind: "autopay", site_id: site.id, client_id: site.client_id };
+      const s = await stripe("POST", "/checkout/sessions", {
+        mode: "subscription", customer: await clientCustomer(site.client_id),
+        line_items: [lineItem(parent.description || "Monthly website plan", Number(parent.amount), 1, "month"), ...(Number(parent.tax) > 0 ? [lineItem("Texas sales tax (6.6%)", Number(parent.tax), 1, "month")] : [])],
+        subscription_data: { metadata: meta, ...(anchor > Date.now() / 1000 + 3600 * 48 ? { trial_end: anchor } : {}), description: "Autopay for your DataSpark monthly plan" },
+        metadata: meta, success_url: `${PORTAL}?autopay=done#billing`, cancel_url: `${PORTAL}?autopay=cancelled#billing`,
+      });
+      await db.from("sites").update({ subscription_status: "approval_pending" }).eq("id", site.id);
+      return json({ ok: true, url: s.url });
+    }
+
+    return json({ error: "Unknown action" }, 400);
+  } catch (e) {
+    console.error(e);
+    return json({ error: (e as Error).message || "Something went wrong" }, 500);
+  }
+});
+
+// ================= fulfilment =================
+async function recordPayment(row: Record<string, unknown>) {
+  await db.from("payments").upsert({ source: "stripe", ...row }, { onConflict: "source,paypal_id,event_type", ignoreDuplicates: true });
+}
+
+async function fulfillSession(s: any) {
+  const m = s.metadata || {}, kind = m.kind;
+  if (s.status !== "complete") return;
+  if (kind === "domain") {
+    // the domain store function owns registration; it re-checks the session with Stripe
+    await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/domains`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "confirm_session", session_id: s.id }) }).catch(() => {});
+    return;
+  }
+  if (kind === "hosting") {
+    await activateHosting(m.hosting_id, { customer: s.customer, subscription: s.subscription, session: s.id });
+    return;
+  }
+  if (kind === "hosting_upgrade") {
+    const { data: h } = await db.from("hosting_accounts").select("*").eq("id", m.hosting_id).maybeSingle();
+    if (!h || h.stripe_subscription_id === s.subscription) return;
+    await db.from("hosting_accounts").update({ tier: m.tier, billing_interval: m.interval, price: hostPrice(m.tier, m.interval), status: "active", stripe_customer_id: s.customer, stripe_subscription_id: s.subscription, updated_at: new Date().toISOString() }).eq("id", h.id);
+    await adminMail(`Hosting upgrade: ${h.email} -> ${m.tier}`, `<p>${esc(h.email)} upgraded ${esc(h.type)} hosting from free to ${esc(m.tier)} (${esc(m.interval)}).</p>`, "host-up-" + s.id);
+    return;
+  }
+  if (kind === "autopay") {
+    const { data: site } = await db.from("sites").select("*").eq("id", m.site_id).maybeSingle();
+    if (!site || site.stripe_subscription_id === s.subscription) return;
+    await db.from("sites").update({ autopay: true, subscription_status: "active", stripe_subscription_id: s.subscription, stripe_customer_id: s.customer, autopay_since: new Date().toISOString() }).eq("id", site.id);
+    await db.rpc("queue_client_email", { p_client: site.client_id, p_kind: "autopay_on", p_data: { plan: site.plan === "pro" ? "Pro" : site.plan === "template" ? "Template" : "Care", first: null }, p_key: "apon:" + s.subscription });
+    await db.from("activity").insert({ client_id: site.client_id, site_id: site.id, action: "autopay_on", detail: { subscription: s.subscription } });
+    return;
+  }
+  if (kind !== "pay") return;
+  // one record per checkout session (the webhook and the thank-you page may both get here)
+  const { data: seen } = await db.from("payments").select("id").eq("source", "stripe").eq("paypal_id", s.id).eq("event_type", "checkout.session.completed").maybeSingle();
+  if (seen) return;
+  const amount = (s.amount_total || 0) / 100;
+  let clientId: string | null = m.client_id || null, siteId: string | null = null;
+  if (!clientId && m.business) { const { data: c } = await db.from("clients").select("id").ilike("business_name", m.business).limit(1).maybeSingle(); clientId = c?.id || null; }
+  if (clientId) { const { data: st } = await db.from("sites").select("id").eq("client_id", clientId).order("created_at").limit(1).maybeSingle(); siteId = st?.id || null; }
+  await recordPayment({ client_id: clientId, site_id: siteId, event_type: "checkout.session.completed", paypal_id: s.id, amount, status: s.payment_status, method: "card", paid_on: new Date().toISOString().slice(0, 10), note: m.desc || null, raw: s });
+  if (m.invoice_id) {
+    const { data: inv } = await db.from("invoices").select("id,client_id,total,status,number").eq("id", m.invoice_id).maybeSingle();
+    if (inv && inv.status === "due" && amount >= Number(inv.total) - 0.01) {
+      await db.from("invoices").update({ status: "paid", paid_at: new Date().toISOString() }).eq("id", inv.id);
+      await db.from("payments").update({ invoice_id: inv.id }).eq("source", "stripe").eq("paypal_id", s.id);
+      await db.from("activity").insert({ client_id: inv.client_id, action: "invoice_paid_online", detail: { invoice: inv.number, amount } });
+    }
+  }
+  if (s.mode === "subscription" && siteId && s.subscription) {
+    await db.from("sites").update({ stripe_subscription_id: s.subscription, stripe_customer_id: s.customer, subscription_status: "active" }).eq("id", siteId);
+  }
+  if (clientId && s.customer) await db.from("clients").update({ stripe_customer_id: s.customer }).eq("id", clientId).is("stripe_customer_id", null);
+  await adminMail(`${s.mode === "subscription" ? "New subscription" : "Payment received"} - ${m.business || ""} - ${money(amount)}`,
+    `<p><b>${esc(m.desc || "")}</b></p><p>Business: ${esc(m.business)}<br>Email: ${esc(s.customer_details?.email)}<br>Total: ${money(amount)}${s.mode === "subscription" ? " (first month)" : ""}<br>Stripe: ${esc(s.payment_intent || s.subscription || s.id)}<br>Matched client: ${clientId ? "yes" : "<b>no, match it in the admin portal</b>"}</p>` +
+    `<p style="color:#666;font-size:13px">Terms accepted: ${esc(m.consent_terms || "")} at ${esc(m.consent_at || "")} (ref ${esc(m.consent_ref || "")}) on ${esc(m.consent_page || "")}</p>`, "pay-" + s.id);
+}
+
+async function activateHosting(id: string, o: { customer?: string; subscription?: string; session?: string }) {
+  const { data: a } = await db.from("hosting_accounts").select("*").eq("id", id).maybeSingle();
+  if (!a || a.status === "active") return;
+  const client = await findOrCreateClient(a.email, a.business, a.name, "hosting");
+  let periodEnd: string | null = null;
+  if (o.subscription) { try { const sub = await stripe("GET", `/subscriptions/${o.subscription}`); periodEnd = new Date(sub.current_period_end * 1000).toISOString(); } catch { /* */ } }
+  await db.from("hosting_accounts").update({ status: "active", client_id: client.id, stripe_customer_id: o.customer || null, stripe_subscription_id: o.subscription || null, current_period_end: periodEnd, updated_at: new Date().toISOString() }).eq("id", a.id);
+  if (o.customer) await db.from("clients").update({ stripe_customer_id: o.customer }).eq("id", client.id).is("stripe_customer_id", null);
+  const plan = `${a.type === "wordpress" ? "WordPress" : "Website"} Hosting ${HOSTING[a.tier].name}`;
+  const steps = a.type === "wordpress"
+    ? `<p>We're setting up your WordPress hosting now and will email your login within one business day${a.wants_move ? ", then move your existing site over for free" : ""}.</p>`
+    : `<p><b>Next step:</b> sign in to your client portal with this email address and open <b>Hosting</b> to upload your site as a ZIP file. It goes live on a free address right away${a.tier === "free" ? "" : ", and we'll connect your own domain with free SSL"}.</p><p><a href="${PORTAL}#hosting" style="display:inline-block;background:#5B2EC9;color:#fff;padding:11px 18px;border-radius:10px;text-decoration:none;font-weight:600">Open my hosting</a></p>` +
+      (a.wants_move ? `<p>You asked us to move your current site. Reply with where it's hosted now and we'll take care of it for free.</p>` : "");
+  await mail([a.email], `Your ${plan} is ready`, `<p>Hi ${esc((a.name || "").split(" ")[0] || "there")},</p><p>Welcome to DataSpark hosting. Your <b>${esc(plan)}</b> plan is active${a.price ? ` (${money(Number(a.price))}/${a.billing_interval})` : ""}.</p>${steps}<p>You can change or cancel your plan any time from the portal under Billing.</p>`, "host-welcome-" + a.id, "DataSpark Domains <domains@datasparktech.com>");
+  await adminMail(`New hosting: ${plan} - ${a.email}`, `<p>${esc(a.name)} &lt;${esc(a.email)}&gt; ${a.business ? "(" + esc(a.business) + ")" : ""}<br>${esc(plan)}, ${a.price ? money(Number(a.price)) + "/" + a.billing_interval : "free"}<br>Domain: ${esc(a.domain || "-")}<br>Move existing site: ${a.wants_move ? "YES - " + esc(a.move_details || "") : "no"}</p>${a.type === "wordpress" ? "<p><b>Action:</b> create the WordPress hosting account at ResellersPanel and email the customer their login.</p>" : ""}`, "host-admin-" + a.id);
+  await db.from("leads").insert({ source: "hosting", stage: "won", name: a.name, email: a.email, business: a.business, website: a.domain, client_id: client.id, message: `Signed up for ${plan}${a.wants_move ? " and wants their site moved" : ""}.` }).then(() => {}, () => {});
+}
+
+// ================= webhook events =================
+async function siteForSub(subId: string) {
+  return (await db.from("sites").select("*").eq("stripe_subscription_id", subId).maybeSingle()).data;
+}
+
+async function handleEvent(ev: any) {
+  const o = ev.data?.object || {}, type: string = ev.type;
+  if (type === "checkout.session.completed" || type === "checkout.session.async_payment_succeeded") return fulfillSession(o);
+
+  if (type === "invoice.paid" && o.subscription) {
+    const amount = (o.amount_paid || 0) / 100;
+    // hosting renewals
+    let { data: h } = await db.from("hosting_accounts").select("*").eq("stripe_subscription_id", o.subscription).maybeSingle();
+    const hid = o.subscription_details?.metadata?.hosting_id;
+    if (!h && hid) {
+      h = (await db.from("hosting_accounts").select("*").eq("id", hid).maybeSingle()).data;
+      if (h && h.status !== "active") { await activateHosting(h.id, { customer: o.customer, subscription: o.subscription }); h = (await db.from("hosting_accounts").select("*").eq("id", hid).maybeSingle()).data; }
+    }
+    if (h) {
+      await db.from("hosting_accounts").update({ status: "active", current_period_end: o.lines?.data?.[0]?.period?.end ? new Date(o.lines.data[0].period.end * 1000).toISOString() : h.current_period_end, updated_at: new Date().toISOString() }).eq("id", h.id);
+      await recordPayment({ client_id: h.client_id, event_type: type, paypal_id: o.id, amount, status: "paid", method: "card", paid_on: new Date().toISOString().slice(0, 10), note: "Hosting: " + h.tier, raw: o });
+      return;
+    }
+    const site = await siteForSub(o.subscription);
+    await recordPayment({ client_id: site?.client_id ?? null, site_id: site?.id ?? null, event_type: type, paypal_id: o.id, amount, status: "paid", method: "card", paid_on: new Date().toISOString().slice(0, 10), raw: o });
+    if (!site) return;
+    if (site.autopay && amount > 0) await autopayPaid(site, amount, o.id);
+    await db.from("sites").update({ subscription_status: "active" }).eq("id", site.id);
+    if (site.status === "suspended" && site.suspended_reason === "payment") await restore(site, type);
+    return;
+  }
+
+  if (type === "invoice.payment_failed" && o.subscription) {
+    const { data: h } = await db.from("hosting_accounts").select("id,email,name").eq("stripe_subscription_id", o.subscription).maybeSingle();
+    if (h) { await db.from("hosting_accounts").update({ status: "past_due", updated_at: new Date().toISOString() }).eq("id", h.id); return; }
+    const site = await siteForSub(o.subscription); if (!site) return;
+    await db.from("sites").update({ subscription_status: "payment_failed" }).eq("id", site.id);
+    if (site.autopay) await db.rpc("queue_client_email", { p_client: site.client_id, p_kind: "autopay_failed", p_data: {}, p_key: "apfail:" + o.id });
+    await db.from("activity").insert({ client_id: site.client_id, site_id: site.id, action: "payment_failed", detail: { invoice: o.id } });
+    return; // Stripe retries automatically; we only act when the subscription is finally cancelled
+  }
+
+  if (type === "customer.subscription.deleted" || (type === "customer.subscription.updated" && ["unpaid", "canceled"].includes(o.status))) {
+    const { data: h } = await db.from("hosting_accounts").select("*").eq("stripe_subscription_id", o.id).maybeSingle();
+    if (h) {
+      await db.from("hosting_accounts").update({ status: "cancelled", updated_at: new Date().toISOString() }).eq("id", h.id);
+      await adminMail(`Hosting cancelled: ${h.email}`, `<p>${esc(h.type)} ${esc(h.tier)} hosting for ${esc(h.email)} was cancelled. ${h.type === "wordpress" ? "Cancel the ResellersPanel account." : "The site stays up for 7 days, then take it down."}</p>`, "host-cancel-" + h.id);
+      return;
+    }
+    const site = await siteForSub(o.id); if (!site) return;
+    if (site.autopay) {
+      await db.from("sites").update({ autopay: false, stripe_subscription_id: null, subscription_status: "autopay_off" }).eq("id", site.id);
+      await db.rpc("queue_client_email", { p_client: site.client_id, p_kind: "autopay_off", p_data: {}, p_key: "apoff:" + o.id });
+      return;
+    }
+    const inTerm = !site.term_end || new Date(site.term_end) > new Date();
+    await db.from("sites").update({ subscription_status: "cancelled" }).eq("id", site.id);
+    if (inTerm && site.status === "live") {
+      await db.from("sites").update({ status: "suspended", suspended_reason: "payment", suspended_at: new Date().toISOString() }).eq("id", site.id);
+      if (site.repo) await updateRepoConfig(site.repo, { suspended: true, suspendedMessage: "This website is temporarily unavailable." }, "Auto-suspend: subscription ended").catch(() => {});
+      await db.from("activity").insert({ client_id: site.client_id, site_id: site.id, action: "auto_suspend", detail: { event: type } });
+      await adminMail(`Site suspended (subscription ended in term): ${site.name}`, `<p>The Stripe subscription for site ${esc(site.name)} ended during the 12-month term. The site is marked suspended; the holding page was switched on automatically.</p>`, "susp-" + o.id);
+    }
+    return;
+  }
+
+  if (type === "charge.dispute.created") {
+    await db.from("activity").insert({ action: "payment_dispute", detail: { dispute: o.id, charge: o.charge, amount: (o.amount || 0) / 100, reason: o.reason } });
+    await adminMail("Payment dispute opened", `<p>Dispute ${esc(o.id)} for ${money((o.amount || 0) / 100)} (${esc(o.reason)}). Respond in the Stripe dashboard.</p>`, "disp-" + o.id);
+  }
+}
+
+async function restore(site: any, why: string) {
+  if (site.repo) await updateRepoConfig(site.repo, { suspended: false, suspendedMessage: "" }, "Auto-restore: payment received").catch(() => {});
+  await db.from("sites").update({ status: "live", suspended_reason: null, suspended_at: null }).eq("id", site.id);
+  await db.from("activity").insert({ client_id: site.client_id, site_id: site.id, action: "auto_restore", detail: { event: why } });
+}
+
+async function autopayPaid(site: any, amount: number, stripeInvoice: string) {
+  const { data: open } = await db.from("invoices").select("id,total,number").eq("site_id", site.id).eq("status", "due").eq("source", "recurring").order("due_date").limit(1).maybeSingle();
+  if (open && amount >= Number(open.total) - 0.02) {
+    await db.from("invoices").update({ status: "paid", paid_at: new Date().toISOString() }).eq("id", open.id);
+    await db.from("payments").update({ invoice_id: open.id }).eq("source", "stripe").eq("paypal_id", stripeInvoice);
+    return;
+  }
+  if (open) return;
+  const { data: parent } = await db.from("invoices").select("*").eq("site_id", site.id).eq("recurring", "monthly").neq("status", "void").order("created_at", { ascending: false }).limit(1).maybeSingle();
+  const tax = parent ? Number(parent.tax || 0) : r2(amount / (1 + TAX) * TAX);
+  const { data: ni } = await db.from("invoices").insert({ client_id: site.client_id, site_id: site.id, description: parent?.description || "Monthly website plan (autopay)",
+    amount: r2(amount - tax), tax, due_date: new Date().toISOString().slice(0, 10), status: "paid", paid_at: new Date().toISOString(), source: "autopay", recurring_parent: parent?.id || null }).select("id,number,description,total,paid_at").single();
+  if (ni) {
+    await db.from("payments").update({ invoice_id: ni.id }).eq("source", "stripe").eq("paypal_id", stripeInvoice);
+    await db.rpc("queue_client_email", { p_client: site.client_id, p_kind: "receipt", p_data: { number: ni.number, description: ni.description, total: ni.total, paid_at: ni.paid_at, autopay: true }, p_key: "paid:" + ni.id });
+  }
+  if (parent?.next_issue_date && new Date(parent.next_issue_date + "T12:00:00").getTime() - Date.now() < 5 * 864e5) {
+    const n = new Date(parent.next_issue_date + "T12:00:00"); n.setMonth(n.getMonth() + 1);
+    await db.from("invoices").update({ next_issue_date: n.toISOString().slice(0, 10) }).eq("id", parent.id);
+  }
+}
