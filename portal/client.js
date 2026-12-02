@@ -546,7 +546,7 @@
           try { doms = (await fn('domains', { action: 'my_list' })).domains || []; } catch (e) { doms = await q(sb.from('domains').select('*').eq('client_id', client.id).order('created_at')); }
           var soon = new Date(Date.now() + 45 * 864e5).toISOString().slice(0, 10);
           function manage(d) {
-            var yrs = h('select', {}, [1, 2, 3, 5].map(function (y) { return h('option', { value: y, text: y + ' year' + (y > 1 ? 's' : '') + ' - ' + DS.money(Number(d.renewal_price || 19.99) * y) }); }));
+            var yrs = h('select', {}, [1, 2, 3, 5].map(function (y) { return h('option', { value: y, text: y + ' year' + (y > 1 ? 's' : '') + ' - ' + DS.money(Number(d.renewal_price || 17.99) * y) }); }));
             var ns = h('textarea', { rows: 2, placeholder: 'ns1.example.com, ns2.example.com', value: (d.nameservers || []).join(', ') });
             var recRows = h('div');
             function recRow() { var t = h('select', {}, ['A', 'CNAME', 'TXT', 'MX', 'AAAA'].map(function (x) { return h('option', { text: x }); })), host = h('input', { placeholder: '@ or www', value: '@', style: 'max-width:110px' }), val = h('input', { placeholder: 'Value (IP, hostname or text)' }); var row = h('div', { class: 'row', style: 'gap:6px;margin-bottom:6px' }, t, host, val); row._get = function () { return { type: t.value, host: host.value.trim(), value: val.value.trim() }; }; recRows.append(row); }
@@ -578,7 +578,7 @@
                   h('td', {}, d.self_service ? h('button', { class: 'btn sm', text: expSoon ? 'Renew' : 'Manage', onclick: function () { manage(d); } }) : h('button', { class: 'btn ghost sm', text: 'Ask us', onclick: function () { nav.select('requests'); } })));
               })) : h('p', { class: 'empty', text: 'No domains on your account yet.' })),
             h('div', { class: 'grid g2' },
-              h('div', { class: 'card' }, h('h2', { text: 'Get a domain' }), h('p', { class: 'muted small', text: '.com and more for $19.99/year with free privacy, registered in your name. Manage it right here.' }),
+              h('div', { class: 'card' }, h('h2', { text: 'Get a domain' }), h('p', { class: 'muted small', text: '.com and more from $17.99/year for .com with free privacy, registered in your name. Manage it right here.' }),
                 h('a', { class: 'btn', href: 'https://domain.datasparktech.com/domains.html', target: '_blank', text: 'Search domains' })),
               h('div', { class: 'card' }, h('h2', { text: 'Or let us manage it' }), h('p', { class: 'muted small', text: 'We register the domain for you, connect it and renew it every year so it never expires: $30/year + tax, billed with your plan.' }),
                 h('button', { class: 'btn ghost', text: 'Ask us to manage a domain', onclick: function () { nav.select('requests'); } }))),

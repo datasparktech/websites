@@ -2,8 +2,9 @@
 // Public (domain.datasparktech.com):  search, create_order, confirm_session, config, cron_sync
 // Signed-in owners (client portal):    my_list, renew_checkout, transfer_code, owner_dns
 // Admin (two-step verified):           admin_search, admin_register, sync, renew, set_ns, point_dns, auth_code, push, balance, orders, refund
-// Prices: a customer buying on the store pays $19.99/yr (.com and other standard TLDs).
-//         a domain DataSpark buys for a client (admin_register) is billed at $30/yr.
+// Prices: set per extension in PRICES (first year / each renewal year), based on Dynadot cost and market prices (Dec 2026).
+//         If Dynadot's live cost ever rises above what the table allows, the first-year price moves up automatically.
+//         A domain DataSpark buys for a client (admin_register) is billed at least $30/yr.
 // Payment: Stripe Checkout session created on the server (price always recomputed here), confirmed with Stripe before registering.
 // If registration fails after payment, the payment is refunded automatically. Older PayPal orders can still be refunded.
 import { admin, cors, json } from "./mini.ts";
@@ -11,16 +12,79 @@ import { stripe, cents, customerFor, stripeReady } from "./stripe.ts";
 
 const db = admin();
 const PP = Deno.env.get("PAYPAL_API") || "https://api-m.paypal.com";
-const TLDS = ["com", "net", "org", "co", "us", "info", "biz", "io"];
-const STORE_STD = 19.99, ADMIN_STD = 30;
+// [first year, renewal per year] in USD. Dynadot cost Dec 2026 in the comment (register / renew).
+const PRICES: Record<string, [number, number]> = {
+  com: [17.99, 17.99], // 11.62 / 11.62
+  net: [12.99, 18.99], // 7.49 / 12.52
+  org: [12.99, 17.99], // 7.99 / 11.64
+  co: [9.99, 37.99], // 2.20 / 31.20
+  us: [8.99, 12.99], // 4.30 / 6.96 (US presence required)
+  io: [39.99, 64.99], // 28.89 / 53.50
+  xyz: [4.99, 19.99], // 1.50 / 14.45
+  info: [7.99, 28.99], // 3.99 / 22.69
+  biz: [6.99, 24.99], // 1.50 / 18.93
+  me: [6.99, 22.99], // 1.79 / 16.72
+  dev: [18.99, 18.99], // 12.84 / 12.50 (HTTPS only)
+  app: [19.99, 19.99], // 14.98 / 14.50 (HTTPS only)
+  page: [16.99, 16.99], // 10.92 / 10.92
+  pro: [7.99, 28.99], // 3.79 / 22.69
+  llc: [16.99, 41.99], // 10.92 / 35.20
+  online: [5.99, 35.99], // 2.50 / 29.64
+  site: [5.99, 32.99], // 2.50 / 26.97
+  website: [5.99, 27.99], // 2.50 / 21.62
+  space: [5.99, 27.99], // 2.50 / 21.62
+  shop: [5.99, 38.99], // 1.49 / 32.32
+  store: [6.99, 49.99], // 2.50 / 43.02
+  tech: [12.99, 59.99], // 6.64 / 52.65
+  cloud: [7.99, 27.99], // 3.99 / 21.62
+  blog: [7.99, 27.99], // 3.50 / 21.62
+  club: [4.99, 21.99], // 1.50 / 15.96
+  live: [5.99, 38.99], // 2.50 / 32.32
+  life: [6.99, 41.99], // 2.50 / 35.53
+  world: [6.99, 44.99], // 2.50 / 38.74
+  agency: [7.99, 34.99], // 3.50 / 28.04
+  studio: [17.99, 49.99], // 11.99 / 43.02
+  design: [8.99, 55.99], // 3.00 / 48.37
+  business: [6.99, 25.99], // 2.50 / 19.48
+  company: [6.99, 25.99], // 2.50 / 19.48
+  group: [10.99, 29.99], // 6.10 / 23.76
+  services: [13.99, 41.99], // 8.78 / 35.53
+  solutions: [7.99, 38.99], // 3.50 / 32.32
+  consulting: [27.99, 52.99], // 21.62 / 45.16
+  digital: [6.99, 41.99], // 2.50 / 35.53
+  marketing: [10.99, 41.99], // 5.57 / 35.53
+  media: [9.99, 48.99], // 4.50 / 41.95
+  photography: [10.99, 39.99], // 5.57 / 33.39
+  restaurant: [19.99, 69.99], // 13.06 / 60.14
+  cafe: [9.99, 55.99], // 4.50 / 48.37
+  salon: [16.99, 59.99], // 10.92 / 52.65
+  fitness: [10.99, 41.99], // 5.57 / 35.53
+  health: [8.99, 72.99], // 3.00 / 64.42
+  construction: [13.99, 41.99], // 8.78 / 35.53
+  events: [14.99, 59.99], // 9.85 / 53.72
+  academy: [17.99, 52.99], // 11.99 / 45.16
+  church: [11.99, 59.99], // 6.64 / 53.72
+  homes: [4.99, 19.99], // 1.54 / 14.45
+};
+// Extensions offered next to the name a customer searches for.
+const TLDS = ["com", "net", "org", "co", "us", "io", "xyz", "info", "biz", "online", "shop", "pro"];
+const ADMIN_STD = 30;
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const money = (n: number) => "$" + n.toFixed(2);
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 // ---------- pricing ----------
-function storePrice(cost: number) { return cost <= 15 ? STORE_STD : Math.ceil(cost + 10) - 0.01; }
-function adminPrice(cost: number) { return cost <= 15 ? ADMIN_STD : Math.ceil(cost + 15) - 0.01; }
+const tldOf = (d: string) => d.slice(d.indexOf(".") + 1);
+// Store price for a domain: { first, renew } or null when we don't sell that extension.
+function storeQuote(domain: string, cost: number | null) {
+  const p = PRICES[tldOf(domain)];
+  if (!p || cost == null) return null;
+  const first = Math.max(p[0], Math.ceil(cost + 4) - 0.01);
+  return { first, renew: Math.max(p[1], first) };
+}
+const orderTotal = (q: { first: number; renew: number }, years: number) => r2(q.first + q.renew * (years - 1));
+function adminPrice(domain: string, cost: number) { const p = PRICES[tldOf(domain)]; return p ? Math.max(ADMIN_STD, Math.ceil(p[1] + 10) - 0.01) : Math.max(ADMIN_STD, Math.ceil(cost + 15) - 0.01); }
 
 // ---------- Dynadot (RESTful API v2, signed with the API secret) ----------
 const DYN_BASE = "https://api.dynadot.com";
@@ -74,18 +138,20 @@ async function checkOne(domain: string) {
   }
 }
 
-async function search(q: string, priceFn: (c: number) => number) {
+async function search(q: string) {
   const raw = cleanName(q);
   if (!raw) throw new Error("Type a name to search");
   const base = raw.includes(".") ? raw.split(".")[0] : raw;
   const label = base.replace(/[^a-z0-9-]/g, "").replace(/^-+|-+$/g, "").slice(0, 63);
   if (!label) throw new Error("Use letters, numbers and hyphens only");
   const wanted = raw.includes(".") ? raw : `${label}.com`;
-  const list = [wanted, ...TLDS.map((t) => `${label}.${t}`).filter((d) => d !== wanted)].filter(validDomain).slice(0, 9);
+  const list = [wanted, ...TLDS.map((t) => `${label}.${t}`).filter((d) => d !== wanted)].filter(validDomain).slice(0, 12);
   const out = await Promise.all(list.map(checkOne));
   return out.map((r: any) => {
     const premium = r.available && (r.premium || (r.cost != null && r.cost >= 100));
-    return { domain: r.domain, available: r.available && r.cost != null && !premium, premium, price: r.cost != null ? priceFn(r.cost) : null, cost: r.cost, error: r.error };
+    const q = storeQuote(r.domain, r.cost);
+    const unsupported = !PRICES[tldOf(r.domain)];
+    return { domain: r.domain, available: r.available && !!q && !premium, registrable: r.available && r.cost != null && !premium, premium, unsupported, price: q?.first ?? null, renew: q?.renew ?? null, cost: r.cost, error: r.error };
   });
 }
 
@@ -194,7 +260,7 @@ Deno.serve(async (req) => {
   try {
     // ================= PUBLIC =================
     if (action === "config") {
-      return json({ ok: true, store_price: STORE_STD, tlds: TLDS, payments: stripeReady() ? "stripe" : null, ready: !!Deno.env.get("DYNADOT_API_KEY") });
+      return json({ ok: true, store_price: PRICES.com[0], prices: PRICES, tlds: TLDS, payments: stripeReady() ? "stripe" : null, ready: !!Deno.env.get("DYNADOT_API_KEY") });
     }
 
     if (action === "search") {
@@ -203,7 +269,7 @@ Deno.serve(async (req) => {
       const { count } = await db.from("agent_log").select("id", { count: "exact", head: true }).eq("action", "domain_search").eq("detail->>ip", h).gte("created_at", since);
       if ((count || 0) > 60) return json({ error: "Too many searches. Try again in a few minutes." }, 429);
       await db.from("agent_log").insert({ action: "domain_search", detail: { ip: h, q: String(b.q || "").slice(0, 80) } }).then(() => {}, () => {});
-      const results = (await search(String(b.q || ""), storePrice)).map(({ cost: _c, ...r }) => r);
+      const results = (await search(String(b.q || ""))).map(({ cost: _c, registrable: _g, ...r }) => r);
       return json({ ok: true, results });
     }
 
@@ -213,18 +279,19 @@ Deno.serve(async (req) => {
       if (!validDomain(domain)) return json({ error: "That domain name isn't valid" }, 400);
       if (!name || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) return json({ error: "Add your name and a valid email" }, 400);
       if (!b.agree) return json({ error: "Please accept the terms" }, 400);
+      if (!PRICES[tldOf(domain)]) return json({ error: `We don't sell .${tldOf(domain)} domains yet. Email connect@datasparktech.com and we'll get you a quote.` }, 400);
       const c = await checkOne(domain);
       if (!c.available || c.cost == null || c.cost >= 100 || (c as any).premium) return json({ error: "Sorry, that domain was just taken or needs a custom quote. Search again." }, 409);
-      const price = storePrice(c.cost), total = r2(price * years);
+      const quote = storeQuote(domain, c.cost)!, price = quote.first, total = orderTotal(quote, years);
       const addons = Array.isArray(b.addons) ? b.addons.slice(0, 3).map((a: any) => ({ kind: "email", provider: ["zoho", "google", "microsoft"].includes(a.provider) ? a.provider : "zoho", users: Math.min(50, Math.max(1, Number(a.users) || 1)) })) : [];
       const { data: ord, error } = await db.from("domain_orders").insert({
-        domain, years, price, total, cost: c.cost, addons, name, email, phone: String(b.phone || "").slice(0, 30),
+        domain, years, price, renew_price: quote.renew, total, cost: c.cost, addons, name, email, phone: String(b.phone || "").slice(0, 30),
         address: b.address && typeof b.address === "object" ? b.address : null, ip_hash: await ipHash(req),
       }).select("id").single();
       if (error) throw error;
       const sess = await stripe("POST", "/checkout/sessions", {
         mode: "payment", customer: await customerFor(email, name, { source: "domain_store" }),
-        line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: cents(total), product_data: { name: `Domain registration: ${domain} (${years} yr)`, description: "Includes free WHOIS privacy. Domain registrations are non-refundable." } } }],
+        line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: cents(total), product_data: { name: `Domain registration: ${domain} (${years} yr)`, description: `Includes free WHOIS privacy. ${years > 1 ? `First year ${money(price)}, then ${money(quote.renew)}/yr. ` : ""}Renews at ${money(quote.renew)}/yr. Domain registrations are non-refundable.` } } }],
         metadata: { kind: "domain", order_id: ord.id, domain },
         payment_intent_data: { description: `DataSpark Domains - ${domain} (${years} yr)`, metadata: { kind: "domain", order_id: ord.id, domain }, statement_descriptor_suffix: "DOMAINS" },
         invoice_creation: { enabled: true },
@@ -277,7 +344,7 @@ Deno.serve(async (req) => {
         const clientId = await linkClient(ord.email, ord.name, ord.address?.org || "").catch(() => null);
         await saveDomainRow({
           domain: ord.domain, purchased_by: "client", registrar: "DataSpark Domains (Dynadot)", expires_on: reg.expires_on, registered_on: new Date().toISOString().slice(0, 10),
-          renewal_price: ord.price, auto_renew: false, status: "active", source: "store", customer_name: ord.name, customer_email: ord.email, order_id: ord.id, synced_at: new Date().toISOString(), client_id: clientId,
+          renewal_price: ord.renew_price ?? ord.price, auto_renew: false, status: "active", source: "store", customer_name: ord.name, customer_email: ord.email, order_id: ord.id, synced_at: new Date().toISOString(), client_id: clientId,
         });
         if (clientId) await db.from("domain_orders").update({ client_id: clientId }).eq("id", ord.id);
         const wantsEmail = (ord.addons || []).length > 0;
@@ -347,7 +414,7 @@ Deno.serve(async (req) => {
       if (d.source !== "store") return json({ error: "This domain is managed by our team. Open a request and we'll take care of it." }, 400);
       if (action === "renew_checkout") {
         const years = Math.min(5, Math.max(1, Number(b.years) || 1));
-        const price = Number(d.renewal_price || STORE_STD), total = r2(price * years);
+        const price = Number(d.renewal_price || PRICES[tldOf(d.domain)]?.[1] || PRICES.com[1]), total = r2(price * years);
         const { data: ord, error } = await db.from("domain_orders").insert({ kind: "renew", domain_id: d.id, client_id: d.client_id, domain: d.domain, years, price, total, name: d.customer_name || w.email, email: w.email }).select("id").single();
         if (error) throw error;
         const sess = await stripe("POST", "/checkout/sessions", {
@@ -403,7 +470,7 @@ Deno.serve(async (req) => {
     const user = await requireAdmin(req);
     if (!user) return json({ error: "Admins only (with two-step verification)" }, 403);
 
-    if (action === "admin_search") return json({ ok: true, results: await search(String(b.q || ""), adminPrice) });
+    if (action === "admin_search") return json({ ok: true, results: (await search(String(b.q || ""))).map((r) => ({ ...r, available: r.registrable, price: r.cost != null ? adminPrice(r.domain, r.cost) : null })) });
 
     if (action === "admin_register") {
       const domain = cleanName(b.domain), years = Math.min(10, Math.max(1, Number(b.years) || 1));
@@ -412,7 +479,7 @@ Deno.serve(async (req) => {
       if (!c.available || c.cost == null) return json({ error: "Not available" }, 409);
       if (c.cost >= 100 && !b.confirm_premium) return json({ error: `Premium domain (${money(c.cost)}/yr cost). Confirm to buy.` }, 409);
       const reg = await register(domain, years, null);
-      const price = b.bill_price != null && b.bill_price !== "" ? Number(b.bill_price) : adminPrice(c.cost);
+      const price = b.bill_price != null && b.bill_price !== "" ? Number(b.bill_price) : adminPrice(domain, c.cost);
       await saveDomainRow({ domain, client_id: b.client_id || null, site_id: b.site_id || null, purchased_by: "dataspark", registrar: "DataSpark Domains (Dynadot)", expires_on: reg.expires_on, registered_on: new Date().toISOString().slice(0, 10), renewal_price: price, auto_renew: true, status: "active", source: "admin", synced_at: new Date().toISOString() });
       if (b.log_expense !== false) {
         await db.from("expenses").insert({ description: `Domain: ${domain} (${years} yr)`, vendor: "Dynadot", category: "domain", amount: c.cost, client_id: b.client_id || null, frequency: "yearly", start_date: new Date().toISOString().slice(0, 10), next_due: reg.expires_on, auto_renew: true, status: "active" }).then(() => {}, () => {});

@@ -300,7 +300,7 @@ PAGES['templates.html'] = ('Free Website Templates for Local Businesses | DataSp
   <ul class="reveal">
    <li>Free setup: we add your business name, logo, colors, photos, services and contact details</li>
    <li>Fast, secure hosting with SSL on your own domain</li>
-   <li>Free domain for the first year, then $19.99/year</li>
+   <li>Free domain for the first year, then $17.99/year (.com)</li>
    <li>Edit your text, photos, hours and prices yourself in the client portal</li>
    <li>Contact form that sends leads to your email and portal</li>
    <li>Upgrade to Care or Pro any time for monthly edits, AI chat, payments and booking</li>

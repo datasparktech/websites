@@ -654,7 +654,7 @@
         },
 
         // ================= DOMAINS =================
-        // Synced with the DataSpark Domains (Dynadot) account. Buy for a client ($30/yr) or see store sales ($19.99/yr).
+        // Synced with the DataSpark Domains (Dynadot) account. Buy for a client ($30/yr) or see store sales (priced per extension).
 
         hosting: async function (main) {
           main.replaceChildren(head('Hosting', 'Standalone hosting plans sold on domain.datasparktech.com.'), h('div', { class: 'card' }, h('p', { class: 'muted', text: 'Loading…' })));
@@ -755,7 +755,7 @@
 
           var storeSales = orders.filter(function (o) { return o.status === 'registered'; });
           var storeRev = storeSales.reduce(function (a, o) { return a + Number(o.total); }, 0), storeCost = storeSales.reduce(function (a, o) { return a + Number(o.cost || 0) * o.years; }, 0);
-          main.replaceChildren(head('Domains', 'Your DataSpark Domains account (Dynadot). Buy for clients at $30/yr; customers buy on domain.datasparktech.com at $19.99/yr.', h('div', { class: 'toolbar' }, bal, syncBtn, h('a', { class: 'btn ghost', href: 'https://domain.datasparktech.com', target: '_blank', text: 'Open store' }))),
+          main.replaceChildren(head('Domains', 'Your DataSpark Domains account (Dynadot). Buy for clients at $30/yr; customers buy on domain.datasparktech.com (.com $17.99/yr, other endings priced per extension).', h('div', { class: 'toolbar' }, bal, syncBtn, h('a', { class: 'btn ghost', href: 'https://domain.datasparktech.com', target: '_blank', text: 'Open store' }))),
             h('div', { class: 'card' }, h('h2', { style: 'margin-top:0', text: 'Buy a domain for a client' }), h('form', { class: 'toolbar', onsubmit: doSearch }, qIn, csel, h('button', { class: 'btn', text: 'Search' })), out),
             h('div', { class: 'card' }, h('h2', { style: 'margin-top:0', text: 'All domains' }), table([['Domain', function (x) { return h('b', { text: x.domain }); }], ['Client', function (x) { return (x.clients || {}).business_name || (x.customer_name ? x.customer_name + ' (store)' : '-'); }], ['Bought by', function (x) { return x.purchased_by; }],
               ['Registrar', function (x) { return x.registrar || '-'; }], ['Expires', function (x) { return [DS.date(x.expires_on), x.expires_on && x.expires_on <= soon ? h('span', { class: 'badge warn', style: 'margin-left:6px', text: 'renew soon' }) : null]; }],
