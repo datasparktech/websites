@@ -317,7 +317,7 @@ f"""<div class="hx">
   <canvas id="hx-canvas" aria-hidden="true"></canvas><div class="grid-floor" aria-hidden="true"></div>
   <div class="wrap hx-hero-grid">
     <div>
-      <span class="hx-badge reveal"><b>FREE PREVIEW</b> We build it first. You pay only if you love it.</span>
+      <a class="hx-badge reveal" href="free-website.html" style="text-decoration:none"><b>10 FREE SITES</b> DFW businesses: get a custom website free. Apply &rarr;</a>
       <h1 class="reveal" style="--d:.1s">Websites that make<br><span class="rot"><span data-words="plumbers|salons|restaurants|landscapers|contractors|local shops">local businesses</span></span><br>look future&#8209;ready.</h1>
       <p class="lead reveal" style="--d:.25s">Lightning-fast, beautiful websites built to turn visitors into calls, from <strong>$350 one-time</strong> or <strong>$39/month</strong>. See your finished site before you spend a cent.</p>
       <div class="hx-ctas reveal" style="--d:.4s"><a href="preview.html" class="btn btn-primary">Get my free preview {ARROW}</a><a href="#builder" class="btn btn-glass">Design yours in 10 seconds</a></div>
@@ -576,6 +576,7 @@ page_hero('Pricing', 'Simple pricing. <span class="grad-text">Zero risk.</span>'
  'Pick a plan after you&rsquo;ve seen your finished site. Every plan includes design, mobile optimization and local SEO foundations.') + f'''
 <section class="sec tint">
   <div class="wrap">
+    <a class="sale-card free-card reveal" href="free-website.html"><span class="sc-tag">DFW only &middot; 10 spots</span><b>Free custom website for local businesses</b><span>No plan, no contract. Free hosting on our address. Pay only if you want your own domain. Apply now {ARROW}</span></a>
     <a class="sale-card reveal" href="flash-sale.html" data-sale-end="2026-12-31T23:59:59-06:00"><span class="sc-tag">Flash sale &middot; ends Dec 31</span><b>Premium website build for $99</b><span>Normally $350. Then $39/month for hosting, updates and support. See the deal {ARROW}</span></a>
     {PLANS}
     <p class="reveal" style="text-align:center;margin-top:30px;color:var(--ink-soft)">Domain: get your own on <a href="https://domain.datasparktech.com" style="color:var(--violet);font-weight:600">DataSpark Domains</a> from $17.99/year for .com (or anywhere you like), or we register and manage it for you for $30/year. Always in your business name. All plans are subject to our <a href="terms.html" style="color:var(--violet);font-weight:600">Terms &amp; Conditions</a>.</p>
@@ -1008,6 +1009,7 @@ fetch('https://toptsrkvtjckqjeiplfa.supabase.co/functions/v1/stripe-pay',{{metho
 if(!j.ok)return;var t=j.paid?'Payment of $'+Number(j.total).toFixed(2)+' received'+(j.desc?' for '+j.desc:'')+'. A receipt is on its way to '+(j.email||'your inbox')+'.':'Your payment is processing. We\'ll email you as soon as it clears.';
 el.textContent=t+' If you chose a monthly plan, the same amount is charged to your card each month automatically, and you can update your card any time from Billing in your client portal.';}}).catch(function(){{}});}})();</script>''')
 exec(open(os.path.join(SRC, 'growth.py')).read())
+exec(open(os.path.join(SRC, 'free.py')).read())
 for _p in ('index.html', 'work.html'):
     t, d, b = PAGES[_p]; i = b.rfind(CTA)
     PAGES[_p] = (t, d, (b[:i] + '''<section class="sec tint" id="reviews-sec" hidden><div class="wrap"><div class="sec-head center"><span class="kicker">Reviews</span><h2>What our clients say</h2></div><div class="grid-3 reviews-grid"></div></div></section>''' + b[i:]) if i > -1 else b + '''<section class="sec tint" id="reviews-sec" hidden><div class="wrap"><div class="sec-head center"><span class="kicker">Reviews</span><h2>What our clients say</h2></div><div class="grid-3 reviews-grid"></div></div></section>''')

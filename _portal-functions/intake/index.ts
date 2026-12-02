@@ -3,7 +3,9 @@
 import { admin, cors, json } from "./mini.ts";
 
 const s = (v: unknown, n = 300) => (typeof v === "string" ? v.trim().slice(0, n) : null) || null;
-const SOURCES = ["preview_form", "contact", "audit", "call", "chat", "referral"];
+const SOURCES = ["preview_form", "contact", "audit", "call", "chat", "referral", "free_site"];
+const FREE_TOTAL = 10; // free custom websites offer (portfolio launch)
+const FREE_TAKEN = ["preview_building", "preview_sent", "approved", "won"];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -12,6 +14,11 @@ Deno.serve(async (req) => {
   try { b = await req.json(); } catch { return json({ error: "Bad request" }, 400); }
   if (b._hp) return json({ ok: true }); // bots fill the hidden field; pretend success
   const db = admin();
+  if (b.action === "free_spots") {
+    // A spot counts as taken once the admin moves the applicant to building/preview/approved/won.
+    const { count } = await db.from("leads").select("id", { count: "exact", head: true }).eq("source", "free_site").in("stage", FREE_TAKEN);
+    return json({ total: FREE_TOTAL, left: Math.max(0, FREE_TOTAL - (count || 0)) });
+  }
   const ip = (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
   const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
   const { count } = await db.from("intake_log").select("id", { count: "exact", head: true }).eq("ip", ip).gte("created_at", since);
