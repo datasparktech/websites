@@ -1,0 +1,3 @@
+-- Applied 2026-12-02: queue_store_followups() trigger on leads (source domain_store/email_addon)
+-- inserts two approved outreach emails (+3 and +10 days) offering a $99 basic website.
+-- Sent by sales-agent tick (weekdays 9-4 CT, unsubscribe + postal address; locked until agent_settings.postal_address is set).

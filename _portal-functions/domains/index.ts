@@ -8,7 +8,6 @@
 import { admin, cors, json } from "./mini.ts";
 
 const db = admin();
-const DYN = "https://api.dynadot.com/api3.json";
 const PP = Deno.env.get("PAYPAL_API") || "https://api-m.paypal.com";
 const TLDS = ["com", "net", "org", "co", "us", "info", "biz", "io"];
 const STORE_STD = 19.99, ADMIN_STD = 30;
@@ -18,40 +17,58 @@ const money = (n: number) => "$" + n.toFixed(2);
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 // ---------- pricing ----------
-export function storePrice(cost: number) { return cost <= 15 ? STORE_STD : Math.ceil(cost + 10) - 0.01; }
-export function adminPrice(cost: number) { return cost <= 15 ? ADMIN_STD : Math.ceil(cost + 15) - 0.01; }
+function storePrice(cost: number) { return cost <= 15 ? STORE_STD : Math.ceil(cost + 10) - 0.01; }
+function adminPrice(cost: number) { return cost <= 15 ? ADMIN_STD : Math.ceil(cost + 15) - 0.01; }
 
-// ---------- Dynadot ----------
-async function dyn(command: string, params: Record<string, string | number> = {}) {
-  const key = Deno.env.get("DYNADOT_API_KEY");
-  if (!key) throw new Error("Domain service is not configured yet (DYNADOT_API_KEY)");
-  const u = new URL(DYN);
-  u.searchParams.set("key", key); u.searchParams.set("command", command);
-  for (const [k, v] of Object.entries(params)) u.searchParams.set(k, String(v));
-  const r = await fetch(u, { signal: AbortSignal.timeout(25000) });
+// ---------- Dynadot (RESTful API v2, signed with the API secret) ----------
+const DYN_BASE = "https://api.dynadot.com";
+async function dyn(method: string, path: string, body?: unknown) {
+  const key = (Deno.env.get("DYNADOT_API_KEY") || "").trim(), secret = (Deno.env.get("DYNADOT_API_SECRET") || "").trim();
+  if (!key || !secret) throw new Error("Domain service is not configured yet (Dynadot key/secret)");
+  const raw = body === undefined ? "" : JSON.stringify(body);
+  const rid = crypto.randomUUID();
+  const toSign = `${key}\n${path}\n${rid}\n${raw}`;
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(toSign)))));
+  const r = await fetch(DYN_BASE + path, {
+    method, signal: AbortSignal.timeout(25000), body: raw || undefined,
+    headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: `Bearer ${key}`, "X-Request-ID": rid, "X-Signature": sig },
+  });
   const t = await r.text();
-  let j: any; try { j = JSON.parse(t); } catch { throw new Error("Registrar returned an unexpected response"); }
-  const top = j[Object.keys(j)[0]] || {};
-  const code = String(top.ResponseCode ?? top.ResponseHeader?.ResponseCode ?? "0");
-  if (code !== "0" || /error|fail/i.test(String(top.Status || ""))) {
-    throw new Error(String(top.Error || top.ResponseHeader?.Error || top.Status || "Registrar error"));
-  }
-  return top;
+  let j: any; try { j = JSON.parse(t); } catch { throw new Error(`Registrar returned ${r.status}`); }
+  const code = Number(j.code ?? r.status);
+  if (!r.ok || (code !== 200 && code !== 0 && code !== 201)) throw new Error(`${String(j.message || j.error || 'Registrar error')} (${r.status}/${code})`);
+  return j.data ?? {};
 }
+const enc = encodeURIComponent;
+const msDate = (v: unknown) => { const n = Number(v || 0); return n ? new Date(n).toISOString().slice(0, 10) : null; };
+const firstArray = (o: any): any[] => { if (Array.isArray(o)) return o; if (o && typeof o === "object") for (const v of Object.values(o)) if (Array.isArray(v)) return v as any[]; return []; };
 
 const cleanName = (s: string) => String(s || "").toLowerCase().trim().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "").replace(/\s+/g, "");
 const validDomain = (d: string) => /^(?!-)[a-z0-9-]{1,63}(?<!-)\.[a-z]{2,24}(\.[a-z]{2})?$/.test(d);
 
 async function checkOne(domain: string) {
   try {
-    const top = await dyn("search", { domain0: domain, show_price: 1, currency: "USD" });
-    const res = (top.SearchResults || [])[0] || {};
-    const available = String(res.Available || "").toLowerCase() === "yes";
-    const m = String(res.Price || "").match(/([\d.]+)/);
+    const d = await dyn("GET", `/restful/v2/domains/${enc(domain)}/search?show_price=true&currency=usd`);
+    const available = d.available === true || String(d.available).toLowerCase() === "yes" || String(d.available) === "true";
+    const pl = Array.isArray(d.price_list) ? d.price_list : [];
+    const p = pl.find((x: any) => /usd/i.test(String(x.currency || "usd"))) || pl[0] || {};
+    const m = String(p.registration_price ?? "").match(/([\d.]+)/);
     const cost = m ? Number(m[1]) : null;
-    return { domain, available, cost };
+    return { domain, available, cost, premium: String(d.premium || "").toLowerCase() === "yes" };
   } catch (e) {
-    return { domain, available: false, cost: null, error: (e as Error).message };
+    try {
+      const key = (Deno.env.get("DYNADOT_API_KEY") || "").trim();
+      const u = `https://api.dynadot.com/api3.json?key=${enc(key)}&command=search&domain0=${enc(domain)}&show_price=1&currency=USD`;
+      const j = await (await fetch(u, { signal: AbortSignal.timeout(20000) })).json();
+      const top = j.SearchResponse || {};
+      if (String(top.ResponseCode) !== "0") throw new Error(String(top.Error || "legacy error"));
+      const res = (top.SearchResults || [])[0] || {};
+      const m = String(res.Price || "").match(/([\d.]+)/);
+      return { domain, available: String(res.Available).toLowerCase() === "yes", cost: m ? Number(m[1]) : null, premium: false };
+    } catch (e2) {
+      return { domain, available: false, cost: null, error: `${(e as Error).message}; legacy: ${(e2 as Error).message}` };
+    }
   }
 }
 
@@ -64,35 +81,30 @@ async function search(q: string, priceFn: (c: number) => number) {
   const wanted = raw.includes(".") ? raw : `${label}.com`;
   const list = [wanted, ...TLDS.map((t) => `${label}.${t}`).filter((d) => d !== wanted)].filter(validDomain).slice(0, 9);
   const out = await Promise.all(list.map(checkOne));
-  return out.map((r) => ({
-    domain: r.domain,
-    available: r.available && r.cost != null && r.cost < 100,
-    premium: r.available && r.cost != null && r.cost >= 100,
-    price: r.cost != null ? priceFn(r.cost) : null,
-    cost: r.cost,
-    error: (r as any).error,
-  }));
+  return out.map((r: any) => {
+    const premium = r.available && (r.premium || (r.cost != null && r.cost >= 100));
+    return { domain: r.domain, available: r.available && r.cost != null && !premium, premium, price: r.cost != null ? priceFn(r.cost) : null, cost: r.cost, error: r.error };
+  });
 }
 
+function contactFrom(o: any) {
+  const a = o.address || {};
+  const digits = String(o.phone || "").replace(/\D/g, "");
+  return {
+    organization: a.org || "", name: o.name, email: o.email,
+    phone_cc: digits.length > 10 ? digits.slice(0, digits.length - 10) : "1", phone_number: digits.slice(-10),
+    address1: a.line1 || "", city: a.city || "", state: a.state || "", zip: a.zip || "", country: a.country || "US",
+  };
+}
 async function createContact(o: any) {
-  try {
-    const a = o.address || {};
-    const digits = String(o.phone || "").replace(/\D/g, "");
-    const top = await dyn("create_contact", {
-      name: o.name, email: o.email, organization: a.org || "",
-      phonecc: digits.length > 10 ? digits.slice(0, digits.length - 10) : "1", phonenum: digits.slice(-10) || "0000000000",
-      address1: a.line1 || "", city: a.city || "", state: a.state || "", zip: a.zip || "", country: a.country || "US",
-    });
-    return String(top.CreateContactContent?.ContactId || top.ContactId || "") || null;
-  } catch { return null; }
+  try { const d = await dyn("POST", "/restful/v2/contacts", { contact: contactFrom(o) }); return d.contact_id ? Number(d.contact_id) : null; } catch { return null; }
 }
 
-async function register(domain: string, years: number, contactId?: string | null) {
-  const p: Record<string, string | number> = { domain, duration: years, currency: "USD" };
-  if (contactId) { p.registrant_contact = contactId; }
-  const top = await dyn("register", p);
-  const exp = Number(top.Expiration || 0);
-  return { expires_on: exp ? new Date(exp).toISOString().slice(0, 10) : null };
+async function register(domain: string, years: number, contactId?: number | null) {
+  const dom: Record<string, unknown> = { duration: years, privacy: "full" };
+  if (contactId) { dom.registrant_contact_id = contactId; dom.admin_contact_id = contactId; dom.tech_contact_id = contactId; dom.billing_contact_id = contactId; }
+  const d = await dyn("POST", `/restful/v2/domains/${enc(domain)}/register`, { domain: dom, currency: "usd" });
+  return { expires_on: msDate(d.expiration_date) };
 }
 
 // ---------- PayPal ----------
@@ -174,7 +186,7 @@ Deno.serve(async (req) => {
       if (!name || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) return json({ error: "Add your name and a valid email" }, 400);
       if (!b.agree) return json({ error: "Please accept the terms" }, 400);
       const c = await checkOne(domain);
-      if (!c.available || c.cost == null || c.cost >= 100) return json({ error: "Sorry, that domain was just taken or needs a custom quote. Search again." }, 409);
+      if (!c.available || c.cost == null || c.cost >= 100 || (c as any).premium) return json({ error: "Sorry, that domain was just taken or needs a custom quote. Search again." }, 409);
       const price = storePrice(c.cost), total = r2(price * years);
       const addons = Array.isArray(b.addons) ? b.addons.slice(0, 3).map((a: any) => ({ kind: "email", provider: ["zoho", "google", "microsoft"].includes(a.provider) ? a.provider : "zoho", users: Math.min(50, Math.max(1, Number(a.users) || 1)) })) : [];
       const { data: ord, error } = await db.from("domain_orders").insert({
@@ -263,20 +275,19 @@ Deno.serve(async (req) => {
     if (action === "sync") {
       const all: any[] = [];
       for (let page = 1; page <= 20; page++) {
-        const top = await dyn("list_domain", { count_per_page: 100, page_index: page });
-        const list = top.MainDomains || top.DomainInfoList || top.DomainInfo || [];
-        const arr = Array.isArray(list) ? list : (list.DomainInfo ? [].concat(list.DomainInfo) : []);
+        const d = await dyn("GET", `/restful/v2/domains?page=${page}&page_size=100`);
+        const arr = firstArray(d);
         all.push(...arr);
-        if (arr.length < 100) break;
+        const more = d.pagination_result?.has_next_page ?? d.has_next_page;
+        if (more === false || arr.length < 100) break;
       }
       let added = 0, updated = 0;
       for (const d of all) {
-        const name = String(d.Name || d.DomainName || "").toLowerCase(); if (!name) continue;
-        const exp = Number(d.Expiration || 0), regd = Number(d.Registration || 0);
-        const expires_on = exp ? new Date(exp).toISOString().slice(0, 10) : null;
+        const name = String(d.domain_name || d.Name || "").toLowerCase(); if (!name) continue;
+        const expires_on = msDate(d.expiration_date), regd = Number(d.registration_date || 0);
         const status = expires_on && expires_on < new Date().toISOString().slice(0, 10) ? "expired" : "active";
         const { data: ex } = await db.from("domains").select("id,status").ilike("domain", name).maybeSingle();
-        const patch: any = { expires_on, registrar: "DataSpark Domains (Dynadot)", synced_at: new Date().toISOString(), auto_renew: String(d.RenewOption || "").toLowerCase().includes("auto") };
+        const patch: any = { expires_on, registrar: "DataSpark Domains (Dynadot)", synced_at: new Date().toISOString(), auto_renew: String(d.renew_option || "").toLowerCase().includes("auto") };
         if (regd) patch.registered_on = new Date(regd).toISOString().slice(0, 10);
         if (ex) { if (ex.status !== "transferred") patch.status = status; await db.from("domains").update(patch).eq("id", ex.id); updated++; }
         else { await db.from("domains").insert({ ...patch, domain: name, purchased_by: "dataspark", status, source: "sync", renewal_price: ADMIN_STD }); added++; }
@@ -286,8 +297,8 @@ Deno.serve(async (req) => {
 
     if (action === "renew") {
       const domain = cleanName(b.domain), years = Math.min(10, Math.max(1, Number(b.years) || 1));
-      const top = await dyn("renew", { domain, duration: years, currency: "USD" });
-      const exp = Number(top.Expiration || 0); const expires_on = exp ? new Date(exp).toISOString().slice(0, 10) : null;
+      const d = await dyn("POST", `/restful/v2/domains/${enc(domain)}/renew`, { duration: years, currency: "usd" });
+      const expires_on = msDate(d.expiration_date);
       if (expires_on) await db.from("domains").update({ expires_on, status: "active", synced_at: new Date().toISOString() }).ilike("domain", domain);
       return json({ ok: true, expires_on });
     }
@@ -296,46 +307,44 @@ Deno.serve(async (req) => {
       const domain = cleanName(b.domain);
       const ns: string[] = (Array.isArray(b.ns) ? b.ns : String(b.ns || "").split(/[\s,]+/)).map((x: string) => x.trim().toLowerCase()).filter(Boolean).slice(0, 13);
       if (ns.length < 2) return json({ error: "Enter at least two nameservers" }, 400);
-      for (const n of ns) { try { await dyn("add_ns", { host: n }); } catch { /* already added */ } }
-      const p: Record<string, string> = { domain }; ns.forEach((n, i) => (p[`ns${i}`] = n));
-      await dyn("set_ns", p);
+      await dyn("PUT", `/restful/v2/domains/${enc(domain)}/nameservers`, { nameserver_list: ns });
       await db.from("domains").update({ nameservers: ns }).ilike("domain", domain);
       return json({ ok: true, nameservers: ns });
     }
 
     if (action === "point_dns") {
-      // Point a domain at where the site is hosted, using Dynadot DNS.
       const domain = cleanName(b.domain), target = String(b.target || "vercel");
-      const p: Record<string, string> = { domain };
-      if (target === "vercel") { p.main_record_type0 = "a"; p.main_record0 = "76.76.21.21"; p.subdomain0 = "www"; p.sub_record_type0 = "cname"; p.sub_record0 = "cname.vercel-dns.com"; }
-      else if (target === "github") { ["185.199.108.153", "185.199.109.153", "185.199.110.153", "185.199.111.153"].forEach((ip, i) => { p[`main_record_type${i}`] = "a"; p[`main_record${i}`] = ip; }); p.subdomain0 = "www"; p.sub_record_type0 = "cname"; p.sub_record0 = String(b.github_host || "datasparktech.github.io"); }
-      else if (target === "custom") { p.main_record_type0 = "a"; p.main_record0 = String(b.ip || ""); if (b.www) { p.subdomain0 = "www"; p.sub_record_type0 = "cname"; p.sub_record0 = String(b.www); } }
+      const main: any[] = [], sub: any[] = [];
+      if (target === "vercel") { main.push({ record_type: "a", record_value1: "76.76.21.21" }); sub.push({ sub_host: "www", record_type: "cname", record_value1: "cname.vercel-dns.com" }); }
+      else if (target === "github") { ["185.199.108.153", "185.199.109.153", "185.199.110.153", "185.199.111.153"].forEach((ip) => main.push({ record_type: "a", record_value1: ip })); sub.push({ sub_host: "www", record_type: "cname", record_value1: String(b.github_host || "datasparktech.github.io") }); }
+      else if (target === "custom") { if (!/^\d+\.\d+\.\d+\.\d+$/.test(String(b.ip || ""))) return json({ error: "Enter a valid IPv4 address" }, 400); main.push({ record_type: "a", record_value1: String(b.ip) }); if (b.www) sub.push({ sub_host: "www", record_type: "cname", record_value1: String(b.www) }); }
       else return json({ error: "Unknown target" }, 400);
-      if (b.mx === "zoho") { p.mx_host0 = "mx.zoho.com"; p.mx_distance0 = "10"; p.mx_host1 = "mx2.zoho.com"; p.mx_distance1 = "20"; p.mx_host2 = "mx3.zoho.com"; p.mx_distance2 = "50"; }
-      if (b.mx === "google") { p.mx_host0 = "smtp.google.com"; p.mx_distance0 = "1"; }
-      await dyn("set_dns2", p);
+      if (b.mx === "zoho") [["mx.zoho.com", "10"], ["mx2.zoho.com", "20"], ["mx3.zoho.com", "50"]].forEach(([h, p]) => main.push({ record_type: "mx", record_value1: h, record_value2: p }));
+      if (b.mx === "google") main.push({ record_type: "mx", record_value1: "smtp.google.com", record_value2: "1" });
+      await dyn("POST", `/restful/v2/domains/${enc(domain)}/records`, { dns_main_list: main, dns_sub_list: sub, add_dns_to_current_setting: false });
       return json({ ok: true });
     }
 
     if (action === "auth_code") {
-      const top = await dyn("get_transfer_auth_code", { domain: cleanName(b.domain), unlock_domain_for_transfer: 1 });
-      return json({ ok: true, auth_code: top.AuthCode });
+      const d = await dyn("GET", `/restful/v2/domains/${enc(cleanName(b.domain))}/transfer_auth_code?unlock_domain_for_transfer=true`);
+      return json({ ok: true, auth_code: d.auth_code });
     }
 
     if (action === "push") {
       const domain = cleanName(b.domain), u = String(b.username || "").trim();
       if (!u) return json({ error: "Enter the client's Dynadot username" }, 400);
-      const top = await dyn("push", { domain, receiver_push_username: u, unlock_domain_for_push: 1 });
-      return json({ ok: true, status: top.Status });
+      await dyn("POST", `/restful/v2/domains/${enc(domain)}/push`, { receiver_push_username: u });
+      return json({ ok: true, status: "sent" });
     }
 
     if (action === "balance") {
       try {
-        const top = await dyn("get_account_balance", {});
-        const list = top.BalanceList || top.Balance || [];
-        const arr = Array.isArray(list) ? list : [list];
-        const usd = arr.find((x: any) => /usd/i.test(String(x.Currency || ""))) || arr[0] || {};
-        return json({ ok: true, balance: usd.Amount ?? usd.amount ?? null, raw: arr.slice(0, 3) });
+        const d = await dyn("GET", "/restful/v2/accounts/info");
+        const str = JSON.stringify(d);
+        let bal: number | null = null;
+        const find = (o: any): void => { if (!o || typeof o !== "object" || bal != null) return; const list = o.balance_list || o.account_balance_list; if (Array.isArray(list)) { const u = list.find((x: any) => /usd/i.test(String(x.currency || ""))) || list[0]; if (u) bal = Number(u.amount ?? u.balance); } if (bal == null && (o.account_balance != null || o.balance != null) && typeof (o.account_balance ?? o.balance) !== "object") bal = Number(String(o.account_balance ?? o.balance).replace(/[^\d.]/g, "")); for (const v of Object.values(o)) find(v); };
+        find(d);
+        return json({ ok: true, balance: bal, note: bal == null ? str.slice(0, 200) : undefined });
       } catch (e) { return json({ ok: true, balance: null, note: (e as Error).message }); }
     }
 
