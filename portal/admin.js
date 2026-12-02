@@ -661,11 +661,11 @@
           var j; try { j = await callFn('hosting', { action: 'admin_list' }); } catch (e) { return DS.err(e); }
           var A = j.accounts || [], act = A.filter(function (a) { return a.status === 'active'; });
           var mrr = act.reduce(function (t, a) { return t + (a.billing_interval === 'year' ? Number(a.price) / 12 : Number(a.price || 0)); }, 0);
-          var wp = A.filter(function (a) { return a.provider === 'resellerspanel' && a.status === 'active' && !(a.notes || '').length; });
+          var wp = A.filter(function (a) { return a.provider === 'resellerspanel' && a.status === 'active' && a.rp_status !== 'ordered'; });
           var moves = A.filter(function (a) { return a.wants_move && a.status === 'active'; });
           main.replaceChildren(head('Hosting', 'Standalone hosting plans sold on domain.datasparktech.com.', h('a', { class: 'btn ghost', href: 'https://dashboard.stripe.com/subscriptions', target: '_blank', text: 'Stripe subscriptions' })),
             h('div', { class: 'grid g4', style: 'margin-bottom:16px' }, [['Active plans', act.length], ['Paying', act.filter(function (a) { return a.tier !== 'free'; }).length], ['Hosting MRR', DS.money(mrr)], ['Past due', A.filter(function (a) { return a.status === 'past_due'; }).length]].map(function (k) { return h('div', { class: 'stat' }, h('b', { text: String(k[1]) }), h('span', { text: k[0] })); })),
-            wp.length ? h('div', { class: 'note warn', text: wp.length + ' order' + (wp.length > 1 ? 's need' : ' needs') + ' setting up at ResellersPanel. Add a note (e.g. the login sent) when done.' }) : null,
+            wp.length ? h('div', { class: 'note warn', text: wp.length + ' ResellersPanel order' + (wp.length > 1 ? 's' : '') + ' didn\'t go through automatically. Press Retry (after topping up the wallet), or order by hand and add a note.' }) : null,
             moves.length ? h('div', { class: 'note', text: moves.length + ' customer' + (moves.length > 1 ? 's want' : ' wants') + ' a free site move. See the Move column.' }) : null,
             h('div', { class: 'card' }, A.length ? table([
               ['Customer', function (a) { return h('div', {}, h('b', { text: a.business || a.name || '' }), h('div', { class: 'small muted', text: a.email })); }],
@@ -674,6 +674,12 @@
               ['Site', function (a) { return a.pages_url ? h('a', { href: a.pages_url, target: '_blank', text: a.pages_url.replace('https://', '') }) : '-'; }],
               ['Domain', function (a) { return a.domain || '-'; }],
               ['Move', function (a) { return a.wants_move ? h('span', { class: 'small', text: 'Yes' + (a.move_details ? ': ' + a.move_details : '') }) : '-'; }],
+              ['Reseller', function (a) {
+                if (a.provider !== 'resellerspanel') return '-';
+                var box = h('div', { class: 'small' }, h('span', { text: a.rp_status === 'ordered' ? 'Ordered' + (a.rp_username ? ' as ' + a.rp_username : '') : (a.rp_status || 'not ordered') }), a.rp_error ? h('div', { class: 'muted', style: 'max-width:260px', text: a.rp_error }) : null);
+                if (a.status === 'active' && a.rp_status !== 'ordered' && a.type !== 'ssl') box.appendChild(h('button', { class: 'btn ghost sm', style: 'margin-top:4px', text: 'Retry', onclick: async function (e) { e.target.disabled = true; try { var r = await callFn('stripe-pay', { action: 'rp_retry', id: a.id }); if (r.ok) DS.toast('Ordered' + (r.username ? ' as ' + r.username : '')); else DS.err(new Error(r.error || 'Order failed')); V.hosting(main); } catch (x) { DS.err(x); e.target.disabled = false; } } }));
+                return box;
+              }],
               ['Since', function (a) { return DS.date(String(a.created_at).slice(0, 10)); }],
               ['', function (a) { return h('button', { class: 'btn ghost sm', text: 'Edit', onclick: function () {
                 var st = h('select', {}, ['pending', 'active', 'past_due', 'cancelled'].map(function (x) { return h('option', { text: x, selected: x === a.status }); }));

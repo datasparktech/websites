@@ -6,6 +6,7 @@
 // Prices are always computed here, never taken from the browser.
 import { admin, cors, json, updateRepoConfig } from "./shared.ts";
 import { stripe, cents, customerFor, stripeReady } from "./stripe.ts";
+import { rp, rpReady, planId, pickOs, freeUsername, strongPassword } from "./rp.ts";
 
 const db = admin();
 const MAIN = "https://websites.datasparktech.com";
@@ -186,7 +187,8 @@ Deno.serve(async (req) => {
       if (!b.agree) return json({ error: "Please accept the terms." }, 400);
       if (p.type === "ssl" && !/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(domain.replace(/^\*\./, ""))) return json({ error: "Enter the domain the certificate is for." }, 400);
       const price = productPrice(p, interval);
-      const { data: acct, error } = await db.from("hosting_accounts").insert({ email, name, business, type: p.type, tier: key, plan_name: p.name, billing_interval: interval, price, wholesale: p.wholesale, provider: "resellerspanel", domain: domain || null, wants_move: !!b.move, move_details: clip(b.move_details, 1000) || null }).select().single();
+      const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || null;
+      const { data: acct, error } = await db.from("hosting_accounts").insert({ signup_ip: ip, email, name, business, type: p.type, tier: key, plan_name: p.name, billing_interval: interval, price, wholesale: p.wholesale, provider: "resellerspanel", domain: domain || null, wants_move: !!b.move, move_details: clip(b.move_details, 1000) || null }).select().single();
       if (error) throw error;
       const label = `${p.name}${p.year ? "" : interval === "year" ? " (yearly)" : " (monthly)"}`;
       const meta = { kind: "hosting", hosting_id: acct.id, tier: key, type: p.type, interval };
@@ -194,6 +196,7 @@ Deno.serve(async (req) => {
         mode: "subscription", customer: await customerFor(email, business || name, { hosting: "yes" }),
         line_items: [lineItem(label, price, 1, interval as "month" | "year")],
         subscription_data: { metadata: meta, description: label },
+        billing_address_collection: "required", phone_number_collection: { enabled: true }, customer_update: { address: "auto", name: "auto" },
         metadata: meta, success_url: `${STORE}/hosting.html?welcome={CHECKOUT_SESSION_ID}`, cancel_url: `${STORE}/hosting.html?cancelled=1#servers`,
       });
       await db.from("hosting_accounts").update({ stripe_session_id: s.id }).eq("id", acct.id);
@@ -209,7 +212,7 @@ Deno.serve(async (req) => {
       if (!b.agree) return json({ error: "Please accept the hosting terms." }, 400);
       const move = !!b.move && tier !== "free", moveDetails = clip(b.move_details, 1000);
       const price = hostPrice(tier, interval);
-      const { data: acct, error } = await db.from("hosting_accounts").insert({ email, name, business, type, tier, plan_name: `${type === "wordpress" ? "WordPress" : "Website"} Hosting ${HOSTING[tier].name}`, wholesale: type === "wordpress" ? ({ starter: 33, business: 42, pro: 84 } as any)[tier] : 0, provider: type === "wordpress" ? "resellerspanel" : "cloudflare", billing_interval: tier === "free" ? null : interval, price, domain: domain || null, wants_move: move, move_details: moveDetails || null }).select().single();
+      const { data: acct, error } = await db.from("hosting_accounts").insert({ signup_ip: (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || null, email, name, business, type, tier, plan_name: `${type === "wordpress" ? "WordPress" : "Website"} Hosting ${HOSTING[tier].name}`, wholesale: type === "wordpress" ? ({ starter: 33, business: 42, pro: 84 } as any)[tier] : 0, provider: type === "wordpress" ? "resellerspanel" : "cloudflare", billing_interval: tier === "free" ? null : interval, price, domain: domain || null, wants_move: move, move_details: moveDetails || null }).select().single();
       if (error) throw error;
       if (tier === "free") {
         await activateHosting(acct.id, {});
@@ -221,6 +224,7 @@ Deno.serve(async (req) => {
         mode: "subscription", customer: await customerFor(email, business || name, { hosting: "yes" }),
         line_items: [lineItem(label, price, 1, interval as "month" | "year")],
         subscription_data: { metadata: meta, description: label },
+        ...(type === "wordpress" ? { billing_address_collection: "required", phone_number_collection: { enabled: true }, customer_update: { address: "auto", name: "auto" } } : {}),
         metadata: meta, success_url: `${STORE}/hosting.html?welcome={CHECKOUT_SESSION_ID}`, cancel_url: `${STORE}/hosting.html?cancelled=1#plans`,
       });
       await db.from("hosting_accounts").update({ stripe_session_id: s.id }).eq("id", acct.id);
@@ -250,6 +254,12 @@ Deno.serve(async (req) => {
       if (!customer) return json({ error: "No billing account yet. It's created with your first payment." }, 404);
       const p = await stripe("POST", "/billing_portal/sessions", { customer, configuration: b.hosting ? PORTAL_HOSTING : PORTAL_CLIENTS, return_url: clip(b.return_url, 300).startsWith(MAIN) ? b.return_url : PORTAL + (b.hosting ? "#hosting" : "#billing") });
       return json({ ok: true, url: p.url });
+    }
+
+    if (action === "rp_retry") {
+      if (!who.isAdmin) return json({ error: "Admins only" }, 403);
+      const r = await rpProvision(String(b.id || ""));
+      return json(r);
     }
 
     if (action === "hosting_change") {
@@ -372,8 +382,10 @@ async function fulfillSession(s: any) {
 }
 
 async function activateHosting(id: string, o: { customer?: string; subscription?: string; session?: string }) {
-  const { data: a } = await db.from("hosting_accounts").select("*").eq("id", id).maybeSingle();
-  if (!a || a.status === "active") return;
+  // claim atomically so the webhook and the thank-you page can't both activate (and double-order) it
+  const { data: claimed } = await db.from("hosting_accounts").update({ status: "active" }).eq("id", id).neq("status", "active").select("*");
+  const a = claimed?.[0];
+  if (!a) return;
   const client = await findOrCreateClient(a.email, a.business, a.name, "hosting");
   let periodEnd: string | null = null;
   if (o.subscription) { try { const sub = await stripe("GET", `/subscriptions/${o.subscription}`); periodEnd = new Date(sub.current_period_end * 1000).toISOString(); } catch { /* */ } }
@@ -390,8 +402,11 @@ async function activateHosting(id: string, o: { customer?: string; subscription?
     : `<p><b>Next step:</b> sign in to your client portal with this email address and open <b>Hosting</b> to upload your site as a ZIP file. It goes live on a free address right away${a.tier === "free" ? "" : ", and we'll connect your own domain with free SSL"}.</p><p><a href="${PORTAL}#hosting" style="display:inline-block;background:#5B2EC9;color:#fff;padding:11px 18px;border-radius:10px;text-decoration:none;font-weight:600">Open my hosting</a></p>` +
       (a.wants_move ? `<p>You asked us to move your current site. Reply with where it's hosted now and we'll take care of it for free.</p>` : "");
   await mail([a.email], `Your ${plan} is ready`, `<p>Hi ${esc((a.name || "").split(" ")[0] || "there")},</p><p>Welcome to DataSpark hosting. Your <b>${esc(plan)}</b> plan is active${a.price ? ` (${money(Number(a.price))}/${a.billing_interval})` : ""}.</p>${steps}<p>You can manage billing or cancel any time from your portal at <a href="${PORTAL}#hosting">websites.datasparktech.com/portal</a>.</p>`, "host-welcome-" + a.id, "DataSpark Domains <domains@datasparktech.com>");
-  await adminMail(`New hosting: ${plan} - ${a.email}`, `<p>${esc(a.name)} &lt;${esc(a.email)}&gt; ${a.business ? "(" + esc(a.business) + ")" : ""}<br>${esc(plan)}, ${a.price ? money(Number(a.price)) + "/" + a.billing_interval : "free"}<br>Domain: ${esc(a.domain || "-")}<br>Move existing site: ${a.wants_move ? "YES - " + esc(a.move_details || "") : "no"}</p>${a.provider === "resellerspanel" ? `<p><b>Action:</b> in ResellersPanel, use Buy @ Wholesale to order <b>${esc(rp)}</b> for this customer (wholesale about ${money(Number(a.wholesale || 0))}${a.type === "ssl" || a.type === "wordpress" ? "/yr" : "/mo"}), then email them their login and add a note in Admin → Hosting.</p>` : ""}`, "host-admin-" + a.id);
   await db.from("leads").insert({ source: "hosting", stage: "won", name: a.name, email: a.email, business: a.business, website: a.domain, client_id: client.id, message: `Signed up for ${plan}${a.wants_move ? " and wants their site moved" : ""}.` }).then(() => {}, () => {});
+  let auto: any = null;
+  if (a.provider === "resellerspanel") auto = await rpProvision(a.id);
+  if (auto?.ok) return;
+  await adminMail(`New hosting: ${plan} - ${a.email}`, `<p>${esc(a.name)} &lt;${esc(a.email)}&gt; ${a.business ? "(" + esc(a.business) + ")" : ""}<br>${esc(plan)}, ${a.price ? money(Number(a.price)) + "/" + a.billing_interval : "free"}<br>Domain: ${esc(a.domain || "-")}<br>Move existing site: ${a.wants_move ? "YES - " + esc(a.move_details || "") : "no"}</p>${a.provider === "resellerspanel" ? `<p><b>Action:</b> in ResellersPanel, use Buy @ Wholesale to order <b>${esc(rp)}</b> for this customer (wholesale about ${money(Number(a.wholesale || 0))}${a.type === "ssl" || a.type === "wordpress" ? "/yr" : "/mo"}), then email them their login and add a note in Admin → Hosting.</p>${auto?.error ? `<p style="color:#b42318">Automatic order didn't go through: ${esc(auto.error)}. Fix it and press Retry in Admin → Hosting, or order by hand.</p>` : ""}` : ""}`, "host-admin-" + a.id);
 }
 
 // ================= webhook events =================
@@ -415,6 +430,7 @@ async function handleEvent(ev: any) {
     if (h) {
       await db.from("hosting_accounts").update({ status: "active", current_period_end: o.lines?.data?.[0]?.period?.end ? new Date(o.lines.data[0].period.end * 1000).toISOString() : h.current_period_end, updated_at: new Date().toISOString() }).eq("id", h.id);
       await recordPayment({ client_id: h.client_id, event_type: type, paypal_id: o.id, amount, status: "paid", method: "card", paid_on: new Date().toISOString().slice(0, 10), note: "Hosting: " + (h.plan_name || h.tier), raw: o });
+      if (h.provider === "resellerspanel" && o.billing_reason === "subscription_cycle") await rpRenew(h, o.id);
       return;
     }
     const site = await siteForSub(o.subscription);
@@ -491,5 +507,70 @@ async function autopayPaid(site: any, amount: number, stripeInvoice: string) {
   if (parent?.next_issue_date && new Date(parent.next_issue_date + "T12:00:00").getTime() - Date.now() < 5 * 864e5) {
     const n = new Date(parent.next_issue_date + "T12:00:00"); n.setMonth(n.getMonth() + 1);
     await db.from("invoices").update({ next_issue_date: n.toISOString().slice(0, 10) }).eq("id", parent.id);
+  }
+}
+
+// ================= ResellersPanel automation =================
+const RP_RETURN = "https://thankyou.duoservers.com/";
+async function rpProvision(id: string): Promise<{ ok: boolean; error?: string; username?: string }> {
+  const { data: a } = await db.from("hosting_accounts").select("*").eq("id", id).maybeSingle();
+  if (!a) return { ok: false, error: "Account not found" };
+  if (a.rp_status === "ordered" || a.rp_status === "ordering") return { ok: true, username: a.rp_username };
+  if (a.type === "ssl") return { ok: false, error: "SSL certificates are ordered in the reseller panel by hand (the API doesn't sell them)" };
+  if (!rpReady()) { await db.from("hosting_accounts").update({ rp_status: "manual", rp_error: "API not connected" }).eq("id", a.id); return { ok: false, error: "ResellersPanel API is not connected yet" }; }
+  const { data: lock } = await db.from("hosting_accounts").update({ rp_status: "ordering" }).eq("id", a.id).or("rp_status.is.null,rp_status.in.(manual,failed)").select("id");
+  if (!lock?.length) return { ok: true, username: a.rp_username };
+  try {
+    const cust0 = a.stripe_customer_id ? await stripe("GET", `/customers/${a.stripe_customer_id}`) : {};
+    const sd = a.stripe_session_id ? (await stripe("GET", `/checkout/sessions/${a.stripe_session_id}`).catch(() => ({})))?.customer_details || {} : {};
+    const cust = { name: sd.name || cust0.name, phone: sd.phone || cust0.phone, address: sd.address?.line1 ? sd.address : cust0.address };
+    const ad = cust.address || {}, nm = String(cust.name || a.name || "").trim().split(/\s+/);
+    const first = nm[0] || "Customer", last = nm.slice(1).join(" ") || first;
+    const rpName = PRODUCTS[a.tier]?.rp || ({ starter: "Beginner", business: "Professional", pro: "Expert" } as any)[a.tier];
+    const plan = await planId(a.type, rpName);
+    const username = a.rp_username || await freeUsername(a.business || a.name || a.email.split("@")[0]);
+    const params: Record<string, unknown> = {
+      firstname: first, lastname: last, username, email: a.email, company_name: a.business || undefined,
+      address1: ad.line1 || "N/A", address2: ad.line2 || undefined, city: ad.city || "N/A", state: ad.state || "N/A", zip: ad.postal_code || "00000", country: ad.country || "US",
+      phone: String(cust.phone || "").replace(/[^\d+]/g, "") || "+10000000000", ip: a.signup_ip || "127.0.0.1",
+      currency: "USD", plan, period: a.type === "wordpress" ? 12 : 1, price_type: "wholesale", payment_method: "Wallet",
+      return_url: RP_RETURN, cancel_url: RP_RETURN, signup_from: "domain.datasparktech.com",
+    };
+    let rootpass = "";
+    if (a.type === "wordpress" && a.domain) params.domains = [{ type: "host", domain: a.domain }];
+    if (a.type === "vps" || a.type === "dedicated") {
+      rootpass = strongPassword();
+      const host = `server.${(a.domain || `${username}.datasparktech.com`).replace(/^www\./, "")}`;
+      params[a.type] = { os: await pickOs(a.type), rootpass, hostname: host };
+    }
+    const res = await rp("order", "create", params);
+    const ref = String(res.temporary_id || res.order_id || res.id || "");
+    const months = a.type === "wordpress" ? 12 : 1;
+    const needsPay = res.redirect && Number(res.redirect) === 1;
+    await db.from("hosting_accounts").update({ rp_status: needsPay ? "pending_payment" : "ordered", rp_username: username, rp_order_ref: ref || null, rp_error: needsPay ? "ResellersPanel asked for a payment redirect; check the wallet and the order in the reseller panel" : null, rp_paid_until: new Date(Date.now() + months * 30.5 * 864e5).toISOString(), notes: `${a.notes ? a.notes + "\n" : ""}Auto-ordered in ResellersPanel as ${username}${ref ? " (ref " + ref + ")" : ""}` }).eq("id", a.id);
+    const plan_ = planLabel(a);
+    const creds = rootpass ? `<p>Server root login: user <b>root</b>, password <b>${esc(rootpass)}</b>. Please change it after your first login. We don't keep a copy.</p>` : "";
+    await mail([a.email], `Your ${plan_} is being set up`, `<p>Hi ${esc(first)},</p><p>Your <b>${esc(plan_)}</b> has been ordered and is being set up now. Your control panel username is <b>${esc(username)}</b>. You'll get a separate email with your control panel login link and password as soon as the account is live, usually within minutes${a.type === "dedicated" ? " (dedicated servers can take 1 to 3 business days)" : ""}.</p>${creds}<p>Manage billing any time in your portal at <a href="${PORTAL}#hosting">websites.datasparktech.com/portal</a>. Questions? Just reply to this email.</p>`, "rp-ok-" + a.id, "DataSpark Domains <domains@datasparktech.com>");
+    await adminMail(`Auto-ordered in ResellersPanel: ${plan_} - ${a.email}`, `<p>${esc(rpName)} ordered from the wallet as <b>${esc(username)}</b>${ref ? " (ref " + esc(ref) + ")" : ""}. Wholesale about ${money(Number(a.wholesale || 0))}.</p>${needsPay ? "<p><b>Check:</b> ResellersPanel returned a payment redirect, so the wallet may not have covered it. Look at Orders in the reseller panel.</p>" : ""}`, "rp-adm-" + a.id);
+    return { ok: true, username };
+  } catch (e) {
+    const msg = (e as Error).message.slice(0, 300);
+    await db.from("hosting_accounts").update({ rp_status: "failed", rp_error: msg }).eq("id", a.id);
+    return { ok: false, error: msg };
+  }
+}
+
+async function rpRenew(h: any, invoiceId: string) {
+  if (!h.rp_username || h.rp_status !== "ordered") return;
+  const months = h.type === "wordpress" ? 12 : 1;
+  if (h.type === "wordpress" && h.rp_paid_until && new Date(h.rp_paid_until).getTime() - Date.now() > 10 * 864e5) return; // yearly wholesale still prepaid
+  try {
+    const cust = h.stripe_customer_id ? await stripe("GET", `/customers/${h.stripe_customer_id}`) : {};
+    await rp("renew", "create", { username: h.rp_username, ip: h.signup_ip || "127.0.0.1", currency: "USD", price_type: "wholesale", payment_method: "Wallet", country: cust.address?.country || "US", return_url: RP_RETURN, cancel_url: RP_RETURN, renew_plan: 1 });
+    const base = h.rp_paid_until && new Date(h.rp_paid_until) > new Date() ? new Date(h.rp_paid_until) : new Date();
+    await db.from("hosting_accounts").update({ rp_paid_until: new Date(base.getTime() + months * 30.5 * 864e5).toISOString(), rp_error: null }).eq("id", h.id);
+  } catch (e) {
+    await db.from("hosting_accounts").update({ rp_error: "Renewal: " + (e as Error).message.slice(0, 250) }).eq("id", h.id);
+    await adminMail(`ResellersPanel renewal FAILED: ${h.plan_name} - ${h.email}`, `<p>The customer paid us (Stripe invoice ${esc(invoiceId)}), but the wholesale renewal didn't go through: ${esc((e as Error).message)}.</p><p>Top up the wallet and renew <b>${esc(h.rp_username)}</b> in the reseller panel so the service isn't suspended.</p>`, "rp-renfail-" + invoiceId);
   }
 }
