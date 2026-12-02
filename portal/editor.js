@@ -31,7 +31,7 @@ window.DSEditor = (function () {
   function imageField(label, siteId, current) {
     var url = h('input', { type: 'hidden', value: current || '' });
     var prev = h('div', { class: 'thumbs' });
-    function show() { prev.replaceChildren(url.value ? h('figure', {}, h('img', { src: url.value, alt: '' }), h('button', { type: 'button', class: 'btn ghost sm', text: 'Remove', onclick: function () { url.value = ''; show(); } })) : h('span', { class: 'small muted', text: 'No image' })); }
+    function show() { setTimeout(function () { prev.dispatchEvent(new Event('change', { bubbles: true })); }, 0); prev.replaceChildren(url.value ? h('figure', {}, h('img', { src: url.value, alt: '' }), h('button', { type: 'button', class: 'btn ghost sm', text: 'Remove', onclick: function () { url.value = ''; show(); } })) : h('span', { class: 'small muted', text: 'No image' })); }
     var file = h('input', { type: 'file', accept: 'image/*', onchange: async function () {
       if (!file.files[0]) return;
       try { DS.toast('Uploading...'); url.value = await upload(siteId, file.files[0]); show(); DS.toast('Image uploaded'); } catch (e) { DS.err(e); }
@@ -41,6 +41,50 @@ window.DSEditor = (function () {
     var el = field(label, h('div', {}, prev, file));
     el.get = function () { return url.value; };
     return el;
+  }
+
+
+  var STYLE_LIST = [['motion', 'Motion: bold type that moves'], ['aurora', 'Aurora: dark with glowing tiles'], ['luxe', 'Luxe: elegant serif, soft colors'], ['fresh', 'Fresh: bright and rounded'],
+    ['rapid', 'Rapid: emergency-first, big phone number'], ['climate', 'Climate: cool-to-warm gradients'], ['garage', 'Garage: charcoal and hazard yellow'], ['pulse', 'Pulse: black and neon'],
+    ['grove', 'Grove: cream and forest green'], ['playful', 'Playful: pastels and bubbly cards'], ['artisan', 'Artisan: kraft paper and menu board'], ['bistro', 'Bistro: dark wine and gold'],
+    ['clinic', 'Clinic: clean white and mint'], ['ledger', 'Ledger: navy, table-style services'], ['estate', 'Estate: editorial magazine'], ['gallery', 'Gallery: black and white mosaic']];
+  var SECTION_LIST = [['about', 'About'], ['gallery', 'Photo gallery'], ['reviews', 'Reviews'], ['areas', 'Service areas and map'], ['faq', 'Questions (FAQ)']];
+  // Design panel: style, brand colors, sections to show, and a live preview that updates as you type.
+  function designPanel(site, getText) {
+    var theme = site.theme || {}, hidden = site.hide || [];
+    var style = h('select', { 'data-k': 'style' }, STYLE_LIST.map(function (x) { return h('option', { value: x[0], text: x[1], selected: (site.style || 'motion') === x[0] }); }));
+    var useColors = h('input', { type: 'checkbox', checked: !!(theme.primary || theme.accent) });
+    var prim = h('input', { type: 'color', value: theme.primary || '#1f4d7a', 'aria-label': 'Main color' });
+    var acc = h('input', { type: 'color', value: theme.accent || '#f5b301', 'aria-label': 'Button color' });
+    var colorRow = h('div', { class: 'row', style: 'gap:18px;align-items:center;margin-top:8px' }, h('label', { class: 'small', style: 'display:flex;align-items:center;gap:8px' }, prim, 'Main color'), h('label', { class: 'small', style: 'display:flex;align-items:center;gap:8px' }, acc, 'Button color'));
+    var secs = SECTION_LIST.map(function (x) { var cb = h('input', { type: 'checkbox', checked: hidden.indexOf(x[0]) < 0 }); cb.dataset.sec = x[0]; return h('label', { class: 'f', style: 'display:flex;gap:8px;align-items:center;margin:4px 0' }, cb, x[1]); });
+    var pv = h('div', { class: 'ed-preview', 'aria-label': 'Live preview' });
+    function paint() {
+      var t = getText(), p = useColors.checked ? prim.value : '#1f4d7a', a = useColors.checked ? acc.value : '#f5b301';
+      colorRow.style.opacity = useColors.checked ? 1 : .45; prim.disabled = acc.disabled = !useColors.checked;
+      pv.style.setProperty('--pp', p); pv.style.setProperty('--pa', a);
+      pv.style.backgroundImage = t.hero ? 'linear-gradient(90deg,rgba(10,14,24,.82),rgba(10,14,24,.35)),url("' + t.hero.replace(/"/g, '') + '")' : '';
+      pv.replaceChildren(
+        h('div', { class: 'ed-pv-top' }, t.logo ? h('img', { src: t.logo, alt: '' }) : null, h('b', { text: t.name || 'Your business' }), h('span', { text: 'Services · About · Contact' })),
+        h('div', { class: 'ed-pv-hero' }, h('small', { text: (STYLE_LIST.find(function (x) { return x[0] === style.value; }) || [, ''])[1].split(':')[0] + ' style' }),
+          h('h3', { text: t.tagline || 'One line that says what you do' }), h('p', { text: t.desc || 'Two sentences about your business appear here.' }),
+          h('div', { class: 'row', style: 'gap:8px' }, h('span', { class: 'ed-pv-btn', text: t.cta || 'Get a free quote' }), h('span', { class: 'ed-pv-btn alt', text: t.phone || 'Call us' }))),
+        h('div', { class: 'ed-pv-secs' }, secs.map(function (l) { var cb = l.querySelector('input'); return h('span', { class: cb.checked ? 'on' : 'off', text: l.textContent }); })));
+    }
+    var wrap = h('div', {},
+      h('div', { class: 'grid g2' }, h('div', {}, field('Design style', style), h('label', { class: 'f', style: 'display:flex;gap:8px;align-items:center' }, useColors, 'Use my own brand colors'), colorRow,
+        h('h3', { style: 'font-size:15px;margin:16px 0 6px', text: 'Sections to show' }), h('div', {}, secs),
+        h('p', { class: 'small muted', text: 'Sections with nothing in them (no photos, no reviews) stay hidden automatically.' })),
+        h('div', {}, h('div', { class: 'small muted', style: 'margin-bottom:6px', text: 'Live preview (a simplified look at your top section)' }), pv)));
+    [style, useColors, prim, acc].forEach(function (x) { x.addEventListener('input', paint); x.addEventListener('change', paint); });
+    secs.forEach(function (l) { l.querySelector('input').addEventListener('change', paint); });
+    wrap.paint = paint;
+    wrap.read = function () {
+      var o = { style: style.value, hide: secs.map(function (l) { return l.querySelector('input'); }).filter(function (c) { return !c.checked; }).map(function (c) { return c.dataset.sec; }) };
+      if (useColors.checked) o.theme = { primary: prim.value, accent: acc.value };
+      return o;
+    };
+    return wrap;
   }
 
   // Renders an editor for `content` (site.config.json shape). Returns { el, read() }.
@@ -83,7 +127,13 @@ window.DSEditor = (function () {
     } });
 
     var sec = function (t, d) { return h('div', { class: 'card' }, h('h2', { text: t }), d); };
-    var el = h('div', {},
+    var el;
+    var design = designPanel(site, function () {
+      var g = function (k) { return el ? val(el, k) : ''; };
+      return { name: g('name'), tagline: g('tagline'), desc: g('description'), cta: g('ctaText'), phone: g('phone'), hero: heroImg.get(), logo: logoImg.get() };
+    });
+    el = h('div', {},
+      sec('Design', design),
       sec('Business info', [basics, desc, address, showAddr]),
       sec('Hours', hours),
       sec('Services', services),
@@ -91,6 +141,10 @@ window.DSEditor = (function () {
       sec('Photos & logo', [logoImg, heroImg, h('h3', { style: 'font-size:15px;margin:14px 0 8px', text: 'Gallery' }), galleryBox, field('Add photos', gFile, '(up to 24, 5 MB each)')]),
       sec('Service areas & FAQ', [areas, faq]),
       sec('Social links', socials));
+
+    el.addEventListener('input', function () { design.paint(); });
+    el.addEventListener('change', function () { design.paint(); });
+    setTimeout(design.paint, 0);
 
     function read() {
       var g = function (k) { return val(el, k); };
@@ -104,7 +158,7 @@ window.DSEditor = (function () {
           hours: hours.read(function (r) { return { days: val(r, 'days'), time: val(r, 'time') }; }).filter(function (x) { return x.days; }),
           social: { google: g('google'), facebook: g('facebook'), instagram: g('instagram'), yelp: g('yelp') }
         },
-        site: { ctaText: g('ctaText'), heroImage: heroImg.get(), logo: logoImg.get() },
+        site: Object.assign({ ctaText: g('ctaText'), heroImage: heroImg.get(), logo: logoImg.get() }, design.read()),
         services: services.read(function (r) { return { name: val(r, 'name'), slug: val(r, 'slug'), price: val(r, 'price'), short: val(r, 'short'), details: val(r, 'details') }; }).filter(function (x) { return x.name; }),
         about: { heading: g('aboutHeading'), text: g('aboutText'), image: aboutImg.get() },
         serviceAreas: split(g('areas')),

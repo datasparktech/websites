@@ -31,6 +31,10 @@ const prune = (o: Record<string, unknown>) => {
   return o;
 };
 
+// Design choices a client may change from the portal editor.
+const STYLES = ["aurora", "motion", "luxe", "fresh", "rapid", "climate", "garage", "pulse", "grove", "playful", "artisan", "bistro", "clinic", "ledger", "estate", "gallery"];
+const SECTIONS = ["about", "gallery", "reviews", "areas", "faq"];
+
 export function sanitizeContent(c: any): Record<string, unknown> {
   c = c && typeof c === "object" ? c : {};
   const b = c.business || {};
@@ -51,7 +55,16 @@ export function sanitizeContent(c: any): Record<string, unknown> {
       ? prune({ google: url(b.social.google), facebook: url(b.social.facebook), instagram: url(b.social.instagram), yelp: url(b.social.yelp) })
       : undefined,
   });
-  if (c.site) out.site = prune({ ctaText: str(c.site.ctaText, 60), heroImage: url(c.site.heroImage), logo: url(c.site.logo) });
+  if (c.site) {
+    const hex = (v: unknown) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : undefined);
+    const theme = c.site.theme && typeof c.site.theme === "object" ? prune({ primary: hex(c.site.theme.primary), accent: hex(c.site.theme.accent) }) : undefined;
+    out.site = prune({
+      ctaText: str(c.site.ctaText, 60), heroImage: url(c.site.heroImage), logo: url(c.site.logo),
+      style: typeof c.site.style === "string" && STYLES.includes(c.site.style) ? c.site.style : undefined,
+      theme: theme && Object.keys(theme).length ? theme : undefined,
+      hide: Array.isArray(c.site.hide) ? c.site.hide.filter((x: unknown) => typeof x === "string" && SECTIONS.includes(x)) : undefined,
+    });
+  }
   out.services = arr(c.services, 12, (s) => {
     const name = str(s?.name, 80);
     if (!name) return undefined;

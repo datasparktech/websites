@@ -33,6 +33,8 @@ const OUT = path.join(ROOT, 'dist');
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'site.config.json'), 'utf8'));
 
 const b = cfg.business, s = cfg.site, t = s.theme || {};
+// Sections the owner switched off in the portal editor (site.hide): about, gallery, reviews, areas, faq.
+const HIDE = new Set(Array.isArray(s.hide) ? s.hide : []);
 cfg.services = cfg.services || []; cfg.reviews = cfg.reviews || []; cfg.gallery = cfg.gallery || []; cfg.faq = cfg.faq || []; cfg.serviceAreas = cfg.serviceAreas || [];
 b.hours = b.hours || []; b.badges = b.badges || []; b.social = b.social || {}; b.address = b.address || {};
 cfg.about = cfg.about || { heading: `About ${b.name}`, text: b.description || '' };
@@ -145,8 +147,8 @@ const header = (rel) => `
     <a class="brand" href="${rel}index.html">${s.logo ? `<img src="${rel}${esc(s.logo)}" alt="${esc(b.name)} logo" width="40" height="40">` : ''}<span>${esc(b.name)}</span></a>
     <nav class="links" aria-label="Main">
       <a href="${rel}index.html#services">Services</a>
-      <a href="${rel}index.html#about">About</a>
-      ${reviews.length ? `<a href="${rel}index.html#reviews">Reviews</a>` : ''}
+      ${HIDE.has('about') ? '' : `<a href="${rel}index.html#about">About</a>`}
+      ${reviews.length && !HIDE.has('reviews') ? `<a href="${rel}index.html#reviews">Reviews</a>` : ''}
       <a href="${rel}index.html#contact">Contact</a>
     </nav>
     <a class="btn btn-main call" href="${tel(b.phone)}">${esc(b.phone)}</a>
@@ -481,7 +483,7 @@ ${HERO[STYLE](rel)}
   </div>
 </section>
 ${proBlock()}
-<section id="about" class="band about">
+${HIDE.has('about') ? '' : `<section id="about" class="band about">
   <div class="wrap split">
     <div>
       <h2>${esc(cfg.about.heading)}</h2>
@@ -490,11 +492,11 @@ ${proBlock()}
     </div>
     ${cfg.about.image ? `<img class="about-img" data-parallax src="${esc(cfg.about.image)}" alt="${esc(cfg.about.imageAlt || `The ${b.name} team`)}" width="900" height="1100" loading="lazy" decoding="async">` : `<div class="about-card">${yearsIn > 1 ? `<p class="about-num"><b>${yearsIn}</b> years</p><p>serving ${esc(city || 'our neighbors')}</p>` : `<p class="about-num"><b>${esc(city || 'Local')}</b></p><p>owned and operated</p>`}</div>`}
   </div>
-</section>
+</section>`}
 
-${cfg.gallery.length ? `<section class="band gallery-band"><div class="wrap"><h2>Recent work</h2><div class="gallery">${cfg.gallery.map((g, i) => `<figure class="${i === 0 ? 'wide' : ''}"><img src="${esc(g.src)}" alt="${esc(g.alt)}" width="800" height="600" loading="lazy" decoding="async"></figure>`).join('')}</div></div></section>` : ''}
+${cfg.gallery.length && !HIDE.has('gallery') ? `<section class="band gallery-band"><div class="wrap"><h2>Recent work</h2><div class="gallery">${cfg.gallery.map((g, i) => `<figure class="${i === 0 ? 'wide' : ''}"><img src="${esc(g.src)}" alt="${esc(g.alt)}" width="800" height="600" loading="lazy" decoding="async"></figure>`).join('')}</div></div></section>` : ''}
 
-${reviews.length ? `<section id="reviews" class="band reviews">
+${reviews.length && !HIDE.has('reviews') ? `<section id="reviews" class="band reviews">
   <div class="wrap">
     <h2>What customers say</h2>
     <div class="rev">
@@ -509,7 +511,7 @@ ${reviews.length ? `<section id="reviews" class="band reviews">
   </div>
 </section>` : ''}
 
-${cfg.serviceAreas.length ? `<section class="band areas-band">
+${cfg.serviceAreas.length && !HIDE.has('areas') ? `<section class="band areas-band">
   <div class="wrap split">
     <div>
       <h2>Where we work</h2>
@@ -520,7 +522,7 @@ ${cfg.serviceAreas.length ? `<section class="band areas-band">
   </div>
 </section>` : ''}
 
-${cfg.faq.length ? `<section class="band faq"><div class="wrap narrow"><h2>Questions people ask</h2>${cfg.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}</div></section>` : ''}
+${cfg.faq.length && !HIDE.has('faq') ? `<section class="band faq"><div class="wrap narrow"><h2>Questions people ask</h2>${cfg.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}</div></section>` : ''}
 
 <section id="contact" class="band contact">
   <div class="wrap split">

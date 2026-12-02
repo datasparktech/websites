@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
   // switch the design style of a client site (rebuilds automatically)
   if (action === "style") {
     const style = String(body.style || "");
-    if (!["aurora", "motion", "luxe", "fresh"].includes(style)) return json({ error: "Unknown style" }, 400);
+    if (!["aurora", "motion", "luxe", "fresh", "rapid", "climate", "garage", "pulse", "grove", "playful", "artisan", "bistro", "clinic", "ledger", "estate", "gallery"].includes(style)) return json({ error: "Unknown style" }, 400);
     const { data: s } = await db.from("sites").select("*").eq("id", site_id).single();
     if (!s) return json({ error: "Site not found" }, 404);
     const gh = await updateRepoConfig(s.repo, { site: { style } }, `Switch design style to ${style}`);
