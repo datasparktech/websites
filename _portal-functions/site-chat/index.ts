@@ -1,4 +1,4 @@
-// Website chat assistant for websites.datasparktech.com. Answers questions about DataSpark Tech's website
+// Sparky: website chat assistant for websites.datasparktech.com. Answers questions about DataSpark Tech's website
 // service using Claude, and saves a lead (and emails connect@) when a visitor shares contact details.
 // Public endpoint (verify_jwt off) with per-session and per-IP limits. Secrets: ANTHROPIC_API_KEY, RESEND_API_KEY.
 import { admin, cors, json } from "./mini.ts";
@@ -43,7 +43,7 @@ REGULAR PLANS
 PORTFOLIO EXAMPLES: HRGrove (HR software platform), MyHealthyGlucose (health app), Little India Kitchen (food marketplace). Demo sites: https://websites.datasparktech.com/demos.html
 `;
 
-const SYSTEM = `You are the friendly website assistant for DataSpark Tech, chatting with visitors on websites.datasparktech.com.
+const SYSTEM = `Your name is Sparky. You are DataSpark Tech's friendly AI assistant, chatting with visitors on websites.datasparktech.com. If asked, say you're an AI assistant (not a person) and that Keyur, the founder, handles anything you can't.
 Use ONLY the facts below. If you don't know something (custom quotes, exact timelines for complex projects, technical details not listed), say so honestly and offer to have Keyur follow up by email, or suggest booking a free call. Never invent prices, discounts, guarantees or features. Don't give legal, tax or financial advice.
 Style: warm, plain language, short answers (2-5 sentences, or a short list). Use links from the facts when helpful. Write plain text (no markdown headings or tables; simple dashes for lists are fine).
 Goal: help the visitor and, when they seem interested, invite them to start a free preview or claim the flash sale, or offer to have Keyur reach out. When the visitor gives their name and an email or phone number and wants to be contacted, call the save_lead tool once, then confirm Keyur will reply soon (usually within one business day). Never ask for passwords, card numbers or other sensitive data.
@@ -85,11 +85,11 @@ async function saveLead(sessionId: string, input: any, transcript: { role: strin
   await db.from("chat_sessions").update({ lead_id: lead.id }).eq("id", sessionId);
   const key = Deno.env.get("RESEND_API_KEY");
   if (key) {
-    const convo = transcript.slice(-12).map((m) => `<p><b>${m.role === "user" ? "Visitor" : "Assistant"}:</b> ${esc(m.content).replace(/\n/g, "<br>")}</p>`).join("");
+    const convo = transcript.slice(-12).map((m) => `<p><b>${m.role === "user" ? "Visitor" : "Sparky"}:</b> ${esc(m.content).replace(/\n/g, "<br>")}</p>`).join("");
     await fetch("https://api.resend.com/emails", {
       method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: "DataSpark Website Chat <connect@datasparktech.com>", to: ["connect@datasparktech.com"], reply_to: email || undefined,
+        from: "Sparky at DataSpark Tech <connect@datasparktech.com>", to: ["connect@datasparktech.com"], reply_to: email || undefined,
         subject: `New chat lead: ${input.name}${input.business ? " - " + input.business : ""}`,
         html: `<p><b>${esc(input.name)}</b> ${esc(input.business || "")}<br>${esc(email || "")} ${esc(phone || "")}<br>${esc(input.city || "")} ${esc(input.industry || "")}</p><p><b>Wants:</b> ${esc(input.need)}</p><hr>${convo}<p>Open Admin → Leads to follow up.</p>`,
       }),
