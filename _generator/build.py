@@ -691,7 +691,7 @@ page_hero('About', 'Big-agency craft for <span class="grad-text">Main Street bus
 {CTA}''')
 
 # ------------------------------------------------------------------ legal pages
-EFFECTIVE = 'December 1, 2026'
+EFFECTIVE = 'December 2, 2026'
 TERMS_VERSION = 'T&C ' + EFFECTIVE
 def legal_page(sections):
     toc = ''.join(f'<a href="#{sid}">{t}</a>' for sid, t, _ in sections)
