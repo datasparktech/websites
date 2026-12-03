@@ -1027,7 +1027,7 @@ PAGES['payment-thanks.html'] = ('Payment Received | DataSpark Tech LLC', 'Thank 
 </div></section>
 <script>(function(){{var id=new URLSearchParams(location.search).get('session_id'),el=document.getElementById('ty-ref');if(!id||!el)return;
 fetch('https://toptsrkvtjckqjeiplfa.supabase.co/functions/v1/stripe-pay',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{action:'session_status',session_id:id}})}}).then(function(r){{return r.json()}}).then(function(j){{
-if(!j.ok)return;var t=j.paid?'Payment of $'+Number(j.total).toFixed(2)+' received'+(j.desc?' for '+j.desc:'')+'. A receipt is on its way to '+(j.email||'your inbox')+'.':'Your payment is processing. We\'ll email you as soon as it clears.';
+if(!j.ok)return;var t=j.paid?'Payment of $'+Number(j.total).toFixed(2)+' received'+(j.desc?' for '+j.desc:'')+'. A receipt is on its way to '+(j.email||'your inbox')+'.':'Your payment is processing. We will email you as soon as it clears.';
 el.textContent=t+' If you chose a monthly plan, the same amount is charged to your card each month automatically, and you can update your card any time from Billing in your client portal.';}}).catch(function(){{}});}})();</script>''')
 exec(open(os.path.join(SRC, 'growth.py')).read())
 exec(open(os.path.join(SRC, 'free.py')).read())

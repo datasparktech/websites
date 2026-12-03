@@ -1,3 +1,4 @@
+import os
 # SEO helpers, static blog pages, sitemap and ads.txt. Executed by build.py just before the pages are written.
 import json, re, datetime, urllib.request
 
@@ -90,7 +91,7 @@ def md(src_):
     for line in html.escape(src_, quote=False).split('\n'):
         l = re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', line)
         l = re.sub(r'\*(.+?)\*', r'<em>\1</em>', l)
-        l = re.sub(r'\[([^\]]+)\]\((https?://[^\s)]+|[a-z0-9\-]+\.html)\)', r'<a href="\2">\1</a>', l)
+        l = re.sub(r'\[([^\]]+)\]\((https?://[^\s)]+|[a-z0-9\-]+\.html)\)', lambda m_: '<a href="%s">%s</a>' % (('blog/'+m_.group(2)) if (not m_.group(2).startswith('http') and not os.path.exists(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), m_.group(2)))) else m_.group(2), m_.group(1)), l)
         m = re.match(r'^\s*[-*] (.*)', l) or None
         n = re.match(r'^\s*\d+\. (.*)', l)
         if m or n:

@@ -890,3 +890,8 @@ a.sc-card:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
 .hx .sc-body small,.hx .sc-body cite{color:rgba(233,231,245,.6)}
 .hx .sc-body blockquote{color:rgba(233,231,245,.82)}
 .hx .sc-visit{color:var(--cyan-2)}
+
+/* QA fixes */
+html,body{overflow-x:clip}
+@media (max-width:600px){.svc-table{display:block;overflow-x:auto}}
+@media (max-width:820px){.reveal.right,.reveal.left{transform:translateY(22px)}.reveal.right.in,.reveal.left.in{transform:none}}

@@ -1,4 +1,6 @@
 /* DataSpark Tech LLC — portal shared code (auth, helpers) */
+/* Clickjacking guard: the portal must never run inside another site's frame */
+if (window.top !== window.self) { document.documentElement.style.display = 'none'; try { window.top.location.replace(window.location.href); } catch (e) {} }
 /* Let replaceChildren accept arrays and skip null/false, like h() does */
 (function () {
   var rc = Element.prototype.replaceChildren;
