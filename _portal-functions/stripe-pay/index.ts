@@ -380,6 +380,21 @@ async function fulfillSession(s: any) {
     await activateHosting(m.hosting_id, { customer: s.customer, subscription: s.subscription, session: s.id });
     return;
   }
+  if (kind === "bundle") {
+    // domain + hosting + email in one subscription checkout (15% off the first invoice)
+    const { data: before } = await db.from("hosting_accounts").select("status,email,name,business").eq("id", m.hosting_id).maybeSingle();
+    await activateHosting(m.hosting_id, { customer: s.customer, subscription: s.subscription, session: s.id });
+    await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/domains`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "confirm_session", session_id: s.id }) }).catch(() => {});
+    const { count: dupT } = await db.from("support_tickets").select("id", { count: "exact", head: true }).eq("topic", "Business email").eq("domain", m.domain).ilike("message", "Bundle order:%");
+    if (before && before.status !== "active" && !dupT) {
+      // ticket so the team sets up the mailbox(es); only once (first activation)
+      const ref = "DS-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+      await db.from("support_tickets").insert({ ref, name: before.name, email: before.email, domain: m.domain, topic: "Business email", site: "domains",
+        message: `Bundle order: set up ${m.mailboxes || 1} Zoho Mail mailbox${Number(m.mailboxes) > 1 ? "es" : ""} on ${m.domain} (paid, renews yearly). Hosting: ${m.type === "wordpress" ? "WordPress" : "Website"} Business. Ask the customer which addresses they want if not given.` }).then(() => {}, () => {});
+      await adminMail(`Bundle sold: ${m.domain} (${money((s.amount_total || 0) / 100)})`, `<p>${esc(before.name)} &lt;${esc(before.email)}&gt;${before.business ? " (" + esc(before.business) + ")" : ""} bought the bundle for <b>${esc(m.domain)}</b>: ${esc(m.type === "wordpress" ? "WordPress" : "Website")} Hosting Business + ${esc(m.mailboxes || "1")} Zoho mailbox(es) + domain. Paid ${money((s.amount_total || 0) / 100)} (15% off year one).</p><p><b>Action:</b> set up the mailboxes (ticket ${ref}). Domain registration and hosting run automatically.</p>`, "bundle-" + s.id);
+    }
+    return;
+  }
   if (kind === "hosting_upgrade") {
     const { data: h } = await db.from("hosting_accounts").select("*").eq("id", m.hosting_id).maybeSingle();
     if (!h || h.stripe_subscription_id === s.subscription) return;
@@ -474,7 +489,7 @@ async function handleEvent(ev: any) {
     }
     if (h) {
       await db.from("hosting_accounts").update({ status: "active", current_period_end: o.lines?.data?.[0]?.period?.end ? new Date(o.lines.data[0].period.end * 1000).toISOString() : h.current_period_end, updated_at: new Date().toISOString() }).eq("id", h.id);
-      await recordPayment({ client_id: h.client_id, event_type: type, paypal_id: o.id, amount, status: "paid", method: "card", paid_on: new Date().toISOString().slice(0, 10), note: "Hosting: " + (h.plan_name || h.tier), raw: o });
+      await recordPayment({ client_id: h.client_id, event_type: type, paypal_id: o.id, amount, status: "paid", method: "card", paid_on: new Date().toISOString().slice(0, 10), note: (h.bundle_id ? (o.billing_reason === "subscription_create" ? "Bundle (domain + hosting + email): " : "Bundle renewal (hosting + email): ") + (h.domain || "") : "Hosting: " + (h.plan_name || h.tier)), raw: o });
       if (h.provider === "resellerspanel" && o.billing_reason === "subscription_cycle") await rpRenew(h, o.id);
       return;
     }

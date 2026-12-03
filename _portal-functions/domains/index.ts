@@ -1,5 +1,5 @@
 // DataSpark Domains: domain search, checkout and registration under the DataSpark brand (Dynadot reseller account).
-// Public (domain.datasparktech.com):  search, create_order, create_cart_order (several domains, one payment), confirm_session, config, cron_sync
+// Public (domain.datasparktech.com):  search, create_order, create_cart_order (several domains, one payment), bundle_quote, bundle_order (domain + hosting + email, 15% off year one), confirm_session, config, cron_sync
 // Public (transfers):                   transfer_order (paid transfer-in at the renewal price)
 // Signed-in owners (client portal):    my_list, renew_checkout, transfer_code, owner_dns, forwarding, auto_renew, auto_renew_confirm
 // Cron:                                 auto_renew_cron (charges saved cards 14 days before expiry, then renews)
@@ -71,6 +71,23 @@ const PRICES: Record<string, [number, number]> = {
 // Extensions offered next to the name a customer searches for.
 const TLDS = ["com", "net", "org", "co", "us", "io", "xyz", "info", "biz", "online", "shop", "pro"];
 const ADMIN_STD = 30;
+// Bundle: domain (1 yr) + Business hosting (yearly) + Zoho mailbox(es) (yearly), 15% off the first payment only.
+// Hosting price must match HOSTING.business in stripe-pay ($12/mo, yearly = 10 months).
+const BUNDLE = { host: 120, mailbox: 60, off: 15, maxMailboxes: 10, coupon: "BUNDLE15" };
+async function bundleCoupon() {
+  try { await stripe("GET", `/coupons/${BUNDLE.coupon}`); }
+  catch { try { await stripe("POST", "/coupons", { id: BUNDLE.coupon, percent_off: BUNDLE.off, duration: "once", name: "Bundle: 15% off first year" }, "coupon-bundle15"); } catch { /* created concurrently */ } }
+  return BUNDLE.coupon;
+}
+function bundleQuote(q: { first: number; renew: number }, mailboxes: number, wp = false) {
+  const items = [
+    { label: wp ? "WordPress Hosting Business (1 year)" : "Website Hosting Business (1 year)", amount: BUNDLE.host, renews: BUNDLE.host },
+    { label: `Zoho Mail business email, ${mailboxes} mailbox${mailboxes > 1 ? "es" : ""} (1 year)`, amount: BUNDLE.mailbox * mailboxes, renews: BUNDLE.mailbox * mailboxes },
+    { label: "Domain registration (1 year)", amount: q.first, renews: q.renew },
+  ];
+  const list = r2(items.reduce((t, i) => t + i.amount, 0)), save = r2(list * BUNDLE.off / 100);
+  return { items, list, save, total: r2(list - save), renews: r2(items.reduce((t, i) => t + i.renews, 0)), off: BUNDLE.off };
+}
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const money = (n: number) => "$" + n.toFixed(2);
@@ -386,6 +403,58 @@ Deno.serve(async (req) => {
       return json({ ok: true, order_id: ord.id, url: sess.url, total });
     }
 
+    // ---------- bundle: domain + hosting + email ----------
+    if (action === "bundle_quote") {
+      const domain = cleanName(b.domain), mailboxes = Math.min(BUNDLE.maxMailboxes, Math.max(1, Number(b.mailboxes) || 1));
+      if (!validDomain(domain)) return json({ error: "Enter a domain name, like yourbusiness.com" }, 400);
+      if (!PRICES[tldOf(domain)]) return json({ error: `We don't sell .${tldOf(domain)} domains yet. Try .com, .net or .co.` }, 400);
+      const c = await checkOne(domain);
+      if (!c.available || c.cost == null || c.cost >= 100 || (c as any).premium) return json({ ok: true, domain, available: false });
+      return json({ ok: true, domain, available: true, quote: bundleQuote(storeQuote(domain, c.cost)!, mailboxes, b.hosting_type === "wordpress") });
+    }
+    if (action === "bundle_order") {
+      const domain = cleanName(b.domain), mailboxes = Math.min(BUNDLE.maxMailboxes, Math.max(1, Number(b.mailboxes) || 1)), wp = b.hosting_type === "wordpress";
+      const name = String(b.name || "").trim().slice(0, 100), email = String(b.email || "").trim().toLowerCase().slice(0, 200), business = String(b.business || "").trim().slice(0, 160);
+      const mailboxNames = String(b.mailbox_names || "").trim().slice(0, 300);
+      if (!validDomain(domain)) return json({ error: "That domain name isn't valid" }, 400);
+      if (!name || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) return json({ error: "Add your name and a valid email" }, 400);
+      if (!b.agree) return json({ error: "Please accept the terms" }, 400);
+      if (!PRICES[tldOf(domain)]) return json({ error: `We don't sell .${tldOf(domain)} domains yet.` }, 400);
+      const c = await checkOne(domain);
+      if (!c.available || c.cost == null || c.cost >= 100 || (c as any).premium) return json({ error: "Sorry, that domain was just taken or needs a custom quote. Search again." }, 409);
+      const dq = storeQuote(domain, c.cost)!, bq = bundleQuote(dq, mailboxes, wp);
+      const bundle_id = crypto.randomUUID(), ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || null;
+      const { data: acct, error: he } = await db.from("hosting_accounts").insert({
+        signup_ip: ip, email, name, business: business || null, type: wp ? "wordpress" : "static", tier: "business",
+        plan_name: `${wp ? "WordPress" : "Website"} Hosting Business`, wholesale: wp ? 42 : 0, provider: wp ? "resellerspanel" : "cloudflare",
+        billing_interval: "year", price: BUNDLE.host, domain, bundle_id,
+      }).select("id").single();
+      if (he) throw he;
+      const addons = [{ kind: "email", provider: "zoho", users: mailboxes, domain, names: mailboxNames || null }];
+      const { data: ord, error } = await db.from("domain_orders").insert({
+        domain, years: 1, price: dq.first, renew_price: dq.renew, total: dq.first, cost: c.cost, addons, name, email, phone: String(b.phone || "").slice(0, 30),
+        address: b.address && typeof b.address === "object" ? b.address : null, ip_hash: await ipHash(req), bundle_id,
+      }).select("id").single();
+      if (error) throw error;
+      const meta = { kind: "bundle", bundle_id, hosting_id: acct.id, order_id: ord.id, domain, mailboxes: String(mailboxes), type: wp ? "wordpress" : "static" };
+      const sess = await stripe("POST", "/checkout/sessions", {
+        mode: "subscription", customer: await customerFor(email, business || name, { source: "bundle" }),
+        line_items: [
+          { quantity: 1, price_data: { currency: "usd", unit_amount: cents(BUNDLE.host), recurring: { interval: "year" }, product_data: { name: bq.items[0].label.replace(" (1 year)", ""), description: "Renews yearly. Free SSL." } } },
+          { quantity: mailboxes, price_data: { currency: "usd", unit_amount: cents(BUNDLE.mailbox), recurring: { interval: "year" }, product_data: { name: "Zoho Mail business email (per mailbox)", description: `you@${domain}. Renews yearly. We set it up for you.` } } },
+          { quantity: 1, price_data: { currency: "usd", unit_amount: cents(dq.first), product_data: { name: `Domain registration: ${domain} (1 yr)`, description: `Free WHOIS privacy. Renews at ${money(dq.renew)}/yr. Non-refundable once registered.` } } },
+        ],
+        discounts: [{ coupon: await bundleCoupon() }],
+        subscription_data: { metadata: meta, description: `DataSpark bundle for ${domain}: hosting + ${mailboxes} mailbox${mailboxes > 1 ? "es" : ""}` },
+        metadata: meta, billing_address_collection: "required", phone_number_collection: { enabled: true }, customer_update: { address: "auto", name: "auto" },
+        success_url: `https://domain.datasparktech.com/bundle.html?paid={CHECKOUT_SESSION_ID}`,
+        cancel_url: `https://domain.datasparktech.com/bundle.html?q=${encodeURIComponent(domain)}&cancelled=1`,
+      }, `dom-bundle-${bundle_id}`);
+      await db.from("domain_orders").update({ stripe_session_id: sess.id }).eq("id", ord.id);
+      await db.from("hosting_accounts").update({ stripe_session_id: sess.id }).eq("id", acct.id);
+      return json({ ok: true, url: sess.url, total: bq.total });
+    }
+
     if (action === "create_cart_order") {
       const name = String(b.name || "").trim().slice(0, 100), email = String(b.email || "").trim().toLowerCase().slice(0, 200);
       if (!name || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) return json({ error: "Add your name and a valid email" }, 400);
@@ -505,7 +574,10 @@ Deno.serve(async (req) => {
           return json({ error: `We couldn't renew the domain right now. ${refunded ? "You've been refunded in full." : "Our team will sort it out."} We'll email you.`, refunded }, 502);
         }
       }
-      await db.from("payments").upsert({ source: "stripe", event_type: "checkout.session.completed", paypal_id: sess.id, amount: (sess.amount_total || 0) / 100, status: "paid", method: "card", paid_on: new Date().toISOString().slice(0, 10), note: `Domain store: ${ord.domain} (${ord.years} yr) - ${ord.email}`, raw: sess }, { onConflict: "source,paypal_id,event_type", ignoreDuplicates: true }).then(() => {}, () => {});
+      if (ord.bundle_id) {
+        // subscription checkout: the charge belongs to the first invoice; the hosting side records the payment
+        if (!sess.payment_intent && sess.invoice) { try { const inv = await stripe("GET", `/invoices/${sess.invoice}`); sess.payment_intent = inv.payment_intent; } catch { /* refund by hand */ } }
+      } else await db.from("payments").upsert({ source: "stripe", event_type: "checkout.session.completed", paypal_id: sess.id, amount: (sess.amount_total || 0) / 100, status: "paid", method: "card", paid_on: new Date().toISOString().slice(0, 10), note: `Domain store: ${ord.domain} (${ord.years} yr) - ${ord.email}`, raw: sess }, { onConflict: "source,paypal_id,event_type", ignoreDuplicates: true }).then(() => {}, () => {});
       const r = await registerPaid(ord, sess, cents(Number(ord.total)) * ((sess.amount_total || 0) / Math.max(1, sess.amount_subtotal || sess.amount_total || 1)));
       return r.ok ? json(r) : json({ error: r.error, refunded: r.refunded }, 502);
     }
