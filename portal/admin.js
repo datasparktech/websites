@@ -103,7 +103,7 @@
       var nav = DS.shell(root, prof, [
         { group: 'Work' }, { id: 'today', label: 'Today' }, { id: 'support', label: 'Support inbox' }, { id: 'approvals', label: 'Approvals' }, { id: 'edits', label: 'Content edits' }, { id: 'tasks', label: 'Tasks' }, { id: 'calendar', label: 'Calendar' },
         { group: 'Sales' }, { id: 'dash', label: 'Dashboard' }, { id: 'business', label: 'Business numbers' }, { id: 'leads', label: 'Leads' }, { id: 'sales', label: 'Sales assistant' }, { id: 'quotes', label: 'Quotes' }, { id: 'referrals', label: 'Referrals' }, { id: 'partners', label: 'Partners' },
-        { group: 'Clients' }, { id: 'clients', label: 'Clients' }, { id: 'domains', label: 'Domains' }, { id: 'hosting', label: 'Hosting' }, { id: 'reviews', label: 'Reviews' }, { id: 'showcase', label: 'Showcase' }, { id: 'blog', label: 'Blog' },
+        { group: 'Clients' }, { id: 'clients', label: 'Clients' }, { id: 'domains', label: 'Domains' }, { id: 'hosting', label: 'Hosting' }, { id: 'reviews', label: 'Reviews' }, { id: 'showcase', label: 'Showcase' }, { id: 'phones', label: 'Phone lines' }, { id: 'blog', label: 'Blog' },
         { group: 'Money' }, { id: 'invoices', label: 'Invoices' }, { id: 'payments', label: 'Payments' }, { id: 'expenses', label: 'Expenses' }, { id: 'time', label: 'Time' }, { id: 'reports', label: 'Reports' }, { id: 'accounting', label: 'Sales tax & books' },
         { group: 'System' }, { id: 'audit', label: 'Audit log' }, { id: 'setup', label: 'Setup & rules' }
       ], function (id, main) {
@@ -876,6 +876,49 @@
                 h('button', { class: 'btn ghost sm', text: 'Edit', onclick: function () { form(x); } }),
                 x.permission ? h('button', { class: 'btn ' + (x.published ? 'ghost' : 'ok') + ' sm', text: x.published ? 'Hide' : 'Show', onclick: async function () { try { await q(sb.from('showcase').update({ published: !x.published, updated_at: new Date().toISOString() }).eq('id', x.id)); V.showcase(main); } catch (e) { DS.err(e); } } }) : null); }]], list)
               : h('p', { class: 'empty', text: 'No client websites yet. When a client launches and agrees to be featured, add them here.' })));
+        },
+
+        // ================= PHONE LINES (AI receptionist) =================
+        phones: async function (main) {
+          var R = await Promise.all([
+            callFn('phone', { action: 'status' }).catch(function (e) { return { error: e.message }; }),
+            q(sb.from('phone_lines').select('*, clients(business_name)').order('created_at', { ascending: false })),
+            q(sb.from('phone_calls').select('*, phone_lines(label,number)').order('created_at', { ascending: false }).limit(50)),
+            allClients()
+          ]);
+          var st = R[0] || {}, lines = R[1] || [], calls = R[2] || [], cl = R[3] || [];
+          var fmt = function (n) { return String(n || '').replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3'); };
+          var setup = h('div', { class: 'card', style: 'border-left:4px solid ' + (st.twilio ? '#16a34a' : '#f59e0b') },
+            h('h2', { text: st.twilio ? 'Twilio is connected' : 'Twilio is not connected yet' }),
+            st.twilio ? h('p', { class: 'small muted', text: 'Buy a number below. Incoming calls ring the forwarding number for 20 seconds; missed callers get a text back and can leave a voicemail. For AI answering, connect the number to the client\'s ElevenLabs agent and set the agent ID here.' })
+              : h('div', { class: 'small' }, h('p', { text: '1. Create a Twilio account (twilio.com) and upgrade it from trial.' }), h('p', { text: '2. In Supabase > Edge Functions > Secrets, add TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN.' }), h('p', { text: '3. For texting in the US, register the business for A2P 10DLC in Twilio (needed before text-back works reliably).' }), h('p', { text: '4. Optional: add ELEVENLABS_WEBHOOK_SECRET and point the ElevenLabs post-call webhook to ' + (st.ai_url || 'the phone function ?hook=ai') + ' for AI call summaries.' })));
+          var buy = null;
+          if (st.twilio) {
+            var area = h('input', { placeholder: 'Area code, e.g. 214', style: 'max-width:160px' }), res = h('div', { class: 'small' });
+            var who = h('select', {}, h('option', { value: '', text: 'Client (optional)' }), cl.map(function (c) { return h('option', { value: c.id, text: c.business_name }); }));
+            var fwd = h('input', { placeholder: 'Forward calls to (cell)' }), lab = h('input', { placeholder: 'Label, e.g. Main line' });
+            buy = h('div', { class: 'card' }, h('h2', { text: 'Get a new number' }), h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, area, who, fwd, lab,
+              h('button', { class: 'btn', text: 'Search', onclick: async function () { res.textContent = 'Searching...'; try { var j = await callFn('phone', { action: 'search_numbers', area_code: area.value }); res.replaceChildren.apply(res, (j.numbers || []).map(function (n) { return h('div', { class: 'row', style: 'gap:8px;align-items:center;margin:4px 0' }, h('b', { text: fmt(n.number) }), h('span', { class: 'muted', text: [n.city, n.state].filter(Boolean).join(', ') }), h('button', { class: 'btn sm', text: 'Buy (~$1.15/mo)', onclick: async function () { if (!window.confirm('Buy ' + fmt(n.number) + ' on the Twilio account?')) return; try { await callFn('phone', { action: 'buy_number', number: n.number, client_id: who.value, forward_to: fwd.value, label: lab.value }); DS.toast('Number bought'); V.phones(main); } catch (e) { DS.err(e); } } })); })); if (!(j.numbers || []).length) res.textContent = 'No numbers found for that area code.'; } catch (e) { res.textContent = ''; DS.err(e); } } })), res);
+          }
+          function edit(l) {
+            var f = {}; ['label', 'forward_to', 'notify_email', 'greeting', 'missed_text', 'agent_id'].forEach(function (k) { f[k] = h(k === 'missed_text' || k === 'greeting' ? 'textarea' : 'input', { rows: 2 }); f[k].value = l[k] || ''; });
+            var mode = h('select', {}, h('option', { value: 'forward', text: 'Forward to cell, text back if missed' }), h('option', { value: 'ai', text: 'AI receptionist answers (ElevenLabs agent)' })); mode.value = l.mode;
+            var m = DS.modal('Phone line ' + fmt(l.number), h('div', {}, F('Label', f.label), F('Forward calls to', f.forward_to), F('Email summaries to', f.notify_email, 'Defaults to the client email'), F('Mode', mode), F('Greeting (optional)', f.greeting), F('Missed-call text', f.missed_text), F('ElevenLabs agent ID', f.agent_id, 'For AI mode')),
+              h('button', { class: 'btn', text: 'Save', onclick: async function () { var b = { action: 'save_line', id: l.id, mode: mode.value }; Object.keys(f).forEach(function (k) { b[k] = f[k].value.trim(); }); try { await callFn('phone', b); m.remove(); DS.toast('Saved'); V.phones(main); } catch (e) { DS.err(e); } } }));
+          }
+          main.replaceChildren(head('Phone lines', 'Business numbers for the AI receptionist service ($79/month): call forwarding, missed-call text-back, voicemail and AI call summaries.'),
+            setup, buy,
+            h('div', { class: 'card' }, h('h2', { text: 'Lines' }), lines.length ? table([
+              ['Number', function (l) { return [h('b', { text: fmt(l.number) }), h('div', { class: 'small muted', text: l.label || '' })]; }],
+              ['Client', function (l) { return (l.clients || {}).business_name || '-'; }],
+              ['Mode', function (l) { return DS.badge(l.mode === 'ai' ? 'AI' : 'forward'); }],
+              ['Forwards to', function (l) { return fmt(l.forward_to) || '-'; }],
+              ['', function (l) { return h('button', { class: 'btn ghost sm', text: 'Edit', onclick: function () { edit(l); } }); }]], lines) : h('p', { class: 'empty', text: 'No phone lines yet.' })),
+            h('div', { class: 'card' }, h('h2', { text: 'Recent calls' }), calls.length ? table([
+              ['When', function (c) { return DS.when(c.created_at); }], ['From', function (c) { return fmt(c.from_number); }],
+              ['Line', function (c) { return (c.phone_lines || {}).label || fmt((c.phone_lines || {}).number); }],
+              ['Result', function (c) { return [DS.badge(c.status), c.texted_back ? h('span', { class: 'small muted', text: ' texted back' }) : null]; }],
+              ['Summary', function (c) { return h('span', { class: 'small', text: (c.summary || '').slice(0, 120) }); }]], calls) : h('p', { class: 'empty', text: 'No calls yet.' })));
         },
 
         // ================= CONTENT EDITS =================
