@@ -1,7 +1,7 @@
 // Approvals inbox actions (admin with two-step verification only).
 // approve an email reply -> sent right away from connect@ via Resend.
 // approve a Facebook Page post/reply -> marked approved; the "Publish approved Facebook items" scheduled task posts it via Windsor.ai.
-// approve a group post/reply -> marked approved; posted from Keyur's browser by Claude.
+// approve a group post/reply -> marked approved; posted from the owner's browser by Claude.
 import { admin, cors, json } from "./mini.ts";
 
 const db = admin();
@@ -10,13 +10,13 @@ const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "
 async function sendEmail(to: string, subject: string, body: string, id: string) {
   const key = Deno.env.get("RESEND_API_KEY");
   if (!key) throw new Error("RESEND_API_KEY is not set");
-  const sig = ["Keyur", "DataSpark Tech LLC · websites.datasparktech.com"];
+  const sig = ["The DataSpark Team", "DataSpark Tech LLC · websites.datasparktech.com"];
   const text = `${body.trim()}\n\n--\n${sig.join("\n")}`;
-  const html = `<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;color:#1d1a2b;max-width:560px">${body.trim().split(/\n{2,}/).map((p) => `<p style="margin:0 0 14px">${esc(p).replace(/\n/g, "<br>")}</p>`).join("")}<p style="margin:22px 0 0;color:#444">--<br><b>Keyur</b><br>DataSpark Tech LLC · <a href="https://websites.datasparktech.com" style="color:#5b2bd6">websites.datasparktech.com</a></p></div>`;
+  const html = `<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;color:#1d1a2b;max-width:560px">${body.trim().split(/\n{2,}/).map((p) => `<p style="margin:0 0 14px">${esc(p).replace(/\n/g, "<br>")}</p>`).join("")}<p style="margin:22px 0 0;color:#444">--<br><b>The DataSpark Team</b><br>DataSpark Tech LLC · <a href="https://websites.datasparktech.com" style="color:#5b2bd6">websites.datasparktech.com</a></p></div>`;
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": `approval-${id}` },
-    body: JSON.stringify({ from: "Keyur at DataSpark Tech <connect@datasparktech.com>", to: [to], reply_to: "connect@datasparktech.com", subject, text, html, tags: [{ name: "kind", value: "approved_reply" }] }),
+    body: JSON.stringify({ from: "The DataSpark Team <connect@datasparktech.com>", to: [to], reply_to: "connect@datasparktech.com", subject, text, html, tags: [{ name: "kind", value: "approved_reply" }] }),
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`${r.status} ${j.message || ""}`);
