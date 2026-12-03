@@ -123,10 +123,11 @@ svc_page('local-seo', 'Local SEO', 'Get found by customers <span class="grad-tex
 
 # ---- GBP management ----
 svc_page('google-business-profile-management', 'Google Business Profile', 'Keep your Google profile <span class="grad-text">busy and fresh.</span>',
- 'Active profiles get more calls. We post every week, add photos, reply to reviews and keep your details right, for $49 a month.',
- 'Google Business Profile Management: $49/month | DataSpark Tech', 'Google Business Profile management for $49/month: weekly posts, photo uploads, review replies and a monthly insights report.',
- [svc_plan('gbp_mgmt', 'Profile management', 49, '/month', 'Cancel any time', ['4 posts a month', 'New photos added monthly', 'Replies to every review within 2 business days', 'Hours, services and holiday updates', 'Questions answered', 'Monthly calls-and-views report'], hot=True)],
- [('gbp_mgmt', 'Google Business Profile management: $49/month')],
+ 'Active profiles get more calls. We post updates, add photos, reply to reviews and keep your details right, from $29 a month.',
+ 'Google Business Profile Management from $29/month | DataSpark Tech', 'Google Business Profile care from $29/month: posts, review replies and a monthly Google Maps report. Full management with weekly posts and photos for $49/month.',
+ [svc_plan('gbp_care', 'Profile care', 29, '/month', 'Cancel any time', ['2 posts a month', 'Replies to every review within 2 business days', 'Hours and holiday updates', 'Monthly Google Maps report (calls, views, directions)']),
+  svc_plan('gbp_mgmt', 'Profile management', 49, '/month', 'Cancel any time', ['4 posts a month', 'New photos added monthly', 'Replies to every review within 2 business days', 'Hours, services and holiday updates', 'Questions answered', 'Monthly calls-and-views report'], hot=True)],
+ [('gbp_mgmt', 'Profile management: $49/month (weekly posts and photos)'), ('gbp_care', 'Profile care: $29/month (posts twice a month and review replies)')],
  [('chat', 'Weekly posts', 'Offers, news and tips posted every week so your profile looks active to customers and to Google.'),
   ('star', 'Review replies', 'We reply to every review, good or bad, in your voice, and flag anything that needs your attention.'),
   ('eye', 'Photos that sell', 'We add fresh photos you send us, or from your website, every month.'),
@@ -138,10 +139,11 @@ svc_page('google-business-profile-management', 'Google Business Profile', 'Keep 
 
 # ---- Branding ----
 svc_page('branding', 'Branding kit', 'A brand that looks <span class="grad-text">as good as your work.</span>',
- 'A custom logo with matching colors, fonts and ready-to-use files for your website, social media and print. One price: $249.',
- 'Small Business Branding Kit: Logo, Colors &amp; Fonts for $249 | DataSpark Tech', 'Custom logo, color palette, fonts, social images and print-ready files for $249 one-time.',
- [svc_plan('branding', 'Branding kit', 249, ' one-time', 'Ready in about 7 to 10 days', ['3 logo concepts', '2 rounds of revisions', 'Color palette and font pairing', 'Social profile and cover images', 'Business card design', 'PNG, SVG and PDF files you own'], hot=True)],
- [('branding', 'Branding kit: $249 one-time')],
+ 'A custom logo with matching colors, fonts and ready-to-use files for your website, social media and print. From $99.',
+ 'Small Business Logo &amp; Branding Kit from $99 | DataSpark Tech', 'Logo and brand starter kit for $99, or the full branding kit (3 logo concepts, colors, fonts, social images and print files) for $249 one-time.',
+ [svc_plan('brand_starter', 'Logo &amp; brand starter', 99, ' one-time', 'Ready in about 5 business days', ['1 custom logo concept', '1 round of revisions', 'Color palette and font pairing', 'Social profile image', 'PNG and SVG files you own']),
+  svc_plan('branding', 'Branding kit', 249, ' one-time', 'Ready in about 7 to 10 days', ['3 logo concepts', '2 rounds of revisions', 'Color palette and font pairing', 'Social profile and cover images', 'Business card design', 'PNG, SVG and PDF files you own'], hot=True)],
+ [('branding', 'Full branding kit: $249 one-time'), ('brand_starter', 'Logo &amp; brand starter: $99 one-time')],
  [('design', 'Custom logo', 'Three original concepts based on a short questionnaire about your business, then two rounds of changes on the one you pick.'),
   ('eye', 'Colors and fonts', 'A palette and font pairing that work together on screens and in print.'),
   ('phone', 'Ready for social', 'Profile pictures and cover images sized for Facebook, Instagram and Google.'),

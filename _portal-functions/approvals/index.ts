@@ -60,6 +60,20 @@ Deno.serve(async (req) => {
       return json({ error: "Sending failed: " + (e as Error).message }, 502);
     }
   }
+  if (it.kind === "preview_send") {
+    // Same as "Send preview to client" on the client page: setting preview_url emails the client and shows the Approve & sign card.
+    const m = it.meta || {};
+    const { data: site } = await db.from("sites").select("id,status,staging_url,preview_url").eq("id", m.site_id).maybeSingle();
+    if (!site?.staging_url) {
+      await db.from("approval_queue").update({ status: "failed", result: "The site or its preview link is missing" }).eq("id", it.id);
+      return json({ error: "That preview site no longer exists." }, 404);
+    }
+    if (site.preview_url !== site.staging_url) await db.from("sites").update({ preview_url: site.staging_url }).eq("id", site.id);
+    if (m.client_id) await db.from("leads").update({ stage: "preview_sent" }).eq("client_id", m.client_id).in("stage", ["new", "contacted", "preview_building"]);
+    await db.from("tasks").update({ status: "done" }).eq("site_id", site.id).ilike("title", "Review & polish preview%").neq("status", "done");
+    await db.from("approval_queue").update({ status: "done", done_at: new Date().toISOString(), result: `Preview sent to ${target || "client"}` }).eq("id", it.id);
+    return json({ ok: true, status: "done", message: `Preview sent to ${target || "the client"}. They get an email and an Approve & sign card in their portal.` });
+  }
   await db.from("approval_queue").update({ status: "approved" }).eq("id", it.id);
   const when = it.kind.startsWith("fb_") ? "It will be published on your Facebook Page within a few hours." : "Claude will post it in the group from your browser.";
   return json({ ok: true, status: "approved", message: `Approved. ${when}` });

@@ -128,7 +128,7 @@ def layout(page, title, desc, body):
         <p><a href="mailto:{EMAIL}" style="color:#fff;font-weight:600">{EMAIL}</a></p>
       </div>
       <div><h2 class="fh">Explore</h2><ul><li><a href="services.html">Services</a></li><li><a href="work.html">Our work</a></li><li><a href="templates.html">Free templates</a></li><li><a href="demos.html">Demo sites</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="compare.html">Compare</a></li><li><a href="process.html">Process</a></li><li><a href="preview.html">Free preview</a></li></ul></div>
-      <div><h2 class="fh">Resources</h2><ul><li><a href="instant-preview.html">See your website instantly</a></li><li><a href="tools.html">Free business tools</a></li><li><a href="audit.html">Free website audit</a></li><li><a href="book-call.html">Book a call</a></li><li><a href="blog.html">Blog</a></li><li><a href="industries.html">Industries</a></li><li><a href="areas.html">Areas we serve</a></li><li><a href="referral.html">Refer &amp; earn $50</a></li><li><a href="https://domain.datasparktech.com">Domains &amp; business email</a></li><li><a href="https://domain.datasparktech.com/help.html">Help center</a></li><li><a href="status.html">Service status</a></li></ul></div>
+      <div><h2 class="fh">Resources</h2><ul><li><a href="instant-preview.html">See your website instantly</a></li><li><a href="tools.html">Free business tools</a></li><li><a href="audit.html">Free website audit</a></li><li><a href="book-call.html">Book a call</a></li><li><a href="blog.html">Blog</a></li><li><a href="industries.html">Industries</a></li><li><a href="areas.html">Areas we serve</a></li><li><a href="referral.html">Refer &amp; earn $50</a></li><li><a href="partners.html">Partner program</a></li><li><a href="https://domain.datasparktech.com">Domains &amp; business email</a></li><li><a href="https://domain.datasparktech.com/help.html">Help center</a></li><li><a href="status.html">Service status</a></li></ul></div>
       <div><h2 class="fh">Company</h2><ul><li><a href="about.html">About</a></li><li><a href="contact.html">Contact</a></li><li><a href="portal/">Client login</a></li><li><a href="portal/admin.html">Admin login</a></li><li><a href="https://datasparktech.com">datasparktech.com</a></li></ul></div>
       <div><h2 class="fh">Legal</h2><ul><li><a href="terms.html">Terms &amp; Conditions</a></li><li><a href="terms-of-use.html">Terms of Use</a></li><li><a href="privacy.html">Privacy Policy</a></li><li><a href="https://datasparktech.com/accessibility.html">Accessibility</a></li></ul></div>
     </div>
@@ -320,7 +320,7 @@ f"""<div class="hx">
       <a class="hx-badge reveal" href="free-website.html" style="text-decoration:none"><b>10 FREE SITES</b> DFW businesses: get a custom website free. Apply &rarr;</a>
       <h1 class="reveal" style="--d:.1s">Websites that make<br><span class="rot"><span data-words="plumbers|salons|restaurants|landscapers|contractors|local shops">local businesses</span></span><br>look future&#8209;ready.</h1>
       <p class="lead reveal" style="--d:.25s">Lightning-fast, beautiful websites built to turn visitors into calls, from <strong>$350 one-time</strong> or <strong>$39/month</strong>. See your finished site before you spend a cent.</p>
-      <div class="hx-ctas reveal" style="--d:.4s"><a href="preview.html" class="btn btn-primary">Get my free preview {ARROW}</a><a href="#builder" class="btn btn-glass">Design yours in 10 seconds</a></div>
+      <div class="hx-ctas reveal" style="--d:.4s"><a href="preview.html" class="btn btn-primary">Get my free preview {ARROW}</a><a href="instant-preview.html" class="btn btn-glass">See your website in 10 seconds</a></div>
       <div class="hx-live reveal" style="--d:.55s" aria-label="This website's live Google scores">
         <span class="hx-chip"><i></i>Live Google score</span>
         <span class="hx-chip">Speed <b data-k="performance">99</b></span>
@@ -459,6 +459,14 @@ f"""<div class="hx">
   </div>
 </section>
 
+<section class="hx-sec hx-show" id="client-showcase" hidden>
+  <div class="wrap">
+    <div class="center" style="max-width:760px"><span class="kicker reveal">Client websites</span><h2>Built for owners like you.</h2>
+      <p class="sub center">Live websites we built for local businesses, shown with their permission.</p></div>
+    <div class="sc-grid" data-sc></div>
+  </div>
+</section>
+
 <section class="hx-sec hx-price">
   <div class="wrap">
     <div class="center" style="max-width:760px"><span class="kicker reveal">Simple pricing</span><h2 class="reveal">Agency quality, <span class="grad-text">without the agency invoice.</span></h2>
@@ -555,6 +563,14 @@ PAGES['work.html'] = ('Our Work | Website Design Portfolio | DataSpark Tech',
 page_hero('Work', 'Real sites. <span class="grad-text">Real businesses.</span>',
  'A selection of live projects designed and built by DataSpark Tech LLC, from SaaS and health apps to local food marketplaces.') + f'''
 <section class="sec tint"><div class="wrap">{cases}</div></section>
+<section class="sec" id="client-showcase" hidden>
+  <div class="wrap">
+    <span class="kicker">Client websites</span>
+    <h2>Local businesses we&rsquo;ve launched.</h2>
+    <p class="sub">Live sites built for our website clients, shown with their permission.</p>
+    <div class="sc-grid" data-sc></div>
+  </div>
+</section>
 <section class="sec">
   <div class="wrap">
     <div class="feature-row">
@@ -579,12 +595,15 @@ page_hero('Pricing', 'Simple pricing. <span class="grad-text">Zero risk.</span>'
     <a class="sale-card free-card reveal" href="free-website.html"><span class="sc-tag">DFW only &middot; 10 spots</span><b>Free custom website for local businesses</b><span>No plan, no contract. Free hosting on our address. Pay only if you want your own domain. Apply now {ARROW}</span></a>
     <a class="sale-card reveal" href="flash-sale.html" data-sale-end="2026-12-31T23:59:59-06:00"><span class="sc-tag">Flash sale &middot; ends Dec 31</span><b>Premium website build for $99</b><span>Normally $350. Then $39/month for hosting, updates and support. See the deal {ARROW}</span></a>
     {PLANS}
+    <p class="reveal yearly-note"><b>Pay yearly, get 2 months free:</b> Care $390/year or Pro $590/year (plus tax). Choose yearly at checkout on the <a href="pay.html?plan=care">payment page</a>.</p>
     <p class="reveal" style="text-align:center;margin-top:30px;color:var(--ink-soft)">Domain: get your own on <a href="https://domain.datasparktech.com" style="color:var(--violet);font-weight:600">DataSpark Domains</a> from $17.99/year for .com (or anywhere you like), or we register and manage it for you for $30/year. Always in your business name. All plans are subject to our <a href="terms.html" style="color:var(--violet);font-weight:600">Terms &amp; Conditions</a>.</p>
     <div class="sec-head center" style="margin:90px auto 0"><span class="kicker reveal">Add-ons</span><h2 class="split-words" style="font-size:clamp(28px,3.4vw,42px)">Optional extras</h2></div>
     <div class="addons" data-stagger>
       <div class="addon reveal"><b>$50</b><span>Extra page beyond 5</span></div>
       <div class="addon reveal"><b>$75</b><span>Simple text logo</span></div>
+      <div class="addon reveal"><b>$99</b><span><a href="branding.html">Logo &amp; brand starter kit</a></span></div>
       <div class="addon reveal"><b>$75</b><span>Google Business Profile setup</span></div>
+      <div class="addon reveal"><b>$29/mo</b><span><a href="google-business-profile-management.html">Google Profile care</a></span></div>
       <div class="addon reveal"><b>$100</b><span>Rush 48-hour preview</span></div>
       <div class="addon reveal"><b>$19/mo</b><span>AI chat assistant (free with Pro)</span></div>
       <div class="addon reveal"><b>$19/mo</b><span><a href="templates.html">Free template + hosting</a></span></div>
@@ -923,6 +942,7 @@ TAX = 0.066
 def money(x): return f'${x:,.2f}'
 LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
 
+YEARLY = {'care': 390, 'pro': 590}  # yearly prices (2 months free); server: stripe-pay PLANS care_year / pro_year
 def plan_card(pid, name, price, period, desc, feats, kind, hot=False):
     tax = round(price * TAX, 2); total = round(price + tax, 2)
     per = '/month' if period == 'month' else ' one-time'
@@ -932,6 +952,7 @@ def plan_card(pid, name, price, period, desc, feats, kind, hot=False):
   <div class="pc-price"><b>{money(price)}</b><span>{per}</span></div>
   <table class="pc-break"><tr><td>{name}</td><td>{money(price)}</td></tr><tr><td>Texas sales tax (6.6%)</td><td>{money(tax)}</td></tr><tr class="tot"><td>Total {'per month' if period=='month' else 'today'}</td><td>{money(total)}</td></tr></table>
   <ul class="pc-feats">{''.join(f'<li>{f}</li>' for f in feats)}</ul>
+  {f'<label class="pc-yearly"><input type="checkbox" data-yearly="{YEARLY[kind]}"><span>Pay yearly: <b>{money(YEARLY[kind])}/year</b> + tax (2 months free)</span></label>' if kind in YEARLY else ''}
   <div class="pp-slot" id="pp-{kind}"><div class="pp-wait">Loading secure checkout…</div></div>
 </article>'''
 
@@ -1025,6 +1046,7 @@ FLASH_BODY = f'''<section class="dark page-hero pay-hero sale-hero">
     <span class="secure reveal">Flash sale &middot; ends December 31</span>
     <h1 class="split-words">A premium website for <span class="grad-text">$99.</span></h1>
     <p class="lead reveal" style="--d:.3s">Our full custom build, normally $350, for $99 until the end of the year. You pay for your own domain (about $12/year), and after launch the Care plan is $39/month for hosting, security, updates and support.</p>
+    <p class="reveal" style="--d:.4s;margin:-6px 0 18px"><a href="instant-preview.html" style="color:#9fe9f0;font-weight:600">Not sure yet? See a sample of your website first &rarr;</a></p>
     <div class="sale-count reveal" style="--d:.45s" data-end="{SALE_END}" aria-live="polite"><div><b data-u="d">-</b><span>days</span></div><div><b data-u="h">-</b><span>hours</span></div><div><b data-u="m">-</b><span>minutes</span></div><div><b data-u="s">-</b><span>seconds</span></div></div>
   </div>
 </section>

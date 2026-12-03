@@ -158,3 +158,49 @@ NAME_BODY = page_hero('Free tool', 'Business name &amp; <span class="grad-text">
 </div></section>{tool_cta()}
 <script>window.DS_NAMES={{api:"{SUPA_URL}/functions/v1/domain-ideas",store:"https://domain.datasparktech.com/domains.html"}};</script>{TOOLS_JS}'''
 PAGES['business-name-generator.html'] = ('Free Business Name Generator with Domain Check | DataSpark Tech', 'Get business name ideas for your local business and instantly see which .com domains are available to register. Free, no sign-up.', NAME_BODY)
+
+# ---------------- referral partners ----------------
+PARTNER_BODY = page_hero('Partners', 'Earn <span class="grad-text">$50</span> for every business you send us.', 'For accountants, bookkeepers, insurance agents, realtors, coaches and anyone small business owners trust. Share your link; when a business you refer becomes a paying client, you get $50.') + f'''
+<section class="sec" id="pt-stats-sec" hidden><div class="wrap"><div class="card pt-stats" id="pt-stats"></div></div></section>
+<section class="sec pt-info"><div class="wrap">
+  <ol class="free-steps" data-stagger>
+    <li class="reveal"><b>Sign up</b><span>Takes one minute. You get your own referral link right away, by email too.</span></li>
+    <li class="reveal"><b>Share it</b><span>Send it to clients who need a website, a domain or business email, or mention us and have them use your link.</span></li>
+    <li class="reveal"><b>Get paid</b><span>When they become a paying client, you earn $50. We email you when a referral comes in and when you&rsquo;ve earned it.</span></li>
+  </ol>
+</div></section>
+<section class="sec tint pt-info" id="join"><div class="wrap narrow">
+  <div class="sec-head center"><h2>Become a partner</h2><p>Free to join. No quotas, no selling required.</p></div>
+  <form class="card tool-form" id="pt-form" novalidate>
+    <div class="fgrid">
+      <label class="f"><span>Your name</span><input name="name" required maxlength="100" autocomplete="name"></label>
+      <label class="f"><span>Email</span><input name="email" type="email" required autocomplete="email"></label>
+      <label class="f"><span>Business or firm <small>(optional)</small></span><input name="company" maxlength="120" autocomplete="organization"></label>
+      <label class="f"><span>What you do</span><select name="partner_kind"><option>Accountant or bookkeeper</option><option>Insurance agent</option><option>Realtor</option><option>Business coach or consultant</option><option>Marketing or print shop</option><option>Happy customer</option><option>Other</option></select></label>
+      <label class="f"><span>Phone <small>(optional)</small></span><input name="phone" type="tel" maxlength="40" autocomplete="tel"></label>
+    </div>
+    <input type="text" name="_hp" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <label class="agree"><input type="checkbox" name="agree" required><span>I agree to the partner terms below.</span></label>
+    <button class="btn btn-primary" type="submit">Get my referral link {ARROW}</button>
+    <p class="form-msg" role="status" aria-live="polite"></p>
+  </form>
+  <div class="card pt-done" id="pt-done" hidden><h3>You&rsquo;re in!</h3><p>Here&rsquo;s your referral link. We also emailed it to you, with a link to see your referrals and earnings.</p>
+    <div class="pt-link"><input id="pt-link" readonly><button class="btn btn-primary" type="button" id="pt-copy">Copy</button></div></div>
+</div></section>
+<section class="sec pt-info"><div class="wrap narrow">
+  <div class="sec-head center"><h2>Partner terms</h2></div>
+  <ul class="pt-terms">
+    <li>You earn <b>$50</b> for each business that comes to us through your link (or names you when they sign up) and becomes a paying client, for example by paying for a website build or starting a monthly plan.</li>
+    <li>We pay monthly, after the client&rsquo;s first payment has cleared. We&rsquo;ll ask how you&rsquo;d like to be paid when you earn your first reward.</li>
+    <li>Referrals count for 60 days after someone first clicks your link. One reward per business. Refunded or cancelled orders don&rsquo;t earn a reward.</li>
+    <li>You can&rsquo;t refer yourself or your own business, and please don&rsquo;t spam or make promises on our behalf.</li>
+    <li>We may change or end the program with notice; rewards you&rsquo;ve already earned are still paid.</li>
+  </ul>
+  {faq([
+    ('Who are good businesses to refer?', 'Any small local business that needs a new website, a refresh, a domain or business email: trades, salons, restaurants, shops, offices and new businesses that just registered.'),
+    ('Do I have to sell anything?', 'No. Share your link or introduce us, and we take it from there. Every business gets a free preview before paying.'),
+    ('Can my clients get a discount?', 'Our $99 flash sale runs through December 31, and every customer sees their website before they pay anything final.'),
+  ])}
+</div></section>
+<script>window.DS_PARTNER={{api:"{SUPA_URL}/functions/v1/intake"}};</script>{TOOLS_JS}'''
+PAGES['partners.html'] = ('Referral Partner Program: Earn $50 per Client | DataSpark Tech', 'Accountants, insurance agents, realtors and coaches: earn $50 for every small business you refer that becomes a DataSpark Tech website client. Free to join.', PARTNER_BODY)

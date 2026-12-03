@@ -81,83 +81,134 @@ async function cf(path: string, init: RequestInit = {}) {
   return { ok: r.ok, status: r.status, j: await r.json().catch(() => ({})) };
 }
 
+type Built = { ok: true; client: any; site: any; lead: any; repo: string; staging: string; preset: string; style: string } | { ok: false; error: string; status: number; repo?: string; site_id?: string };
+
+async function build(db: any, b: any, actor: string | null): Promise<Built> {
+  // 1) lead + client
+  let lead: any = null, client: any = null;
+  if (b.lead_id) lead = (await db.from("leads").select("*").eq("id", b.lead_id).single()).data;
+  const cid = b.client_id || lead?.client_id;
+  if (cid) client = (await db.from("clients").select("*").eq("id", cid).single()).data;
+  if (!client && lead) {
+    if (!lead.email) return { ok: false, status: 400, error: "The lead needs an email address first (they sign in with it)." };
+    const { data: ex } = await db.from("clients").select("*").ilike("email", lead.email).limit(1);
+    client = ex?.[0] || (await db.from("clients").insert({ business_name: lead.business || lead.name || lead.email, contact_name: lead.name, email: lead.email, phone: lead.phone, website: lead.website, status: "lead", source: (lead.source || "").replace("_", " "), notes: lead.message ? "From lead: " + lead.message : null }).select().single()).data;
+    await db.from("leads").update({ client_id: client.id }).eq("id", lead.id);
+  }
+  if (!client) return { ok: false, status: 400, error: "Pick a lead or client" };
+  if (!lead) lead = (await db.from("leads").select("*").eq("client_id", client.id).order("created_at", { ascending: false }).limit(1).maybeSingle()).data;
+
+  // 2) repo from template
+  const base = slug(b.repo_name || client.business_name) || "client-site";
+  let repoName = base, rr: any = null;
+  for (let i = 0; i < 4; i++) {
+    rr = await gh(`/repos/${TEMPLATE}/generate`, { method: "POST", body: JSON.stringify({ owner: OWNER, name: repoName, private: true, description: `Website for ${client.business_name} - built by DataSpark Tech LLC` }) });
+    if (rr.ok) break;
+    if (rr.status === 422) { repoName = `${base}-${Math.random().toString(36).slice(2, 6)}`; continue; }
+    return { ok: false, status: 400, error: `GitHub said ${rr.status}: ${rr.j.message || ""}` };
+  }
+  if (!rr?.ok) return { ok: false, status: 400, error: "Couldn't create a unique repo name" };
+  const repo = rr.j.full_name as string;
+
+  // 3) site row (gets public_key for the contact form + visitor stats)
+  const { data: site, error: se } = await db.from("sites").insert({ client_id: client.id, name: b.site_name || "Main website", repo, status: "preview", plan: ["starter", "care", "pro"].includes(b.plan) ? b.plan : "care", host: "cloudflare" }).select().single();
+  if (se) return { ok: false, status: 500, error: se.message };
+
+  // 4) wait for GitHub to finish copying, then read the template config
+  let file: any = null;
+  for (let i = 0; i < 15 && !file; i++) { await sleep(1500); const f = await gh(`/repos/${repo}/contents/site.config.json`); if (f.ok) file = f.j; }
+  if (!file) return { ok: false, status: 504, error: "GitHub is still copying the template. Try again in a minute.", repo, site_id: site.id };
+  const { cfg, preset, style } = buildConfig(lead, client, site, JSON.parse(unb64(file.content)), b.style);
+
+  // 5) Cloudflare Pages project connected to the repo
+  let project = slug(repoName).slice(0, 55), pages: any = null;
+  for (let i = 0; i < 3; i++) {
+    pages = await cf("/pages/projects", { method: "POST", body: JSON.stringify({
+      name: project, production_branch: "main",
+      build_config: { build_command: "node build.js", destination_dir: "dist", root_dir: "" },
+      source: { type: "github", config: { owner: OWNER, repo_name: repoName, production_branch: "main", pr_comments_enabled: false, deployments_enabled: true, production_deployments_enabled: true } },
+    }) });
+    if (pages.ok) break;
+    const msg = JSON.stringify(pages.j.errors || []);
+    if (/already exists|8000002/i.test(msg)) { project = `${slug(repoName).slice(0, 48)}-${Math.random().toString(36).slice(2, 6)}`; continue; }
+    await db.from("sites").update({ notes: "Cloudflare setup failed: " + msg.slice(0, 300) }).eq("id", site.id);
+    return { ok: false, status: 400, error: "Cloudflare said: " + ((pages.j.errors || [])[0]?.message || pages.status) + ". The repo was created; you can connect it manually.", repo, site_id: site.id };
+  }
+  const sub = pages.j.result?.subdomain || `${project}.pages.dev`;
+  const staging = `https://${sub}`;
+
+  // 6) push the prefilled config (this commit triggers the first build)
+  const put = await gh(`/repos/${repo}/contents/site.config.json`, { method: "PUT", body: JSON.stringify({ message: "Prefill site from intake form", content: b64(JSON.stringify(cfg, null, 2) + "\n"), sha: file.sha }) });
+  if (!put.ok) await cf(`/pages/projects/${project}/deployments`, { method: "POST" });
+
+  await db.from("sites").update({ staging_url: staging, pages_project: project, hosting_project: project, content: cfg }).eq("id", site.id);
+  if (lead) await db.from("leads").update({ stage: "preview_building" }).eq("id", lead.id);
+  await db.from("tasks").insert({ client_id: client.id, site_id: site.id, title: `Review & polish preview for ${client.business_name}, then send it`, due_date: new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10), priority: "high" });
+  await db.from("activity").insert({ client_id: client.id, site_id: site.id, actor, action: actor ? "preview_launched" : "preview_auto_built", detail: { repo, staging, preset, style } });
+  return { ok: true, client, site, lead, repo, staging, preset, style };
+}
+
+// ---------- automatic drafts ----------
+// Called by cron. Picks ONE new website lead (preview form, instant preview, free website), builds its preview,
+// and puts it in Approvals. Nothing is sent to the prospect until the owner clicks "Send preview".
+// Safe to call without auth: it only acts on eligible leads, once per lead, max AUTO_PER_DAY a day.
+const AUTO_PER_DAY = 6;
+async function auto(db: any) {
+  const since = new Date(Date.now() - 864e5).toISOString();
+  const { count } = await db.from("activity").select("id", { count: "exact", head: true }).eq("action", "preview_auto_built").gte("created_at", since);
+  if ((count || 0) >= AUTO_PER_DAY) return json({ ok: true, skipped: "daily limit reached" });
+  const { data: cands } = await db.from("leads").select("id,email,business,source,details,created_at")
+    .eq("stage", "new").is("client_id", null).not("email", "is", null).not("business", "is", null)
+    .in("source", ["preview_form", "free_site"]).gte("created_at", new Date(Date.now() - 3 * 864e5).toISOString())
+    .order("created_at", { ascending: true }).limit(20);
+  let lead: any = null;
+  for (const c of cands || []) {
+    if (c.details?.auto_preview) continue;
+    if (String(c.business || "").trim().length < 2) continue;
+    const { data: out } = await db.from("email_optouts").select("email").ilike("email", c.email).maybeSingle();
+    if (out) continue;
+    const { data: ex } = await db.from("clients").select("id, sites(id)").ilike("email", c.email).limit(1);
+    if (ex?.[0]?.sites?.length) { await db.from("leads").update({ details: { ...(c.details || {}), auto_preview: { at: new Date().toISOString(), status: "skipped", why: "already has a site" } } }).eq("id", c.id); continue; }
+    lead = c; break;
+  }
+  if (!lead) return json({ ok: true, skipped: "no eligible leads" });
+  const mark = (x: any) => db.from("leads").update({ details: { ...(lead.details || {}), auto_preview: { at: new Date().toISOString(), ...x } } }).eq("id", lead.id);
+  await mark({ status: "building" });
+  const r = await build(db, { lead_id: lead.id, style: lead.details?.design_style }, null);
+  if (!r.ok) {
+    await mark({ status: "failed", error: r.error.slice(0, 300) });
+    return json({ ok: false, lead_id: lead.id, error: r.error });
+  }
+  await mark({ status: "built", site_id: r.site.id, staging: r.staging });
+  const from = lead.details?.origin === "instant_preview" ? "the instant preview tool" : lead.source === "free_site" ? "the free website form" : "the preview form";
+  await db.from("approval_queue").insert({
+    kind: "preview_send", title: `Preview ready: ${r.client.business_name}`, target: r.client.email,
+    subject: `Your website preview for ${r.client.business_name}`,
+    body: `${r.client.business_name} asked for a website on ${from}. I built a first draft automatically from their answers (${r.preset} layout, ${r.style} style). The first build takes 1-2 minutes after this note was created.\n\nCheck the wording, phone and services before sending. Use Edit content on the client page to fix anything. Nothing has been sent to them yet.`,
+    context: `Lead from ${from}`, created_by: "auto-preview", status: "pending",
+    meta: { site_id: r.site.id, client_id: r.client.id, lead_id: lead.id, staging: r.staging, repo: r.repo },
+  });
+  return json({ ok: true, lead_id: lead.id, staging_url: r.staging });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   try {
     const db = admin();
+    const b = await req.json().catch(() => ({}));
+    if (!Deno.env.get("GITHUB_TOKEN")) return json({ error: "GITHUB_TOKEN secret is not set" }, 400);
+    if (!CF_TOKEN()) return json({ error: "CLOUDFLARE_API_TOKEN secret is not set. Add it in Supabase → Edge Functions → Secrets." }, 400);
+    if (b.action === "auto") return await auto(db);
     const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     const { data: u } = await db.auth.getUser(jwt);
     if (!u?.user) return json({ error: "Not signed in" }, 401);
     const { data: prof } = await db.from("profiles").select("role").eq("id", u.user.id).single();
     let aal = ""; try { aal = JSON.parse(atob(jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).aal; } catch { /* */ }
     if (prof?.role !== "admin" || aal !== "aal2") return json({ error: "Admins only (with two-step verification)" }, 403);
-    if (!Deno.env.get("GITHUB_TOKEN")) return json({ error: "GITHUB_TOKEN secret is not set" }, 400);
-    if (!CF_TOKEN()) return json({ error: "CLOUDFLARE_API_TOKEN secret is not set. Add it in Supabase → Edge Functions → Secrets." }, 400);
-    const b = await req.json().catch(() => ({}));
-
-    // 1) lead + client
-    let lead: any = null, client: any = null;
-    if (b.lead_id) lead = (await db.from("leads").select("*").eq("id", b.lead_id).single()).data;
-    const cid = b.client_id || lead?.client_id;
-    if (cid) client = (await db.from("clients").select("*").eq("id", cid).single()).data;
-    if (!client && lead) {
-      if (!lead.email) return json({ error: "The lead needs an email address first (they sign in with it)." }, 400);
-      const { data: ex } = await db.from("clients").select("*").ilike("email", lead.email).limit(1);
-      client = ex?.[0] || (await db.from("clients").insert({ business_name: lead.business || lead.name || lead.email, contact_name: lead.name, email: lead.email, phone: lead.phone, website: lead.website, status: "lead", source: (lead.source || "").replace("_", " "), notes: lead.message ? "From lead: " + lead.message : null }).select().single()).data;
-      await db.from("leads").update({ client_id: client.id }).eq("id", lead.id);
-    }
-    if (!client) return json({ error: "Pick a lead or client" }, 400);
-    if (!lead) lead = (await db.from("leads").select("*").eq("client_id", client.id).order("created_at", { ascending: false }).limit(1).maybeSingle()).data;
-
-    // 2) repo from template
-    const base = slug(b.repo_name || client.business_name) || "client-site";
-    let repoName = base, rr: any = null;
-    for (let i = 0; i < 4; i++) {
-      rr = await gh(`/repos/${TEMPLATE}/generate`, { method: "POST", body: JSON.stringify({ owner: OWNER, name: repoName, private: true, description: `Website for ${client.business_name} - built by DataSpark Tech LLC` }) });
-      if (rr.ok) break;
-      if (rr.status === 422) { repoName = `${base}-${Math.random().toString(36).slice(2, 6)}`; continue; }
-      return json({ error: `GitHub said ${rr.status}: ${rr.j.message || ""}` }, 400);
-    }
-    if (!rr?.ok) return json({ error: "Couldn't create a unique repo name" }, 400);
-    const repo = rr.j.full_name as string;
-
-    // 3) site row (gets public_key for the contact form + visitor stats)
-    const { data: site, error: se } = await db.from("sites").insert({ client_id: client.id, name: b.site_name || "Main website", repo, status: "preview", plan: ["starter", "care", "pro"].includes(b.plan) ? b.plan : "care", host: "cloudflare" }).select().single();
-    if (se) return json({ error: se.message }, 500);
-
-    // 4) wait for GitHub to finish copying, then read the template config
-    let file: any = null;
-    for (let i = 0; i < 15 && !file; i++) { await sleep(1500); const f = await gh(`/repos/${repo}/contents/site.config.json`); if (f.ok) file = f.j; }
-    if (!file) return json({ error: "GitHub is still copying the template. Try again in a minute.", repo, site_id: site.id }, 504);
-    const { cfg, preset, style } = buildConfig(lead, client, site, JSON.parse(unb64(file.content)), b.style);
-
-    // 5) Cloudflare Pages project connected to the repo
-    let project = slug(repoName).slice(0, 55), pages: any = null;
-    for (let i = 0; i < 3; i++) {
-      pages = await cf("/pages/projects", { method: "POST", body: JSON.stringify({
-        name: project, production_branch: "main",
-        build_config: { build_command: "node build.js", destination_dir: "dist", root_dir: "" },
-        source: { type: "github", config: { owner: OWNER, repo_name: repoName, production_branch: "main", pr_comments_enabled: false, deployments_enabled: true, production_deployments_enabled: true } },
-      }) });
-      if (pages.ok) break;
-      const msg = JSON.stringify(pages.j.errors || []);
-      if (/already exists|8000002/i.test(msg)) { project = `${slug(repoName).slice(0, 48)}-${Math.random().toString(36).slice(2, 6)}`; continue; }
-      await db.from("sites").update({ notes: "Cloudflare setup failed: " + msg.slice(0, 300) }).eq("id", site.id);
-      return json({ error: "Cloudflare said: " + ((pages.j.errors || [])[0]?.message || pages.status) + ". The repo was created; you can connect it manually.", repo, site_id: site.id }, 400);
-    }
-    const sub = pages.j.result?.subdomain || `${project}.pages.dev`;
-    const staging = `https://${sub}`;
-
-    // 6) push the prefilled config (this commit triggers the first build)
-    const put = await gh(`/repos/${repo}/contents/site.config.json`, { method: "PUT", body: JSON.stringify({ message: "Prefill site from intake form", content: b64(JSON.stringify(cfg, null, 2) + "\n"), sha: file.sha }) });
-    if (!put.ok) await cf(`/pages/projects/${project}/deployments`, { method: "POST" });
-
-    await db.from("sites").update({ staging_url: staging, pages_project: project, hosting_project: project, content: cfg }).eq("id", site.id);
-    if (lead) await db.from("leads").update({ stage: "preview_building" }).eq("id", lead.id);
-    await db.from("tasks").insert({ client_id: client.id, site_id: site.id, title: `Review & polish preview for ${client.business_name}, then send it`, due_date: new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10), priority: "high" });
-    await db.from("activity").insert({ client_id: client.id, site_id: site.id, actor: u.user.id, action: "preview_launched", detail: { repo, staging, preset, style } });
-    return json({ ok: true, client_id: client.id, site_id: site.id, repo, staging_url: staging, preset, style, note: "The first build takes about 1-2 minutes." });
+    const r = await build(db, b, u.user.id);
+    if (!r.ok) return json({ error: r.error, repo: r.repo, site_id: r.site_id }, r.status);
+    return json({ ok: true, client_id: r.client.id, site_id: r.site.id, repo: r.repo, staging_url: r.staging, preset: r.preset, style: r.style, note: "The first build takes about 1-2 minutes." });
   } catch (e) {
     return json({ error: String((e as Error).message || e) }, 500);
   }

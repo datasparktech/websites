@@ -1,4 +1,14 @@
 /* DataSpark Tech LLC — site interactions: scroll reveals, header, counters, timeline, menu, forms */
+// Referral partner links (?ref=CODE): remembered for 60 days and sent with any form, so the partner gets credit.
+window.DS_REF = function () {
+  try {
+    var m = (location.search.match(/[?&]ref=([A-Za-z0-9]{3,20})/) || [])[1];
+    if (m) localStorage.setItem('ds_ref', JSON.stringify({ c: m.toUpperCase(), t: Date.now() }));
+    var v = JSON.parse(localStorage.getItem('ds_ref') || 'null');
+    return v && Date.now() - v.t < 60 * 864e5 ? v.c : '';
+  } catch (e) { return ''; }
+};
+window.DS_REF();
 (function () {
   var doc = document.documentElement;
   doc.classList.add('js');
@@ -171,7 +181,7 @@
       kind: 'dataspark', source: SRC[form.dataset.kind] || 'contact', _hp: raw('_hp'),
       name: raw('name'), business: raw('business'), email: raw('email'), phone: raw('phone'), website: raw('website') || raw('current_site'),
       industry: raw('industry'), city: raw('city'), message: raw('message') || raw('notes'), referrer_name: raw('referrer_name'), referrer_email: raw('referrer_email'),
-      details: data }) }).then(function (r) { return r.ok; }).catch(function () { return false; });
+      ref: window.DS_REF(), details: data }) }).then(function (r) { return r.ok; }).catch(function () { return false; });
     var mail = fetch(form.dataset.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(data) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return r.ok && (j.success === true || j.success === 'true'); }); }).catch(function () { return false; });
     Promise.all([mail, crm])
@@ -257,4 +267,28 @@
   }
 
   var yr = document.getElementById('yr'); if (yr) yr.textContent = new Date().getFullYear();
+  // ---------- Real client showcase (hidden until the owner publishes entries in admin) ----------
+  var sc = document.getElementById('client-showcase');
+  if (sc) {
+    fetch('https://toptsrkvtjckqjeiplfa.supabase.co/functions/v1/intake', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'showcase' }) })
+      .then(function (r) { return r.ok ? r.json() : { items: [] }; }).then(function (j) {
+        var items = (j && j.items) || []; if (!items.length) return;
+        var grid = sc.querySelector('[data-sc]'), el = function (t, c, txt) { var e = document.createElement(t); if (c) e.className = c; if (txt) e.textContent = txt; return e; };
+        items.forEach(function (it) {
+          var card = el(it.url ? 'a' : 'div', 'sc-card');
+          if (it.url) { card.href = it.url; card.target = '_blank'; card.rel = 'noopener'; }
+          var shot = el('div', 'sc-shot');
+          if (it.image_url) { var im = el('img'); im.src = it.image_url; im.alt = 'Website for ' + it.business; im.loading = 'lazy'; shot.appendChild(im); }
+          else shot.appendChild(el('span', 'sc-mono', (it.business || '?').trim().charAt(0)));
+          card.appendChild(shot);
+          var body = el('div', 'sc-body');
+          body.appendChild(el('b', '', it.business));
+          var meta = [it.trade, it.city].filter(Boolean).join(', '); if (meta) body.appendChild(el('small', '', meta));
+          if (it.quote) { var q = el('blockquote', '', '\u201c' + it.quote + '\u201d'); body.appendChild(q); if (it.quote_by) body.appendChild(el('cite', '', it.quote_by)); }
+          if (it.url) body.appendChild(el('span', 'sc-visit', 'Visit the site'));
+          card.appendChild(body); grid.appendChild(card);
+        });
+        sc.hidden = false;
+      }).catch(function () {});
+  }
 })();

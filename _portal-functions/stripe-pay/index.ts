@@ -26,6 +26,7 @@ const ONE_TIME: Record<string, { name: string; price: number }> = {
   store_build: { name: "Online Store Build (one-time)", price: 699 },
   branding: { name: "Branding Kit (logo, colors, fonts)", price: 249 },
   migration: { name: "Website & Email Move (one-time)", price: 99 },
+  brand_starter: { name: "Logo & Brand Starter Kit", price: 99 },
 };
 const ADDONS: Record<string, { name: string; price: number; max: number }> = {
   extra_page: { name: "Extra Page", price: 50, max: 20 },
@@ -33,7 +34,7 @@ const ADDONS: Record<string, { name: string; price: number; max: number }> = {
   gbp: { name: "Google Business Profile Setup", price: 75, max: 1 },
   rush: { name: "Rush Delivery (48-hour preview)", price: 100, max: 1 },
 };
-const PLANS: Record<string, { name: string; price: number; min?: number; site?: boolean }> = {
+const PLANS: Record<string, { name: string; price: number; min?: number; site?: boolean; interval?: "month" | "year" }> = {
   care: { name: "Care Plan", price: 39, min: 12, site: true },
   pro: { name: "Pro Plan", price: 59, min: 12, site: true },
   template: { name: "Template Plan", price: 19, min: 12, site: true },
@@ -42,10 +43,14 @@ const PLANS: Record<string, { name: string; price: number; min?: number; site?: 
   seo: { name: "Local SEO (monthly)", price: 149 },
   gbp_mgmt: { name: "Google Business Profile Management", price: 49 },
   care_any: { name: "Website Care (any site)", price: 29 },
+  gbp_care: { name: "Google Profile Care", price: 29 },
+  // Yearly billing for website plans: 2 months free. A year covers the 12-month minimum term.
+  care_year: { name: "Care Plan (yearly)", price: 390, site: true, interval: "year" },
+  pro_year: { name: "Pro Plan (yearly)", price: 590, site: true, interval: "year" },
 };
 // Service pages on websites.datasparktech.com that can start a checkout (used for the cancel/back link).
 const SERVICE_PAGES = ["online-store", "online-booking", "local-seo", "google-business-profile-management", "branding", "website-care", "website-migration"];
-const SERVICE_ITEMS = ["store_build", "branding", "migration", "store_monthly", "booking", "seo", "gbp_mgmt", "care_any"];
+const SERVICE_ITEMS = ["store_build", "branding", "migration", "store_monthly", "booking", "seo", "gbp_mgmt", "care_any", "gbp_care", "brand_starter"];
 export const HOSTING: Record<string, { name: string; month: number }> = {
   free: { name: "Free", month: 0 },
   starter: { name: "Starter", month: 5 },
@@ -182,8 +187,8 @@ Deno.serve(async (req) => {
         if (!(amt >= 1 && amt <= 20000)) return json({ error: "Enter the amount due." }, 400);
         meta.inv_ref = ref; items = [lineItem(label, amt)]; desc = label;
       } else if (PLANS[item]) {
-        const p = PLANS[item]; mode = "subscription"; desc = `${p.name} ($${p.price}/month + tax)`;
-        items = [lineItem(p.name, p.price, 1, "month"), lineItem("Texas sales tax (6.6%)", r2(p.price * TAX), 1, "month")];
+        const p = PLANS[item], iv = p.interval || "month"; mode = "subscription"; desc = `${p.name} ($${p.price}/${iv} + tax)`;
+        items = [lineItem(p.name, p.price, 1, iv), lineItem("Texas sales tax (6.6%)", r2(p.price * TAX), 1, iv)];
         base.subscription_data = p.min
           ? { metadata: { ...meta, plan: item, min_term: `${p.min} months` }, description: `${p.name} for ${biz}. ${p.min}-month minimum term.` }
           : { metadata: { ...meta, plan: item }, description: `${p.name} for ${biz}. Cancel any time.` };
@@ -434,7 +439,7 @@ async function fulfillSession(s: any) {
   if (SERVICE_ITEMS.includes(m.item)) {
     // New service order: open a support ticket so onboarding is tracked (reply promised within 1 business day).
     await db.from("support_tickets").insert({ ref: "DS-" + Math.random().toString(36).slice(2, 8).toUpperCase(), name: m.business || null, email: s.customer_details?.email || "unknown", topic: "New order",
-      message: `New order: ${m.desc || m.item} (${money(amount)}${s.mode === "subscription" ? " first month" : ""}). Stripe session ${s.id}. Contact the customer to start onboarding.`, site: "websites" });
+      message: `New order: ${m.desc || m.item} (${money(amount)}${s.mode === "subscription" ? (PLANS[m.item]?.interval === "year" ? " first year" : " first month") : ""}). Stripe session ${s.id}. Contact the customer to start onboarding.`, site: "websites" });
   }
   await adminMail(`${s.mode === "subscription" ? "New subscription" : "Payment received"} - ${m.business || ""} - ${money(amount)}`,
     `<p><b>${esc(m.desc || "")}</b></p><p>Business: ${esc(m.business)}<br>Email: ${esc(s.customer_details?.email)}<br>Total: ${money(amount)}${s.mode === "subscription" ? " (first month)" : ""}<br>Stripe: ${esc(s.payment_intent || s.subscription || s.id)}<br>Matched client: ${clientId ? "yes" : "<b>no, match it in the admin portal</b>"}</p>` +

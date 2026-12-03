@@ -10,6 +10,45 @@ const FREE_TAKEN = ["preview_building", "preview_sent", "approved", "won"];
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 const TOPICS = ["General question", "Domain", "Transfer", "Transfer a domain", "Business email", "Hosting", "Website", "Billing", "Premium domain quote", "Connect my domain", "Logo or Google profile", "Online store", "Booking", "Local SEO", "Google Business Profile", "Branding", "Website care", "Site move", "Reseller program", "Site is down (urgent)", "Other"];
 
+// ---------- referral partners ----------
+async function partnerToken(code: string) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode("partner:" + code));
+  return [...new Uint8Array(sig)].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+const SITE = "https://websites.datasparktech.com";
+async function partnerSignup(db: any, b: any, email: string | null) {
+  const name = s(b.name, 100), company = s(b.company, 120), kind = s(b.partner_kind, 40);
+  if (!name || !email) return json({ error: "Please add your name and email." }, 400);
+  if (!b.agree) return json({ error: "Please accept the partner terms." }, 400);
+  const { data: ex } = await db.from("partners").select("code,name").ilike("email", email).maybeSingle();
+  let code = ex?.code;
+  if (!code) {
+    const base = (name.split(/\s+/)[0] || "PARTNER").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 8) || "PARTNER";
+    for (let i = 0; i < 5 && !code; i++) {
+      const c = base + Math.floor(1000 + Math.random() * 9000);
+      const { error } = await db.from("partners").insert({ code: c, name, email, company, kind, phone: s(b.phone, 40) });
+      if (!error) code = c;
+    }
+    if (!code) return json({ error: "Could not sign you up. Please email connect@datasparktech.com." }, 500);
+    await db.from("leads").insert({ source: "referral", stage: "new", name, email, business: company, message: `Joined the referral partner program (${kind || "partner"}). Code ${code}.`, details: { origin: "partner_signup", partner_code: code } }).then(() => {}, () => {});
+  }
+  const link = `${SITE}/?ref=${code}`, dash = `${SITE}/partners.html?code=${code}&k=${await partnerToken(code)}`;
+  await db.from("email_outbox").insert({ to_email: email, kind: "partner_welcome", data: { name: ex?.name || name, link, dash }, dedupe_key: `pwel:${code}:${new Date().toISOString().slice(0, 10)}` }).then(() => {}, () => {});
+  return json({ ok: true, code, link, existing: !!ex });
+}
+async function partnerStats(db: any, b: any) {
+  const code = String(b.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20);
+  if (!code || String(b.k || "") !== await partnerToken(code)) return json({ error: "This partner link isn't valid. Use the link from your welcome email." }, 403);
+  const { data: p } = await db.from("partners").select("id,name,code,created_at").eq("code", code).maybeSingle();
+  if (!p) return json({ error: "Partner not found" }, 404);
+  const { data: refs } = await db.from("partner_referrals").select("business,status,amount,created_at,earned_at,paid_at").eq("partner_id", p.id).order("created_at", { ascending: false }).limit(200);
+  const sum = (st: string[]) => (refs || []).filter((r: any) => st.includes(r.status)).reduce((a: number, r: any) => a + Number(r.amount || 0), 0);
+  return json({ ok: true, name: p.name, code: p.code, link: `${SITE}/?ref=${p.code}`, since: p.created_at,
+    referrals: (refs || []).map((r: any) => ({ business: r.business, status: r.status, amount: r.amount, date: r.created_at })),
+    totals: { referred: (refs || []).length, earned: sum(["earned", "paid"]), paid: sum(["paid"]), owed: sum(["earned"]) } });
+}
+
 // Support ticket: saved, emailed to the team (reply-to the customer) and confirmed to the customer with a reference.
 async function ticket(db: any, b: any, email: string | null, phone: string | null) {
   if (!email) return json({ error: "Please add your email so we can reply." }, 400);
@@ -59,6 +98,12 @@ Deno.serve(async (req) => {
     ]);
     return json({ services: cur.data || [], days: days.data || [], incidents: inc.data || [] });
   }
+  if (b.action === "partner_stats") return partnerStats(db, b);
+  if (b.action === "showcase") {
+    // Real client websites, only those the owner published with the client's permission.
+    const { data } = await db.from("showcase").select("business,trade,city,url,image_url,quote,quote_by").eq("published", true).eq("permission", true).order("sort").order("created_at", { ascending: false }).limit(12);
+    return json({ items: data || [] });
+  }
   const ip = (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
   const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
   const { count } = await db.from("intake_log").select("id", { count: "exact", head: true }).eq("ip", ip).gte("created_at", since);
@@ -70,6 +115,9 @@ Deno.serve(async (req) => {
   if (JSON.stringify(details).length > 20000) details = { note: "details too large" };
 
   if (b.action === "ticket") return ticket(db, b, email, phone);
+  if (b.action === "partner_signup") return partnerSignup(db, b, email);
+  const ref = String(b.ref || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20);
+  if (ref) details = { ...details, partner_ref: ref };
 
   if (b.kind === "site") {
     const { data: site } = await db.from("sites").select("id,client_id").eq("public_key", s(b.key, 40) || "-").maybeSingle();

@@ -20,6 +20,9 @@
     var data = null, state = {}, frame = $('#ip-iframe'), box = $('.ip-frame'), result = $('#ip-result'), swap = $('#ip-swap');
     var ready = fetch('assets/data/instant.json').then(function (r) { return r.json(); }).then(function (j) { data = j; });
     seg($('.ip-tools .seg'), function (b) { box.setAttribute('data-dev', b.getAttribute('data-dev')); });
+    var b64e = function (o) { return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+    var b64d = function (s) { try { return JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))))); } catch (e) { return null; } };
+    function shareLink() { return location.origin + '/instant-preview.html?p=' + b64e({ n: state.name, t: state.trade, c: state.city, ph: state.phone }); }
     function parseCity(v) { var m = String(v).split(','); return { city: m[0].trim(), state: (m[1] || '').trim().toUpperCase().slice(0, 2) }; }
     function swapAll(htmlStr, from, to) {
       if (!from || from === to) return htmlStr;
@@ -64,6 +67,11 @@
       }).catch(function () { msg(m, 'Something went wrong loading the design. Please try again.', true); });
     });
     swap.addEventListener('change', function () { if (!state.name) return; state.trade = swap.value; render(); });
+    var shared = b64d(new URLSearchParams(location.search).get('p') || '');
+    if (shared && shared.n && shared.t) {
+      var f0 = ipForm.elements; f0.name.value = String(shared.n).slice(0, 60); f0.city.value = String(shared.c || '').slice(0, 40); f0.phone.value = String(shared.ph || '').slice(0, 20);
+      ready.then(function () { if (data[shared.t]) { f0.trade.value = shared.t; ipForm.requestSubmit ? ipForm.requestSubmit() : ipForm.dispatchEvent(new Event('submit', { cancelable: true })); } });
+    }
     var save = $('#ip-save'), go = 'save';
     $$('button[type=submit]', save).forEach(function (b) { b.addEventListener('click', function () { go = b.getAttribute('data-go'); }); });
     save.addEventListener('submit', function (e) {
@@ -74,9 +82,9 @@
       var t = data[state.trade] || {}, c = parseCity(state.city);
       msg(m, 'Saving…');
       fetch(window.DS_INSTANT.api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
-        source: 'preview_form', business: state.name, email: email, phone: f.phone.value.trim() || state.phone, city: state.city, industry: t.label,
+        source: 'preview_form', ref: window.DS_REF ? window.DS_REF() : '', business: state.name, email: email, phone: f.phone.value.trim() || state.phone, city: state.city, industry: t.label,
         message: 'Instant preview: liked the ' + t.label + ' design (' + (t.style || '') + ')' + (go === 'claim' ? ' and clicked Claim it for $99.' : '. Asked us to send the preview.'),
-        details: { origin: 'instant_preview', trade: state.trade, design_style: t.style, city: c.city, state: c.state, wants: go }
+        details: { origin: 'instant_preview', preview_url: shareLink(), trade: state.trade, design_style: t.style, city: c.city, state: c.state, wants: go }
       }) }).then(function (r) { return r.json(); }).then(function (j) {
         if (j.error) throw new Error(j.error);
         if (go === 'claim') { location.href = 'flash-sale.html?biz=' + encodeURIComponent(state.name) + '&email=' + encodeURIComponent(email) + '#claim'; return; }
@@ -203,5 +211,43 @@
           });
         }).catch(function (er) { $$('.nd i', box).forEach(function (i) { i.textContent = ''; }); msg(m, (er && er.message) || 'Domain check is busy. The name ideas still work; try the check again in a minute.', true); });
     });
+  })();
+
+  // ======================= referral partners =======================
+  var ptForm = $('#pt-form');
+  if (ptForm) (function () {
+    var api = (window.DS_PARTNER || {}).api, q = new URLSearchParams(location.search);
+    var money = function (n) { return '$' + Number(n || 0).toFixed(0); };
+    if (q.get('code') && q.get('k')) {
+      fetch(api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'partner_stats', code: q.get('code'), k: q.get('k') }) })
+        .then(function (r) { return r.json(); }).then(function (j) {
+          var box = $('#pt-stats'); $('#pt-stats-sec').hidden = false;
+          if (j.error) { box.innerHTML = '<p>' + esc(j.error) + '</p>'; return; }
+          $$('.pt-info').forEach(function (x) { x.hidden = true; });
+          var ST = { pending: 'In progress', earned: 'Earned', paid: 'Paid', void: 'Not eligible' };
+          box.innerHTML = '<h2>Hi ' + esc(j.name.split(' ')[0]) + ', here are your referrals</h2>' +
+            '<div class="pt-link"><input readonly value="' + esc(j.link) + '"><button class="btn btn-primary" type="button" data-copy="' + esc(j.link) + '">Copy my link</button></div>' +
+            '<div class="pt-totals"><div><b>' + j.totals.referred + '</b><span>Referred</span></div><div><b>' + money(j.totals.earned) + '</b><span>Earned</span></div><div><b>' + money(j.totals.owed) + '</b><span>To be paid</span></div><div><b>' + money(j.totals.paid) + '</b><span>Paid</span></div></div>' +
+            (j.referrals.length ? '<table class="table"><thead><tr><th>Business</th><th>Referred</th><th>Status</th></tr></thead><tbody>' + j.referrals.map(function (r) {
+              return '<tr><td>' + esc(r.business || 'A business') + '</td><td>' + new Date(r.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + '</td><td>' + esc(ST[r.status] || r.status) + (r.status === 'earned' || r.status === 'paid' ? ' · ' + money(r.amount) : '') + '</td></tr>';
+            }).join('') + '</tbody></table>' : '<p class="muted">No referrals yet. Share your link and they&rsquo;ll show up here.</p>');
+          var cb = $('[data-copy]', box); cb.addEventListener('click', function () { navigator.clipboard && navigator.clipboard.writeText(cb.getAttribute('data-copy')); cb.textContent = 'Copied'; });
+        }).catch(function () { $('#pt-stats-sec').hidden = false; $('#pt-stats').innerHTML = '<p>Could not load your stats. Try again in a minute.</p>'; });
+    }
+    ptForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var f = ptForm.elements, m = $('.form-msg', ptForm);
+      if (f._hp.value) return;
+      if (!f.name.value.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.value.trim())) { msg(m, 'Please add your name and a valid email.', true); return; }
+      if (!f.agree.checked) { msg(m, 'Please accept the partner terms.', true); return; }
+      msg(m, 'Creating your link…');
+      fetch(api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'partner_signup', name: f.name.value.trim(), email: f.email.value.trim(), company: f.company.value.trim(), partner_kind: f.partner_kind.value, phone: f.phone.value.trim(), agree: true }) })
+        .then(function (r) { return r.json(); }).then(function (j) {
+          if (j.error) throw new Error(j.error);
+          ptForm.hidden = true; $('#pt-done').hidden = false; $('#pt-link').value = j.link;
+          if (j.existing) $('#pt-done p').textContent = 'You were already a partner, so here is your link again. We also re-sent your welcome email.';
+        }).catch(function (er) { msg(m, (er && er.message) || 'Something went wrong. Please email connect@datasparktech.com.', true); });
+    });
+    $('#pt-copy').addEventListener('click', function () { var i = $('#pt-link'); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(function () { $('#pt-copy').textContent = 'Copied'; }, function () { document.execCommand('copy'); }); });
   })();
 })();

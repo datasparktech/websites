@@ -60,12 +60,12 @@
 "h": "5541e7cb7e11"
 },
 "branding.html": {
-"d": "2026-12-02",
-"h": "b9ee0ad28090"
+"d": "2026-12-03",
+"h": "aa2db1d15a57"
 },
 "business-name-generator.html": {
-"d": "2026-12-02",
-"h": "0fcaec0f4a09"
+"d": "2026-12-03",
+"h": "3d7531d36e89"
 },
 "compare.html": {
 "d": "2026-11-28",
@@ -80,32 +80,32 @@
 "h": "cc5bfcc2dc18"
 },
 "email-signature-generator.html": {
-"d": "2026-12-02",
-"h": "cbbf0cf50d58"
+"d": "2026-12-03",
+"h": "ab16335daad9"
 },
 "flash-sale.html": {
-"d": "2026-12-02",
-"h": "d19b30b4772e"
+"d": "2026-12-03",
+"h": "7d20023e1db4"
 },
 "free-website.html": {
 "d": "2026-12-02",
 "h": "8d2295a0a22d"
 },
 "google-business-profile-management.html": {
-"d": "2026-12-02",
-"h": "0fc79671e685"
+"d": "2026-12-03",
+"h": "fae33a1417ab"
 },
 "index.html": {
-"d": "2026-12-02",
-"h": "e724915e1b6e"
+"d": "2026-12-03",
+"h": "655213ac81e4"
 },
 "industries.html": {
 "d": "2026-11-28",
 "h": "32384c045ba5"
 },
 "instant-preview.html": {
-"d": "2026-12-02",
-"h": "44f24352e8b9"
+"d": "2026-12-03",
+"h": "e4ee12083801"
 },
 "local-seo.html": {
 "d": "2026-12-02",
@@ -119,13 +119,17 @@
 "d": "2026-12-02",
 "h": "0e3f1119480f"
 },
+"partners.html": {
+"d": "2026-12-03",
+"h": "fb5a1c4959b1"
+},
 "preview.html": {
 "d": "2026-11-28",
 "h": "da3fc8de34af"
 },
 "pricing.html": {
-"d": "2026-12-02",
-"h": "5f20dedbefae"
+"d": "2026-12-03",
+"h": "7093cb20f459"
 },
 "privacy.html": {
 "d": "2026-12-02",
@@ -136,8 +140,8 @@
 "h": "b0cab5972645"
 },
 "qr-code-generator.html": {
-"d": "2026-12-02",
-"h": "0a1231d9acd7"
+"d": "2026-12-03",
+"h": "9f73c9a09f65"
 },
 "referral.html": {
 "d": "2026-11-28",
@@ -260,7 +264,7 @@
 "h": "e9d7e6b67e72"
 },
 "work.html": {
-"d": "2026-11-28",
-"h": "9470bc6c1a08"
+"d": "2026-12-03",
+"h": "5b54d0e41bb7"
 }
 }

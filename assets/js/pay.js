@@ -49,13 +49,16 @@
   document.querySelectorAll('[data-addon]').forEach(function (el) { el.addEventListener('input', renderAddonTotals); el.addEventListener('change', renderAddonTotals); });
 
   function payload(kind) {
-    var d = details(), p = { action: 'pay_checkout', item: kind, biz: d.biz, email: d.email, agree: true, consent: consent(), from: cfg.from || 'pay' };
+    var yr = $('#pp-' + kind) && $('#pp-' + kind).closest('.paycard') && $('#pp-' + kind).closest('.paycard').querySelector('[data-yearly]');
+    var d = details(), p = { action: 'pay_checkout', item: yr && yr.checked ? kind + '_year' : kind, biz: d.biz, email: d.email, agree: true, consent: consent(), from: cfg.from || 'pay' };
     if (kind === 'addons') p.addons = addonState().items;
     if (kind === 'invoice') { p.inv_amount = $('input[name=inv_amount]').value; p.inv_ref = ($('input[name=inv_ref]').value || '').trim(); p.inv_type = $('select[name=inv_type]').value; }
     return p;
   }
   function label(kind) {
     var card = $('#pp-' + kind).closest('.paycard'), price = card && parseFloat(card.dataset.price);
+    var yr = card && card.querySelector('[data-yearly]');
+    if (yr && yr.checked) return 'Subscribe: ' + fmt(round(parseFloat(yr.dataset.yearly) * (1 + TAX))) + '/year';
     if (kind === 'care' || kind === 'pro' || kind === 'template') return 'Subscribe: ' + fmt(round(price * (1 + TAX))) + '/month';
     if (kind === 'starter' || kind === 'flash') return 'Pay ' + fmt(round((price || cfg.flashPrice || 99) * (1 + TAX))) + ' securely';
     if (kind === 'invoice') return 'Pay invoice securely';
@@ -94,5 +97,6 @@
   } catch (e) {}
 
   ['starter', 'flash', 'care', 'pro', 'template', 'addons', 'invoice'].forEach(mount);
+  document.querySelectorAll('[data-yearly]').forEach(function (cb) { cb.addEventListener('change', function () { var card = cb.closest('.paycard'), b = card && card.querySelector('.pay-btn'); if (b) b.textContent = label(card.dataset.kind); }); });
   if ($('#ao-sub')) renderAddonTotals();
 })();

@@ -18,10 +18,27 @@ async function unsubLink(client: string, email: string) {
   const t = [...new Uint8Array(sig)].slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
   return `${UNSUB}?c=${client}&e=${encodeURIComponent(email.toLowerCase())}&t=${t}`;
 }
+// Marketing-style emails to people who aren't clients yet use the shared opt-out list (email_optouts).
+async function optoutLink(email: string) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode("unsub:" + email.toLowerCase()));
+  const t = [...new Uint8Array(sig)].slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
+  const e = btoa(email.toLowerCase()).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return `https://websites.datasparktech.com/unsubscribe.html?e=${e}&t=${t}`;
+}
+async function partnerDash(code: string) { // same token as intake partner_stats
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode("partner:" + code));
+  const k = [...new Uint8Array(sig)].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `https://websites.datasparktech.com/partners.html?code=${encodeURIComponent(code)}&k=${k}`;
+}
+const PROSPECT_KINDS = ["instant_preview", "instant_nudge"];
+const SITE = "https://websites.datasparktech.com";
+const safeUrl = (u: unknown) => /^https:\/\/websites\.datasparktech\.com\//.test(String(u || "")) ? String(u) : SITE + "/instant-preview.html";
 // Plain text from the client -> safe paragraphs with clickable links.
 const paras = (t: string) => String(t || "").trim().split(/\n{2,}/).map((p) => esc(p).replace(/(https?:\/\/[^\s<]+?)([.,;:!?)]*)(?=\s|<|$)/g, `<a href="$1" style="color:${BRAND}">$1</a>$2`).replace(/\n/g, "<br>"));
 
-type Mail = { subject: string; title: string; lines: string[]; button?: [string, string]; facts?: [string, string][]; optional?: boolean; client?: boolean; brand?: string; unsub?: string };
+type Mail = { subject: string; title: string; lines: string[]; button?: [string, string]; facts?: [string, string][]; optional?: boolean; client?: boolean; brand?: string; unsub?: string; unsubPost?: string };
 
 function build(kind: string, d: any): Mail | null {
   const biz = d.business || "your business";
@@ -99,6 +116,42 @@ function build(kind: string, d: any): Mail | null {
     case "request_reply": return { subject: `Re: ${String(d.subject || "your request").slice(0, 120)}`, title: "We replied to your request",
       lines: [`<b>${esc(d.subject || "Your request")}</b>`, ...paras(d.body), "You can reply or see the whole conversation in your portal under Requests & support."],
       button: ["Open my requests", PORTAL + "#requests"] };
+    case "instant_preview": return { subject: `Your website preview for ${biz}`, title: "Here's the website preview you made",
+      lines: [`Thanks for trying our instant preview for <b>${esc(biz)}</b>. Here's your link, so you can look again or show it to a partner:`,
+        "Want the real thing? We'll swap in your own services, photos, colors and reviews, set up Google, and launch it on your domain. Through December 31 the full build is $99 (normally $350), then $39/month for hosting, updates and support. You see the finished site before it goes live.",
+        `Ready? <a href="${SITE}/flash-sale.html?biz=${encodeURIComponent(biz)}&email=${encodeURIComponent(d.email || "")}#claim" style="color:${BRAND}">Claim your $99 website</a>, or just reply with any questions.`],
+      button: ["See my preview", safeUrl(d.link)] };
+    case "instant_nudge": return { subject: `Still thinking about a website for ${biz}?`, title: "Your preview is still here",
+      lines: [`A couple of days ago you made a website preview for <b>${esc(biz)}</b>. It's saved here whenever you want another look.`,
+        "If it helps, reply with your services, the areas you serve and a few photos, and we'll build your real custom preview within 24 hours, free. You only pay if you love it.",
+        "No pressure at all. This is the only reminder we'll send."],
+      button: ["See my preview", safeUrl(d.link)] };
+    case "checkin_30": return { optional: true, subject: `How's your new website doing, ${biz}?`, title: "A quick 30-day check-in",
+      lines: [`Your website has been live for about a month. How is it going?`,
+        "Need a change, a new photo or a price update? Open a request in your portal and we'll take care of it.",
+        "Happy with it? Two quick ways to help: ask your own customers for Google reviews with the Review booster in your portal, and if you know another business owner who needs a website, share your referral link. You earn $50 for every one who signs up."],
+      button: ["Open my portal", PORTAL] };
+    case "checkin_90": return { optional: true, subject: `3 months in: ideas to get more from your website`, title: "Your 90-day website check-in",
+      lines: [`Your website for <b>${esc(biz)}</b> has been live for about three months. A few ideas to get more calls from it:`,
+        "<b>Google Profile care ($29/month):</b> we post updates, reply to reviews and send you a monthly Google Maps report, so more nearby customers find you.",
+        "<b>Pro plan ($59/month):</b> take payments and bookings right on your site.",
+        "<b>Logo & brand kit ($99):</b> a polished logo, colors and social media images that match your site.",
+        "Interested in any of these, or just have a question? Reply to this email or open a request in your portal."],
+      button: ["Open my portal", PORTAL] };
+    case "partner_welcome": return { subject: "Welcome to the DataSpark referral partner program", title: `Welcome aboard, ${esc(d.name || "partner")}!`,
+      lines: ["Thanks for joining. Here's your personal referral link. Share it with any small business that needs a website:",
+        `<b>${esc(d.link || "")}</b>`,
+        "When someone you refer becomes a paying client, you earn $50. We email you each time a referral comes in, and pay out monthly once the client has paid.",
+        "Questions? Just reply to this email."],
+      button: ["See your partner page", safeUrl(d.dash)] };
+    case "partner_referral": return { subject: `New referral: ${biz}`, title: "You sent us a new referral 🎉",
+      lines: [`Hi ${esc(String(d.name || "there").split(" ")[0])}, <b>${esc(biz)}</b> just reached out to us through your partner link. Thank you!`,
+        "We'll take good care of them. When they become a paying client, you earn $50 and we'll email you."],
+      button: ["See my referrals", safeUrl(d.dash)] };
+    case "partner_earned": return { subject: `You earned ${money(d.amount || 50)}: ${biz} is now a client`, title: `You earned ${money(d.amount || 50)}!`,
+      lines: [`Good news: <b>${esc(biz)}</b>, who you referred, is now a paying DataSpark client.`,
+        "We pay partner rewards monthly. If we don't have your payment details yet, just reply to this email and tell us how you'd like to be paid."],
+      button: ["See my referrals", safeUrl(d.dash)] };
     case "test": return { subject: "Test email from your DataSpark portal", title: "Client emails are working ✅",
       lines: ["This is a test from the admin portal. If you can read this, client emails are set up correctly."], button: ["Open admin", PORTAL + "admin.html"] };
   }
@@ -120,10 +173,10 @@ ${m.client ? "" : `<p style="margin:18px 0 0;font-size:14px;color:#6b6780">Quest
 </div>
 ${m.client ? `<p style="font-size:12px;color:#8a869b;line-height:1.6;margin:16px 6px">Sent by ${esc(m.brand)}. You received this because you're a customer or contacted ${esc(m.brand)}. ${m.unsub ? `<a href="${m.unsub}" style="color:#8a869b">Unsubscribe</a>` : "Reply to opt out."}</p>`
   : m.brand && m.brand !== "DataSpark Tech" ? `<p style="font-size:12px;color:#8a869b;line-height:1.6;margin:16px 6px">${esc(m.brand)}<br>${foot.replace(/DataSpark Tech/g, esc(m.brand))}</p>`
-  : `<p style="font-size:12px;color:#8a869b;line-height:1.6;margin:16px 6px">DataSpark Tech LLC · Dallas, TX · <a href="mailto:connect@datasparktech.com" style="color:#8a869b">connect@datasparktech.com</a><br>${foot}</p>`}
+  : `<p style="font-size:12px;color:#8a869b;line-height:1.6;margin:16px 6px">DataSpark Tech LLC · Dallas, TX · <a href="mailto:connect@datasparktech.com" style="color:#8a869b">connect@datasparktech.com</a><br>${m.unsub ? `You're getting this because you made a preview on our website. <a href="${m.unsub}" style="color:#8a869b">Unsubscribe</a>` : foot}</p>`}
 </div></body></html>`;
 }
-const text = (m: Mail) => [m.title, "", ...m.lines.map((l) => l.replace(/<[^>]+>/g, "")), ...(m.facts || []).map(([k, v]) => `${k}: ${v.replace(/<[^>]+>/g, "")}`), "", m.button ? `${m.button[0]}: ${m.button[1]}` : "", "", m.client ? (m.unsub ? `Unsubscribe: ${m.unsub}` : "") : (m.brand && m.brand !== "DataSpark Tech" ? m.brand : "DataSpark Tech LLC · connect@datasparktech.com")].join("\n");
+const text = (m: Mail) => [m.title, "", ...m.lines.map((l) => l.replace(/<[^>]+>/g, "")), ...(m.facts || []).map(([k, v]) => `${k}: ${v.replace(/<[^>]+>/g, "")}`), "", m.button ? `${m.button[0]}: ${m.button[1]}` : "", "", m.client ? (m.unsub ? `Unsubscribe: ${m.unsub}` : "") : (m.brand && m.brand !== "DataSpark Tech" ? m.brand : "DataSpark Tech LLC · connect@datasparktech.com" + (m.unsub ? `\nUnsubscribe: ${m.unsub}` : ""))].join("\n");
 
 Deno.serve(async () => {
   const key = Deno.env.get("RESEND_API_KEY");
@@ -140,12 +193,19 @@ Deno.serve(async () => {
   const brands: Record<string, string> = {};
   if (ids.length) { const { data: cs } = await db.from("clients").select("id,white_label,brand_name").in("id", ids); for (const c of cs || []) if (c.white_label && c.brand_name) brands[c.id] = c.brand_name; }
   for (const row of rows || []) {
+    if (String(row.kind).startsWith("partner_") && row.data?.code) row.data = { ...row.data, dash: await partnerDash(String(row.data.code)) };
     const m = build(row.kind, row.data || {});
     if (m) {
       const biz = String(row.data?.business || "Your business").replace(/[<>"]/g, "").slice(0, 60);
       m.brand = m.client ? biz : (brands[row.client_id] || "DataSpark Tech");
       if (!m.client && m.brand !== "DataSpark Tech") { const rb = (x: string) => x.replace(/DataSpark Tech( LLC)?|DataSpark/g, esc(m.brand!)); m.subject = m.subject.replace(/DataSpark Tech( LLC)?|DataSpark/g, m.brand!); m.title = rb(m.title); m.lines = m.lines.map(rb); }
       if (row.kind === "newsletter" && row.client_id) m.unsub = await unsubLink(row.client_id, row.to_email);
+      if (PROSPECT_KINDS.includes(row.kind)) {
+        const { data: opt } = await db.from("email_optouts").select("email").eq("email", String(row.to_email).toLowerCase()).maybeSingle();
+        if (opt) { await db.from("email_outbox").update({ status: "skipped", last_error: "unsubscribed" }).eq("id", row.id); continue; }
+        m.unsub = await optoutLink(row.to_email);
+        m.unsubPost = m.unsub.replace(/^https:\/\/websites\.datasparktech\.com\/unsubscribe\.html\?e=/, "https://toptsrkvtjckqjeiplfa.supabase.co/functions/v1/sales-agent?unsub=");
+      }
     }
     if (!m) { await db.from("email_outbox").update({ status: "skipped", last_error: "unknown kind" }).eq("id", row.id); continue; }
     try {
@@ -153,7 +213,7 @@ Deno.serve(async () => {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": row.id },
         body: JSON.stringify({ from: m.brand !== "DataSpark Tech" ? `${m.brand!.replace(/[<>"]/g, "").slice(0, 60)} <connect@datasparktech.com>` : FROM, to: [row.to_email], reply_to: m.client && row.data?.reply_to ? row.data.reply_to : "connect@datasparktech.com", subject: m.subject, html: html(m), text: text(m),
-          ...(m.unsub ? { headers: { "List-Unsubscribe": `<${m.unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } } : {}),
+          ...(m.unsub ? { headers: { "List-Unsubscribe": `<${m.unsubPost || m.unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } } : {}),
           tags: [{ name: "kind", value: row.kind }] }),
       });
       const j = await r.json().catch(() => ({}));
