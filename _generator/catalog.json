@@ -3,7 +3,7 @@
   "id": "ada_audit",
   "kind": "one_time",
   "title": "Accessibility (ADA) Audit & Fixes",
-  "price": "149.00",
+  "price": 149.0,
   "every": null,
   "active": true
  },
@@ -11,7 +11,7 @@
   "id": "ada_monitor",
   "kind": "plan",
   "title": "Accessibility Monitoring",
-  "price": "19.00",
+  "price": 19.0,
   "every": "month",
   "active": true
  },
@@ -19,7 +19,7 @@
   "id": "ads_mgmt",
   "kind": "plan",
   "title": "Google & Facebook Ads Management",
-  "price": "199.00",
+  "price": 199.0,
   "every": "month",
   "active": true
  },
@@ -27,7 +27,7 @@
   "id": "assistant",
   "kind": "plan",
   "title": "AI Chat Assistant (Sparky)",
-  "price": "19.00",
+  "price": 19.0,
   "every": "month",
   "active": true
  },
@@ -35,7 +35,7 @@
   "id": "booking",
   "kind": "plan",
   "title": "Online Booking Add-on",
-  "price": "15.00",
+  "price": 15.0,
   "every": "month",
   "active": true
  },
@@ -43,7 +43,7 @@
   "id": "brand_starter",
   "kind": "one_time",
   "title": "Logo & Brand Starter Kit",
-  "price": "99.00",
+  "price": 99.0,
   "every": null,
   "active": true
  },
@@ -51,7 +51,7 @@
   "id": "branding",
   "kind": "one_time",
   "title": "Branding Kit",
-  "price": "249.00",
+  "price": 249.0,
   "every": null,
   "active": true
  },
@@ -59,7 +59,7 @@
   "id": "care",
   "kind": "plan",
   "title": "Care Plan",
-  "price": "39.00",
+  "price": 39.0,
   "every": "month",
   "active": true
  },
@@ -67,7 +67,7 @@
   "id": "care_any",
   "kind": "plan",
   "title": "Website Care (any site)",
-  "price": "29.00",
+  "price": 29.0,
   "every": "month",
   "active": true
  },
@@ -75,7 +75,7 @@
   "id": "care_year",
   "kind": "plan",
   "title": "Care Plan (yearly)",
-  "price": "390.00",
+  "price": 390.0,
   "every": "year",
   "active": true
  },
@@ -83,7 +83,7 @@
   "id": "content",
   "kind": "plan",
   "title": "Blog & Content",
-  "price": "99.00",
+  "price": 99.0,
   "every": "month",
   "active": true
  },
@@ -91,7 +91,7 @@
   "id": "extra_page",
   "kind": "addon",
   "title": "Extra Page",
-  "price": "50.00",
+  "price": 50.0,
   "every": null,
   "active": true
  },
@@ -99,7 +99,7 @@
   "id": "flash",
   "kind": "one_time",
   "title": "Flash Sale Website",
-  "price": "99.00",
+  "price": 99.0,
   "every": null,
   "active": true
  },
@@ -107,7 +107,7 @@
   "id": "gbp",
   "kind": "addon",
   "title": "Google Business Profile Setup",
-  "price": "75.00",
+  "price": 75.0,
   "every": null,
   "active": true
  },
@@ -115,7 +115,7 @@
   "id": "gbp_care",
   "kind": "plan",
   "title": "Google Profile Care",
-  "price": "29.00",
+  "price": 29.0,
   "every": "month",
   "active": true
  },
@@ -123,7 +123,7 @@
   "id": "gbp_mgmt",
   "kind": "plan",
   "title": "Google Business Profile Management",
-  "price": "49.00",
+  "price": 49.0,
   "every": "month",
   "active": true
  },
@@ -131,7 +131,7 @@
   "id": "listings",
   "kind": "plan",
   "title": "Business Listings Sync",
-  "price": "29.00",
+  "price": 29.0,
   "every": "month",
   "active": true
  },
@@ -139,7 +139,7 @@
   "id": "logo",
   "kind": "addon",
   "title": "Simple Text Logo",
-  "price": "75.00",
+  "price": 75.0,
   "every": null,
   "active": true
  },
@@ -147,7 +147,7 @@
   "id": "m365_setup",
   "kind": "one_time",
   "title": "Microsoft 365 Setup",
-  "price": "49.00",
+  "price": 49.0,
   "every": null,
   "active": true
  },
@@ -155,7 +155,7 @@
   "id": "migration",
   "kind": "one_time",
   "title": "Website & Email Move",
-  "price": "99.00",
+  "price": 99.0,
   "every": null,
   "active": true
  },
@@ -163,7 +163,7 @@
   "id": "pro",
   "kind": "plan",
   "title": "Pro Plan",
-  "price": "59.00",
+  "price": 59.0,
   "every": "month",
   "active": true
  },
@@ -171,7 +171,7 @@
   "id": "pro_year",
   "kind": "plan",
   "title": "Pro Plan (yearly)",
-  "price": "590.00",
+  "price": 590.0,
   "every": "year",
   "active": true
  },
@@ -179,7 +179,7 @@
   "id": "receptionist",
   "kind": "plan",
   "title": "AI Phone Receptionist",
-  "price": "79.00",
+  "price": 79.0,
   "every": "month",
   "active": true
  },
@@ -187,7 +187,7 @@
   "id": "reputation",
   "kind": "plan",
   "title": "Reviews & Reputation",
-  "price": "39.00",
+  "price": 39.0,
   "every": "month",
   "active": true
  },
@@ -195,7 +195,7 @@
   "id": "rush",
   "kind": "addon",
   "title": "Rush Delivery",
-  "price": "100.00",
+  "price": 100.0,
   "every": null,
   "active": true
  },
@@ -203,7 +203,7 @@
   "id": "seo",
   "kind": "plan",
   "title": "Local SEO",
-  "price": "149.00",
+  "price": 149.0,
   "every": "month",
   "active": true
  },
@@ -211,7 +211,7 @@
   "id": "social",
   "kind": "plan",
   "title": "Social Media Posts",
-  "price": "99.00",
+  "price": 99.0,
   "every": "month",
   "active": true
  },
@@ -219,7 +219,7 @@
   "id": "starter",
   "kind": "one_time",
   "title": "Starter Website",
-  "price": "350.00",
+  "price": 350.0,
   "every": null,
   "active": true
  },
@@ -227,7 +227,7 @@
   "id": "starter_bundle",
   "kind": "one_time",
   "title": "New Business Starter Bundle",
-  "price": "299.00",
+  "price": 299.0,
   "every": null,
   "active": true
  },
@@ -235,7 +235,7 @@
   "id": "store_build",
   "kind": "one_time",
   "title": "Online Store Build",
-  "price": "699.00",
+  "price": 699.0,
   "every": null,
   "active": true
  },
@@ -243,7 +243,7 @@
   "id": "store_monthly",
   "kind": "plan",
   "title": "Online Store Plan",
-  "price": "79.00",
+  "price": 79.0,
   "every": "month",
   "active": true
  },
@@ -251,7 +251,7 @@
   "id": "template",
   "kind": "plan",
   "title": "Template Plan",
-  "price": "19.00",
+  "price": 19.0,
   "every": "month",
   "active": true
  },
@@ -259,7 +259,7 @@
   "id": "workspace_setup",
   "kind": "one_time",
   "title": "Google Workspace Setup",
-  "price": "49.00",
+  "price": 49.0,
   "every": null,
   "active": true
  }
