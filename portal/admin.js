@@ -1129,7 +1129,7 @@
               h('h1', {}, c.business_name, DS.badge(c.status)),
               h('p', { class: 'sub' }, c.contact_name ? c.contact_name + ' · ' : '', h('a', { href: 'mailto:' + c.email, text: c.email }), c.phone ? ' · ' : '', c.phone ? h('a', { href: 'tel:' + c.phone, text: c.phone }) : null)),
             h('div', { class: 'quick' },
-              h('a', { class: 'btn ghost sm', href: 'mailto:' + c.email, text: 'Email' }),
+              h('button', { class: 'btn ghost sm', text: 'Email', onclick: function () { emailClient(c, { sent: function () { reload(); } }); } }),
               h('button', { class: 'btn ghost sm', text: 'Portal invite', onclick: function () { inviteForm(c); } }),
               h('button', { class: 'btn ghost sm', text: '+ Invoice', onclick: function () { invoiceForm(c.id, null, function () { reload('billing'); }); } }),
               h('button', { class: 'btn ghost sm', text: 'Record payment', onclick: function () { paymentForm(c.id, null, function () { reload('billing'); }); } }),
@@ -1169,7 +1169,8 @@
             pays.filter(isIncome).forEach(function (p) { add(p.created_at, 'money', 'Payment received · ' + DS.money(p.amount), p.note || p.method || '', function () { reload('billing'); }, 'ok'); });
             quotes.forEach(function (x) { add(x.created_at, 'money', 'Quote ' + (x.number || '') + ': ' + x.title, x.status, function () { reload('quotes'); }); if (x.accepted_at) add(x.accepted_at, 'money', 'Quote ' + (x.number || '') + ' accepted by ' + (x.accepted_name || 'client'), DS.money(x.total), function () { reload('quotes'); }, 'ok'); });
             approvals.forEach(function (a) { add(a.signed_at, 'website', 'Approved & signed' + (a.sites ? ': ' + a.sites.name : ''), (a.signer_name || '') + ' · ' + (a.price_text || ''), function () { reload('overview'); }, 'ok'); });
-            act.forEach(function (a) { add(a.created_at, 'website', String(a.action || '').replace(/_/g, ' ') + (a.sites ? ' · ' + a.sites.name : ''), '', null); });
+            act.forEach(function (a) { var d = a.detail || {}; if (a.action === 'email_sent') return add(a.created_at, 'email', (d.label || 'Email') + ' → ' + (d.to || ''), (d.subject || '') + (d.by ? ' · sent by ' + d.by : ''), null);
+              add(a.created_at, 'website', String(a.action || '').replace(/_/g, ' ') + (a.sites ? ' · ' + a.sites.name : ''), '', null); });
             notes.forEach(function (n) { add(n.created_at, 'notes', 'Note', (n.body || '').slice(0, 160), function () { reload('notes'); }); });
             docs.forEach(function (d) { add(d.created_at, 'notes', 'File: ' + (d.name || d.kind || 'document'), d.uploaded_by_client ? 'Uploaded by client' : 'Uploaded by us', function () { reload('notes'); }); });
             tasks.filter(function (t) { return t.completed_at; }).forEach(function (t) { add(t.completed_at, 'notes', 'Task done: ' + t.title, '', function () { reload('tasks'); }, 'ok'); });
@@ -1860,11 +1861,11 @@
         var text = 'Hi ' + ((c && (c.contact_name || c.business_name)) || 'there') + ',\n\n' + (od ? 'A friendly reminder that invoice ' + i.number + ' for ' + DS.money(i.total) + ' was due on ' + DS.date(i.due_date) + '.' : 'Here’s invoice ' + i.number + ' for ' + DS.money(i.total) + (i.due_date ? ', due ' + DS.date(i.due_date) : '') + '.') +
           '\n\n' + i.description + '\n\nYou can pay online in seconds by card, Apple Pay or Google Pay:\n' + (i.pay_link || ('https://websites.datasparktech.com/pay.html?inv=' + encodeURIComponent(i.number) + '&amt=' + Number(i.total).toFixed(2) + (c ? '&biz=' + encodeURIComponent(c.business_name) + '&email=' + encodeURIComponent(c.email) : ''))) +
           '\n\nOr sign in to your client portal: https://websites.datasparktech.com/portal/\n\nThank you!\nDataSpark Tech LLC';
-        var ta = h('textarea', { style: 'min-height:240px' }); ta.value = text;
-        var mark = async function () { try { await q(sb.from('invoices').update({ last_reminded_at: new Date().toISOString(), reminder_count: (i.reminder_count || 0) + 1 }).eq('id', i.id)); } catch (e) {} };
-        var m = DS.modal((od ? 'Payment reminder: ' : 'Send invoice: ') + i.number, h('div', {}, i.last_reminded_at ? h('p', { class: 'small muted', text: 'Last reminded ' + DS.when(i.last_reminded_at) + ' (' + i.reminder_count + ' total)' }) : null, ta),
-          [h('button', { class: 'btn ghost', text: 'Copy', onclick: function () { copy(ta.value); mark(); } }),
-           h('a', { class: 'btn', href: '#', text: 'Open in email', onclick: function (e) { e.preventDefault(); mark().then(function () { m.remove(); done && done(); }); location.href = 'mailto:' + encodeURIComponent((c && c.email) || '') + '?subject=' + encodeURIComponent((od ? 'Reminder: ' : '') + 'Invoice ' + i.number + ' - DataSpark Tech') + '&body=' + encodeURIComponent(ta.value); } })]);
+        c = Object.assign({ id: i.client_id }, c || {});
+        if (!c.email) return DS.toast('This client has no email address. Add one in Edit client.', true);
+        emailClient(c, { kind: 'invoice_reminder', invoice_id: i.id, title: (od ? 'Payment reminder: ' : 'Send invoice: ') + i.number, tall: true,
+          subject: (od ? 'Reminder: ' : '') + 'Invoice ' + i.number + ' - DataSpark Tech', body: text,
+          note: i.last_reminded_at ? 'Last reminded ' + DS.when(i.last_reminded_at) + ' (' + (i.reminder_count || 1) + ' so far).' : null, sent: function () { done && done(); } });
       }
 
       async function provisionForm(c, done) {
@@ -1906,13 +1907,31 @@
         } }));
       }
 
+      // Email a client from the portal (sent from connect@datasparktech.com, logged on the client's Timeline). No mail app needed.
+      function emailClient(c, o) {
+        o = o || {};
+        if (!c || !c.email) return DS.toast('This client has no email address. Add one in Edit client.', true);
+        var subj = h('input', { value: o.subject || '', maxlength: 200 });
+        var ta = h('textarea', { style: 'min-height:' + (o.tall ? 300 : 200) + 'px' }); ta.value = o.body || ('Hi ' + (String(c.contact_name || '').trim().split(/\s+/)[0] || 'there') + ',\n\n');
+        var send = h('button', { class: 'btn', text: 'Send email', onclick: async function () {
+          if (o.confirm && !window.confirm(o.confirm)) return;
+          send.disabled = true; send.textContent = 'Sending…';
+          try { var j = await callFn('support', { action: 'client_email', client_id: c.id, kind: o.kind || 'note', invoice_id: o.invoice_id || null, subject: subj.value, body: ta.value }); m.remove(); DS.toast('Email sent to ' + j.to); o.sent && o.sent(); }
+          catch (e) { DS.err(e); send.disabled = false; send.textContent = 'Send email'; }
+        } });
+        var m = DS.modal(o.title || ('Email ' + c.business_name), h('div', {},
+          h('p', { class: 'small muted', text: 'To ' + c.email + ' · from ' + (c.white_label && c.brand_name ? c.brand_name : 'DataSpark Tech') + ' <connect@datasparktech.com> · replies come to connect@datasparktech.com' }),
+          o.note ? h('p', { class: 'small note', text: o.note }) : null, F('Subject', subj), F('Message', ta)),
+          [h('button', { class: 'btn ghost', text: 'Copy text', onclick: function () { copy(ta.value); } }), send]);
+        if (o.wide) m.querySelector('.modal').style.maxWidth = '720px';
+        setTimeout(function () { if (!o.body) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }, 50);
+        return m;
+      }
+
       function inviteForm(c) {
         var subject = 'Your DataSpark Tech client portal';
         var text = 'Hi ' + (c.contact_name || c.business_name) + ',\n\nYour client portal is ready. You can track your website, update your content, send requests and see your invoices there.\n\n1. Go to ' + PORTAL + '\n2. Enter this email: ' + c.email + '\n3. Click the sign-in link we email you (no password needed).\n\nQuestions? Just reply to this email.\n\nDataSpark Tech LLC\nconnect@datasparktech.com';
-        var ta = h('textarea', { style: 'min-height:220px' }); ta.value = text;
-        DS.modal('Portal invite', h('div', {}, h('p', { class: 'small muted', text: 'Opens in your email app so it comes from you. Edit as needed.' }), ta),
-          [h('button', { class: 'btn ghost', text: 'Copy text', onclick: function () { copy(ta.value); } }),
-           h('a', { class: 'btn', href: '#', text: 'Open in email', onclick: function (e) { e.preventDefault(); location.href = 'mailto:' + encodeURIComponent(c.email) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(ta.value); } })]);
+        emailClient(c, { kind: 'portal_invite', title: 'Portal invite', subject: subject, body: text });
       }
 
       async function invoiceForm(clientId, i, done) {
@@ -2032,7 +2051,7 @@
             h('button', { class: 'btn ghost', text: 'Build handover text', onclick: function () { build().catch(DS.err); } })),
           out, h('p', { class: 'small muted', text: 'Handover text includes passwords. Email is not encrypted, so sharing in the portal is safer. Revealing passwords here is logged.' })),
           [h('button', { class: 'btn ghost', text: 'Copy', onclick: function () { if (out.value) copy(out.value, 'Handover copied'); } }),
-           h('a', { class: 'btn ghost', href: '#', text: 'Open in email', onclick: function (e) { e.preventDefault(); if (!out.value) return DS.toast('Build the text first', true); location.href = 'mailto:' + encodeURIComponent(c.email) + '?subject=' + encodeURIComponent('Your website handover - DataSpark Tech') + '&body=' + encodeURIComponent(out.value); } })]);
+           h('button', { class: 'btn ghost', text: 'Email it', onclick: function () { if (!out.value) return DS.toast('Build the text first', true); emailClient(c, { kind: 'handover', title: 'Email handover', subject: 'Your website handover - DataSpark Tech', body: out.value, wide: true, tall: true, note: 'This text may include passwords. Sharing logins in the portal is safer than email.', confirm: 'Send this handover by email? If it includes passwords, they travel in plain email. Sharing in the portal is safer.' }); } })]);
         m.querySelector('.modal').style.maxWidth = '720px';
       }
 

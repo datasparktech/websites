@@ -123,14 +123,15 @@ async function handleRequest(b: any, who: { id: string; email: string }) {
 }
 
 // One-off emails to a lead (someone who contacted us), sent from the admin portal and logged on the lead.
-function plainEmail(bodyHtml: string) {
+function plainEmail(bodyHtml: string, brand?: string | null, footer?: string) {
+  if (brand) return `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f4f2fa"><div style="max-width:600px;margin:0 auto;padding:28px 12px"><div style="background:#fff;border-radius:14px;border:1px solid #e6e1f3;padding:24px 28px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1d1a2b"><p style="margin:0 0 16px;font-weight:800;font-size:18px;color:#5B2EC9">${esc(brand)}</p>${bodyHtml}<p style="margin:0">${esc(brand)}</p></div></div></body></html>`;
   return `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f4f2fa">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f2fa;padding:28px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e6e1f3">
 <tr><td style="padding:22px 28px;border-bottom:1px solid #eeeaf7"><img src="${LOGO}" width="210" alt="DataSpark Tech" style="display:block;border:0;height:auto"></td></tr>
 <tr><td style="padding:22px 28px 6px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1d1a2b">${bodyHtml}
 <p style="margin:0 0 4px">DataSpark Tech</p><p style="margin:0 0 18px;color:#6b6585;font-size:13px"><a href="https://websites.datasparktech.com" style="color:#5B2EC9">websites.datasparktech.com</a> &middot; <a href="mailto:connect@datasparktech.com" style="color:#5B2EC9">connect@datasparktech.com</a></p></td></tr>
-<tr><td style="padding:14px 28px;background:#faf9fd;border-top:1px solid #eeeaf7;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;color:#6b6585">You're receiving this because you contacted DataSpark Tech. Just reply to this email to reach us.</td></tr>
+<tr><td style="padding:14px 28px;background:#faf9fd;border-top:1px solid #eeeaf7;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;color:#6b6585">${footer || "You're receiving this because you contacted DataSpark Tech. Just reply to this email to reach us."}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 async function handleLeadEmail(b: any, who: { id: string; email: string }) {
@@ -162,6 +163,38 @@ async function handleLeadEmail(b: any, who: { id: string; email: string }) {
   return json({ ok: true, id: j.id, to });
 }
 
+// One-off email to a client from the admin portal (invoice reminder, portal invite, handover, or a free-form note).
+const CLIENT_KINDS: Record<string, string> = { note: "Email", invoice_reminder: "Invoice reminder", portal_invite: "Portal invite", handover: "Handover" };
+async function handleClientEmail(b: any, who: { id: string; email: string }) {
+  const { data: c } = await db.from("clients").select("id,business_name,email,white_label,brand_name").eq("id", String(b.client_id || "")).maybeSingle();
+  if (!c) return json({ error: "Client not found" }, 404);
+  const to = String(b.to || c.email || "").trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(to)) return json({ error: "This client has no valid email address. Add one in Edit client." }, 400);
+  const subject = String(b.subject || "").trim().slice(0, 200);
+  // the template adds its own sign-off, so drop a trailing "DataSpark Tech (LLC)" line from the text
+  const body = String(b.body || "").trim().slice(0, 15000).replace(/\n+\s*(DataSpark Tech( LLC)?|The DataSpark (Tech )?team)\s*$/i, "").trim();
+  if (subject.length < 2 || body.length < 2) return json({ error: "Add a subject and a message." }, 400);
+  const kind = CLIENT_KINDS[b.kind] ? String(b.kind) : "note";
+  const key = Deno.env.get("RESEND_API_KEY");
+  if (!key) return json({ error: "Email isn't set up (RESEND_API_KEY)." }, 500);
+  const brand = c.white_label && c.brand_name ? String(c.brand_name).replace(/[<>"]/g, "").slice(0, 60) : null;
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: `${brand || "DataSpark Tech"} <connect@datasparktech.com>`, to: [to], reply_to: "connect@datasparktech.com", subject,
+      html: plainEmail(toHtml(body), brand, "This is an email about your account with DataSpark Tech. Just reply to reach us."),
+      text: `${body}\n\n${brand || "DataSpark Tech\nwebsites.datasparktech.com - connect@datasparktech.com"}`, tags: [{ name: "kind", value: "client_" + kind }] }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) return json({ error: `Email didn't send: ${j.message || r.status}` }, 502);
+  // Logged on the client (shows in the Timeline). Handover text can contain passwords, so its body is never stored.
+  await db.from("activity").insert({ client_id: c.id, actor: who.id, action: "email_sent", detail: { kind, label: CLIENT_KINDS[kind], subject, to, by: who.email, id: j.id || null, ...(kind === "handover" ? {} : { body: body.slice(0, 2000) }) } });
+  if (kind === "invoice_reminder" && b.invoice_id) {
+    const { data: inv } = await db.from("invoices").select("id,reminder_count").eq("id", String(b.invoice_id)).eq("client_id", c.id).maybeSingle();
+    if (inv) await db.from("invoices").update({ last_reminded_at: new Date().toISOString(), reminder_count: (inv.reminder_count || 0) + 1 }).eq("id", inv.id);
+  }
+  return json({ ok: true, id: j.id, to });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
@@ -172,6 +205,7 @@ Deno.serve(async (req) => {
   // request thread the client sees in their portal and also emailed to them (request_reply email, queued by a trigger).
   if (b.request_id) return handleRequest(b, who);
   if (b.action === "lead_email" || b.action === "lead_emails") return handleLeadEmail(b, who);
+  if (b.action === "client_email") return handleClientEmail(b, who);
 
   const id = Number(b.ticket_id);
   const { data: t } = await db.from("support_tickets").select("*").eq("id", id).maybeSingle();
