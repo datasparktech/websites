@@ -43,7 +43,7 @@
 
       var myRole = 'owner';
       if (client.owner_user !== session.user.id) { var mm = await q(sb.from('client_members').select('role').eq('client_id', client.id).eq('user_id', session.user.id)); myRole = (mm[0] || {}).role || 'staff'; }
-      var HIDE = myRole === 'staff' ? ['invoicing', 'billing', 'quotes', 'logins', 'referrals', 'account'] : [];
+      var HIDE = myRole === 'staff' ? ['services', 'invoicing', 'billing', 'quotes', 'logins', 'referrals', 'account'] : [];
       // Website-only tools are hidden for customers who only have a domain or hosting with us.
       if (!sites.length) HIDE = HIDE.concat(['leads', 'start', 'health', 'assistant', 'edit', 'report', 'reviews', 'social', 'newsletter', 'invoicing', 'quotes']);
       var isPro = sites.some(function (s) { return s.plan === 'pro'; });
@@ -51,7 +51,7 @@
         { group: 'My website' }, { id: 'overview', label: sites.length ? 'My website' : 'Overview' }, { id: 'start', label: 'Get started' }, { id: 'health', label: 'Site health' }, { id: 'edit', label: 'Edit content' }, { id: 'files', label: 'Files' },
         { group: 'Grow my business' }, { id: 'leads', label: 'Leads' }, { id: 'assistant', label: 'Chat assistant' }, { id: 'reviews', label: 'Review booster' }, { id: 'social', label: 'Social posts' },
         { id: 'newsletter', label: 'Newsletter', tag: isPro ? null : 'Pro' }, { id: 'invoicing', label: 'Invoice customers', tag: isPro ? null : 'Pro' }, { id: 'report', label: 'Monthly report' },
-        { group: 'Billing & services' }, { id: 'billing', label: 'Billing & plan' }, { id: 'quotes', label: 'Quotes' }, { id: 'domains', label: 'Domains' }, { id: 'hosting', label: 'Hosting' },
+        { group: 'Billing & services' }, { id: 'services', label: 'Add services' }, { id: 'billing', label: 'Billing & plan' }, { id: 'quotes', label: 'Quotes' }, { id: 'domains', label: 'Domains' }, { id: 'hosting', label: 'Hosting' },
         { group: 'Account' }, { id: 'team', label: 'Team' }, { id: 'logins', label: 'My logins' }, { id: 'referrals', label: 'Refer & earn $50' }, { id: 'account', label: 'Ownership & account' },
         { group: 'Help' }, { id: 'requests', label: 'Requests & support' }, { id: 'help', label: 'Help' }
       ].filter(function (n) { return !n.id || HIDE.indexOf(n.id) < 0; }), function (id, main) { return VIEWS[id](main); }, searchBox());
@@ -141,6 +141,12 @@
         var j = await r.json().catch(function () { return {}; });
         if (!r.ok || j.error) throw new Error(j.error || ('Something went wrong (' + r.status + ')'));
         return j;
+      }
+      // back from Stripe after ordering a service in Add services
+      var orderBack = new URLSearchParams(location.search).get('order');
+      if (orderBack) {
+        history.replaceState(null, '', location.pathname + '#services');
+        fn('portal-shop', { action: 'confirm', session_id: orderBack }).then(function (j) { var o = (j.orders || [])[0]; DS.toast(o && o.status === 'paid' ? 'Thank you! ' + o.name + ' is ordered. We\u2019ll email you within 1 business day.' : 'Thanks! Your payment is processing. It will show here shortly.'); if (location.hash === '#services') nav.select('services'); }).catch(function () {});
       }
       // back from Stripe after turning on autopay
       var apBack = new URLSearchParams(location.search).get('autopay');
@@ -760,6 +766,120 @@
             emailPrefsCard(), pushCard());
         },
 
+        // ================= ADD SERVICES (portal shop: prefilled checkout, back to the portal) =================
+        services: async function (main, openItem) {
+          var cat = window.__dsCatalog || (window.__dsCatalog = await fn('portal-shop', { action: 'catalog' }));
+          var orders = await q(sb.from('service_orders').select('*').eq('client_id', client.id).order('created_at', { ascending: false }));
+          if (orders.some(function (o) { return o.status === 'pending' && o.stripe_session_id; })) {
+            try { var cf = await fn('portal-shop', { action: 'confirm', client_id: client.id }); if (cf.orders.some(function (o) { return o.status === 'paid'; })) orders = await q(sb.from('service_orders').select('*').eq('client_id', client.id).order('created_at', { ascending: false })); } catch (e) { /* shows as pending */ }
+          }
+          var owned = {}; orders.forEach(function (o) { if (['paid', 'included', 'active'].indexOf(o.status) >= 0) owned[o.item] = o; });
+          var canPay = myRole === 'owner' || myRole === 'admin';
+          var price = function (it) { return '$' + it.price + (it.every ? '/' + (it.every === 'year' ? 'yr' : 'mo') : '') + (it.price ? ' + tax' : ''); };
+          var ST = { pending: ['warn', 'Waiting for payment'], paid: ['ok', 'Paid, we’re on it'], included: ['ok', 'Included, we’re on it'], active: ['ok', 'Active'], cancelled: ['muted', 'Not completed'] };
+          var mine = orders.filter(function (o) { return o.status !== 'cancelled' || Date.now() - new Date(o.created_at).getTime() < 3 * 864e5; });
+          var groups = {}; cat.items.forEach(function (it) { (groups[it.group] = groups[it.group] || []).push(it); });
+          var GROUP_TITLE = { Grow: 'Get more customers', Website: 'Website add-ons', Brand: 'Logo & branding', Email: 'Business email' };
+
+          function order(it) {
+            if (!canPay) return DS.toast('Only the account owner can add paid services. Ask them, or open a request.', true);
+            var form = h('form', {});
+            var agree = h('input', { type: 'checkbox', name: 'agree', required: true });
+            var fields = [];
+            if (it.id === 'assistant') {
+              var biz = (sites[0] && sites[0].content && sites[0].content.business) || {};
+              var hrs = (biz.hours || []).map(function (x) { return x.days + ': ' + x.time; }).join('\n');
+              var svc = ((sites[0] && sites[0].content && sites[0].content.services) || []).map(function (x) { return x.name + (x.price ? ' - ' + x.price : ''); }).join('\n');
+              var ta = function (name, rows, ph, val) { var t = h('textarea', { name: name, rows: rows, maxlength: 3000, placeholder: ph || '' }); t.value = val || ''; return t; };
+              var sel = function (name, opts) { return h('select', { name: name }, opts.map(function (o) { return h('option', { text: o }); })); };
+              fields = [
+                h('p', { class: 'muted', text: 'Tell us how Sparky should help. We set it up from your answers, so there’s no back-and-forth. We filled in what we already know; change anything.' }),
+                DS.field('1. Main goal', sel('goal', ['Answer questions and collect leads', 'Answer questions only', 'Collect leads (name, phone, what they need)', 'Book appointments', 'All of the above'])),
+                DS.field('2. Top 5 questions customers ask, with your answers', ta('faqs', 6, 'Q: Do you work weekends?\nA: Yes, Saturdays 8am to 2pm.\n\nQ: Are estimates free?\nA: Yes.')),
+                DS.field('3. Services and prices Sparky may mention', ta('services', 4, 'Drain cleaning - from $99', svc)),
+                DS.field('4. Business hours and service area', ta('hours', 3, 'Mon-Fri 7am-6pm. Dallas, Plano, Irving.', hrs + (hrs && biz.address && biz.address.city ? '\nArea: ' + biz.address.city : ''))),
+                DS.field('5. Anything Sparky must never say or promise', ta('never', 2, 'Never quote exact prices for repairs. Never promise same-day service.')),
+                DS.field('6. When someone wants help, how should we reach you?', sel('handoff', ['Email me', 'Text me', 'Call me', 'Email and text me'])),
+                DS.field('Your email or phone for those messages', h('input', { name: 'handoff_contact', maxlength: 200, value: client.email || prof.email })),
+                DS.field('7. Tone', sel('tone', ['Friendly', 'Professional', 'Casual'])),
+                DS.field('8. Languages', sel('languages', ['English', 'Spanish', 'English and Spanish'])),
+                DS.field('9. Assistant name', h('input', { name: 'name', maxlength: 40, value: 'Sparky' })),
+                DS.field('Greeting', h('input', { name: 'greeting', maxlength: 200, value: 'Hi! How can I help?' })),
+                DS.field('10. Anything else we should know?', ta('other', 3, ''))
+              ];
+            } else {
+              fields = [h('p', { class: 'muted', text: it.blurb }), DS.field('Anything we should know? (optional)', h('textarea', { name: 'note', rows: 3, maxlength: 2000, placeholder: 'Goals, deadlines, links, who to contact...' }))];
+            }
+            var included = it.id === 'assistant' && isPro;
+            form.append.apply(form, fields.concat([h('label', { class: 'f', style: 'flex-direction:row;gap:8px;align-items:flex-start' }, agree, h('span', {}, 'I agree to the ', h('a', { href: '../terms.html', target: '_blank', rel: 'noopener', text: 'Website Services Terms' }), included ? '.' : (it.every ? '. Billed ' + price(it) + ', cancel any time.' : '. One-time ' + price(it) + '.')))]));
+            var go = h('button', { class: 'btn', type: 'button', text: included ? 'Add it (included with Pro)' : 'Continue to secure checkout' });
+            var m = DS.modal(it.name + ' · ' + (included ? 'included with Pro' : price(it)), form, go);
+            go.onclick = async function () {
+              if (!form.reportValidity()) return;
+              var d = DS.formData(form), intake = {};
+              if (it.id === 'assistant') ['goal', 'faqs', 'services', 'hours', 'never', 'handoff', 'handoff_contact', 'tone', 'languages', 'name', 'greeting', 'other'].forEach(function (k) { if (d[k]) intake[k] = d[k]; });
+              go.disabled = true; go.textContent = included ? 'Adding...' : 'Opening checkout...';
+              try {
+                var j = await fn('portal-shop', { action: 'checkout', client_id: client.id, item: it.id, intake: intake, note: d.note || '', agree: !!d.agree });
+                if (j.url) { location.href = j.url; return; }
+                m.remove(); DS.toast('Added! We’ll set it up and email you within 1 business day.'); VIEWS.services(main);
+              } catch (e) { DS.err(e); go.disabled = false; go.textContent = included ? 'Add it (included with Pro)' : 'Continue to secure checkout'; }
+            };
+          }
+
+          var cards = Object.keys(groups).map(function (g) {
+            return h('div', { class: 'card' }, h('h2', { text: GROUP_TITLE[g] || g }), h('div', { class: 'grid g3' }, groups[g].map(function (it) {
+              var have = owned[it.id], inc = it.id === 'assistant' && isPro;
+              return h('div', { class: 'svc-card', style: 'border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px' },
+                h('b', { text: it.name }), h('span', { class: 'small muted', text: it.blurb }),
+                h('div', { style: 'margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap' },
+                  h('span', { style: 'font-weight:700', text: inc ? 'Included with Pro' : price(it) }),
+                  have && it.every ? h('span', { class: 'badge ok', text: 'You have this' }) : h('button', { class: 'btn sm', text: 'Add', onclick: function () { order(it); } })),
+                it.page ? h('a', { class: 'small', href: '../' + it.page + '.html', target: '_blank', rel: 'noopener', text: 'Details' }) : null);
+            })));
+          });
+
+          // hosting and domains, prefilled from the account
+          var hostType = h('select', {}, h('option', { value: 'static', text: 'Website hosting' }), h('option', { value: 'wordpress', text: 'WordPress hosting' }));
+          var hosting = h('div', { class: 'card' }, h('h2', { text: 'Hosting' }), h('p', { class: 'small muted', text: 'Already have a website somewhere else? Host it with us. Free SSL. Your details are filled in for you.' }),
+            DS.field('Type', hostType),
+            h('div', { class: 'grid g3' }, [['starter', 'Starter', 5], ['business', 'Business', 12], ['pro', 'Pro', 25]].map(function (t) {
+              return h('div', { style: 'border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;justify-content:space-between;align-items:center;gap:8px' }, h('div', {}, h('b', { text: t[1] }), h('div', { class: 'small muted', text: '$' + t[2] + '/mo' })),
+                h('button', { class: 'btn sm', text: 'Choose', onclick: async function (e) {
+                  if (!canPay) return DS.toast('Only the account owner can add paid services.', true);
+                  if (!confirm('Start ' + t[1] + ' ' + (hostType.value === 'wordpress' ? 'WordPress' : 'website') + ' hosting at $' + t[2] + '/month? You agree to the hosting terms at domain.datasparktech.com/terms.html.')) return;
+                  e.target.disabled = true;
+                  try { var j = await fn('stripe-pay', { action: 'hosting_checkout', tier: t[0], type: hostType.value, interval: 'month', name: prof.full_name || client.contact_name || client.business_name, email: client.email || prof.email, business: client.business_name, agree: true }); location.href = j.url || j.next || '#hosting'; }
+                  catch (er) { DS.err(er); e.target.disabled = false; }
+                } }));
+            })), h('p', { class: 'small', style: 'margin-top:10px' }, h('a', { href: 'https://domain.datasparktech.com/hosting.html', target: '_blank', rel: 'noopener', text: 'Compare hosting plans' })));
+          var dq = h('input', { placeholder: 'yourbusiness.com', maxlength: 80 }), dres = h('div', {});
+          var domains = h('div', { class: 'card' }, h('h2', { text: 'Get a domain' }), h('p', { class: 'small muted', text: 'Search and buy a web address. WHOIS privacy included.' }),
+            h('form', { class: 'row', onsubmit: async function (e) {
+              e.preventDefault(); if (!dq.value.trim()) return; dres.replaceChildren(h('p', { class: 'muted', text: 'Searching...' }));
+              try {
+                var j = await fn('domains', { action: 'search', q: dq.value.trim() });
+                dres.replaceChildren(h('table', {}, j.results.slice(0, 8).map(function (r) {
+                  return h('tr', {}, h('td', {}, h('b', { text: r.domain })), h('td', { text: r.available ? '$' + r.price + ' first year' : (r.premium ? 'Premium: ask us' : 'Taken') }),
+                    h('td', {}, r.available ? h('button', { class: 'btn sm', text: 'Buy', onclick: async function (ev) {
+                      if (!canPay) return DS.toast('Only the account owner can buy domains.', true);
+                      if (!confirm('Register ' + r.domain + ' for $' + r.price + ' (renews at $' + r.renew + '/yr)? You agree to the registration agreement at domain.datasparktech.com/registration-agreement.html.')) return;
+                      ev.target.disabled = true;
+                      try { var o = await fn('domains', { action: 'create_order', domain: r.domain, years: 1, name: prof.full_name || client.contact_name || client.business_name, email: client.email || prof.email, phone: client.phone || '', agree: true, address: { org: client.business_name } }); location.href = o.url; }
+                      catch (er) { DS.err(er); ev.target.disabled = false; }
+                    } }) : null));
+                })));
+              } catch (er) { dres.replaceChildren(h('p', { class: 'err', text: er.message })); }
+            } }, dq, h('button', { class: 'btn', type: 'submit', text: 'Search' })), dres);
+
+          main.replaceChildren(head('Add services', 'Add to your plan in a few clicks. You pay on a secure checkout page and come right back here.'),
+            mine.length ? h('div', { class: 'card' }, h('h2', { text: 'Your orders' }), h('table', {}, h('tr', {}, h('th', { text: 'Service' }), h('th', { text: 'Status' }), h('th', { text: 'Ordered' })),
+              mine.map(function (o) { var s = ST[o.status] || ['muted', o.status]; return h('tr', {}, h('td', {}, h('b', { text: o.name }), o.ticket_ref ? h('div', { class: 'small muted', text: 'Ref ' + o.ticket_ref }) : null), h('td', {}, h('span', { class: 'badge ' + s[0], text: s[1] })), h('td', { text: DS.date(o.created_at) })); }))) : null,
+            canPay ? null : h('div', { class: 'card' }, h('p', { class: 'muted', text: 'You can browse services here. Only the account owner can add paid services.' })),
+            cards, hosting, domains);
+          openItem = openItem || window.__dsOpen; window.__dsOpen = null;
+          if (openItem) { var it0 = cat.items.filter(function (x) { return x.id === openItem; })[0]; if (it0 && !(owned[it0.id] && it0.every)) order(it0); }
+        },
         assistant: async function (main) {
           var list = siteIds.length ? await q(sb.from('site_assistants').select('*').in('site_id', siteIds)) : [];
           if (!list.length) {
@@ -767,7 +887,7 @@
               h('div', { class: 'card' }, h('h2', { text: 'Add an AI chat assistant to your website' }),
                 h('p', { text: 'It answers questions about your services, prices and hours any time of day, only talks about your business, and sends you the visitor\'s name and number when they want a quote.' }),
                 h('p', { class: 'muted', text: '$19/month add-on (included free with the Pro plan).' }),
-                h('button', { class: 'btn', text: 'Request the chat assistant', onclick: async function () { try { await q(sb.from('requests').insert({ client_id: client.id, site_id: siteIds[0] || null, subject: 'Add the AI chat assistant', body: 'Please add the AI chat assistant ($19/month, free on Pro) to my website.', created_by: session.user.id })); DS.toast('Request sent. We\'ll set it up and confirm by email.'); } catch (e) { DS.err(e); } } })));
+                h('button', { class: 'btn', text: isPro ? 'Add Sparky (included with Pro)' : 'Add Sparky ($19/month)', onclick: function () { window.__dsOpen = 'assistant'; nav.select('services'); } })));
           }
           var a = list[0];
           var en = h('input', { type: 'checkbox', checked: a.enabled });

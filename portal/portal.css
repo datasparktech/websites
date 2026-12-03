@@ -253,3 +253,4 @@ tr.hit td{background:#F3EEFF;transition:background .6s}
 .bar-t{background:var(--paper,#f4f2fa);border-radius:999px;height:10px;overflow:hidden}
 .bar-t i{display:block;height:100%;background:var(--grad);border-radius:999px}
 .bar-row b{text-align:right}
+@media(max-width:860px){.side button{flex:0 0 auto}}

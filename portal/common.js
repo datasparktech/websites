@@ -114,6 +114,7 @@ window.DS = (function () {
     function mark(id) { Object.keys(buttons).forEach(function (k) { buttons[k].classList.toggle('on', k === id); }); }
     function select(id) {
       mark(id);
+      try { if (buttons[id] && window.innerWidth <= 860) buttons[id].scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {}
       var view = h('div', {}, h('p', { class: 'muted', text: 'Loading...' }));
       main.replaceChildren(view);
       try { history.replaceState(null, '', '#' + id); } catch (e) {}
