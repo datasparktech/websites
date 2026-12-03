@@ -5,7 +5,7 @@ import { admin, cors, json } from "./mini.ts";
 const db = admin();
 const FROM = "DataSpark Support <connect@datasparktech.com>";
 // When INBOUND_DOMAIN is set (e.g. reply.datasparktech.com, receiving in Resend), customer replies route back into the ticket.
-const replyTo = (ref: string) => { const d = Deno.env.get("INBOUND_DOMAIN"); return d ? `ticket+${ref}@${d}` : "connect@datasparktech.com"; };
+const replyTo = (ref: string) => `ticket+${ref}@${Deno.env.get("INBOUND_DOMAIN") || "reply.datasparktech.com"}`;
 const LOGO = "https://websites.datasparktech.com/assets/img/logo-lockup-light.png";
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 

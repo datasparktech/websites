@@ -29,7 +29,7 @@ async function ticket(db: any, b: any, email: string | null, phone: string | nul
       send({ from: "DataSpark Support <connect@datasparktech.com>", to: ["connect@datasparktech.com"], reply_to: email,
         subject: `${urgent ? "URGENT " : ""}[${ref}] ${topic}${row.domain ? " - " + row.domain : ""}`,
         html: `<p><b>${esc(row.name || "")}</b> ${esc(email)} ${esc(phone || "")}<br>Domain: ${esc(row.domain || "-")}<br>Site: ${esc(row.site)}</p><pre style="white-space:pre-wrap;font-family:inherit">${esc(message)}</pre><p>Reply to this email to answer the customer.</p>` }),
-      send({ from: "DataSpark Support <connect@datasparktech.com>", to: [email], reply_to: Deno.env.get("INBOUND_DOMAIN") ? `ticket+${ref}@${Deno.env.get("INBOUND_DOMAIN")}` : "connect@datasparktech.com",
+      send({ from: "DataSpark Support <connect@datasparktech.com>", to: [email], reply_to: `ticket+${ref}@${Deno.env.get("INBOUND_DOMAIN") || "reply.datasparktech.com"}`,
         subject: `We got your message [${ref}]`,
         html: `<p>Hi ${esc(row.name || "there")},</p><p>Thanks for contacting DataSpark. Your reference is <b>${ref}</b>. A real person will reply ${when}.</p><p>You can reply to this email to add details.</p><p><b>Your message:</b></p><pre style="white-space:pre-wrap;font-family:inherit">${esc(message)}</pre><p>DataSpark Tech LLC<br>connect@datasparktech.com</p>` }),
     ]);
