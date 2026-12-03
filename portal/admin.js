@@ -1118,7 +1118,7 @@
         var reload = function (t) { openClient(id, typeof t === 'string' ? t : tab); };
         var openReqs = reqs.filter(function (r) { return r.status === 'open' || r.status === 'in_progress'; }).length;
 
-        var TABS = [['overview', 'Overview'], ['sites', 'Sites & links (' + sites.length + ')'], ['billing', 'Billing'], ['expenses', 'Expenses (' + exps.length + ')'], ['credentials', 'Logins (' + creds.length + ')'], ['integrations', 'Integrations (' + ints.length + ')'],
+        var TABS = [['overview', 'Overview'], ['timeline', 'Timeline'], ['sites', 'Sites & links (' + sites.length + ')'], ['billing', 'Billing'], ['expenses', 'Expenses (' + exps.length + ')'], ['credentials', 'Logins (' + creds.length + ')'], ['integrations', 'Integrations (' + ints.length + ')'],
           ['domains', 'Domains (' + doms.length + ')'], ['tasks', 'Tasks' + (openTasks ? ' (' + openTasks + ')' : '')], ['notes', 'Notes & files (' + (notes.length + docs.length) + ')'], ['quotes', 'Quotes (' + quotes.length + ')'], ['time', 'Time'], ['leads', 'Their leads (' + cleads.length + ')'], ['requests', 'Requests' + (openReqs ? ' (' + openReqs + ')' : '')], ['visitors', 'Visitors'], ['emails', 'Emails'], ['activity', 'Activity']];
         var body = h('div');
         var tabs = h('div', { class: 'tabs' }, TABS.map(function (t) { return h('button', { class: t[0] === tab ? 'on' : '', text: t[1], onclick: function () { reload(t[0]); } }); }));
@@ -1145,6 +1145,51 @@
 
         var stat = function (n, l, cls) { return h('div', { class: 'stat ' + (cls || '') }, h('b', { text: n }), h('span', { text: l })); };
         var T = {
+          // Everything that happened with this client, newest first: emails we sent, support, money, website changes, notes.
+          timeline: async function () {
+            body.replaceChildren(h('div', { class: 'card' }, h('p', { class: 'muted', text: 'Loading timeline…' })));
+            var soft = function (p) { return Promise.resolve(p).then(function (r) { return r.error ? [] : (r.data || []); }, function () { return []; }); };
+            var reqIds = reqs.map(function (r) { return r.id; });
+            var X = await Promise.all([
+              soft(sb.from('email_outbox').select('id,kind,to_email,status,created_at,sent_at,last_error,data').eq('client_id', id).order('created_at', { ascending: false }).limit(200)),
+              soft(sb.from('support_tickets').select('id,ref,topic,message,status,created_at,email').eq('client_id', id).order('created_at', { ascending: false }).limit(100)),
+              reqIds.length ? soft(sb.from('request_messages').select('id,request_id,from_admin,body,created_at').in('request_id', reqIds).order('created_at', { ascending: false }).limit(200)) : Promise.resolve([])
+            ]);
+            var tkIds = X[1].map(function (t) { return t.id; });
+            var reps = tkIds.length ? await soft(sb.from('support_replies').select('ticket_id,kind,body,author,created_at').in('ticket_id', tkIds).order('created_at', { ascending: false }).limit(200)) : [];
+            var EMAIL = { invoice_new: 'Invoice email', invoice_autopay: 'Autopay invoice email', invoice_reminder: 'Invoice reminder', invoice_overdue: 'Overdue notice', receipt: 'Receipt', autopay_on: 'Autopay on', autopay_failed: 'Autopay failed notice', autopay_off: 'Autopay off', preview_ready: 'Preview ready email', site_live: 'Site live email', site_suspended: 'Site offline notice', site_restored: 'Site restored email', domain_renewal: 'Domain renewal reminder', monthly_report: 'Monthly report', new_lead: 'New lead alert', review_request: 'Review request (to their customer)', newsletter: 'Newsletter (to their customer)', client_invoice: 'Invoice (to their customer)', request_reply: 'Reply to request', test: 'Test email' };
+            var ev = [], add = function (at, cat, title, sub, onclick, tone) { if (at) ev.push({ at: at, cat: cat, title: title, sub: sub || '', onclick: onclick, tone: tone || '' }); };
+            var reqById = {}; reqs.forEach(function (r) { reqById[r.id] = r; });
+            X[0].forEach(function (e) { add(e.sent_at || e.created_at, 'email', (EMAIL[e.kind] || e.kind) + ' → ' + e.to_email, e.status === 'failed' ? 'Failed: ' + (e.last_error || '') : e.status === 'sent' ? 'Sent' : e.status, null, e.status === 'failed' ? 'bad' : ''); });
+            X[1].forEach(function (t) { add(t.created_at, 'support', 'Ticket ' + t.ref + ' opened: ' + (t.topic || ''), (t.message || '').slice(0, 140), function () { ticketView(t, function () { reload('timeline'); }); }); });
+            reps.forEach(function (r) { var t = X[1].filter(function (x) { return x.id === r.ticket_id; })[0] || {}; add(r.created_at, r.kind === 'note' ? 'notes' : 'support', (r.kind === 'reply' ? 'We replied to ' : r.kind === 'note' ? 'Internal note on ' : 'Customer replied to ') + (t.ref || 'ticket'), (r.body || '').slice(0, 140), function () { ticketView(t, function () { reload('timeline'); }); }); });
+            reqs.forEach(function (r) { add(r.created_at, 'support', 'Request opened: ' + r.subject, (r.body || '').slice(0, 140), function () { ticketView({ id: r.id, _req: true }, function () { reload('timeline'); }); }); });
+            X[2].forEach(function (m) { var r = reqById[m.request_id] || {}; add(m.created_at, 'support', (m.from_admin ? 'We replied: ' : 'Client replied: ') + (r.subject || 'request'), (m.body || '').slice(0, 140), function () { ticketView({ id: m.request_id, _req: true }, function () { reload('timeline'); }); }); });
+            inv.forEach(function (i) { add(i.created_at, 'money', 'Invoice ' + (i.number || '') + ' created · ' + DS.money(i.total), i.description || '', function () { reload('billing'); }); if (i.paid_at) add(i.paid_at, 'money', 'Invoice ' + (i.number || '') + ' paid', DS.money(i.total), function () { reload('billing'); }, 'ok'); });
+            pays.filter(isIncome).forEach(function (p) { add(p.created_at, 'money', 'Payment received · ' + DS.money(p.amount), p.note || p.method || '', function () { reload('billing'); }, 'ok'); });
+            quotes.forEach(function (x) { add(x.created_at, 'money', 'Quote ' + (x.number || '') + ': ' + x.title, x.status, function () { reload('quotes'); }); if (x.accepted_at) add(x.accepted_at, 'money', 'Quote ' + (x.number || '') + ' accepted by ' + (x.accepted_name || 'client'), DS.money(x.total), function () { reload('quotes'); }, 'ok'); });
+            approvals.forEach(function (a) { add(a.signed_at, 'website', 'Approved & signed' + (a.sites ? ': ' + a.sites.name : ''), (a.signer_name || '') + ' · ' + (a.price_text || ''), function () { reload('overview'); }, 'ok'); });
+            act.forEach(function (a) { add(a.created_at, 'website', String(a.action || '').replace(/_/g, ' ') + (a.sites ? ' · ' + a.sites.name : ''), '', null); });
+            notes.forEach(function (n) { add(n.created_at, 'notes', 'Note', (n.body || '').slice(0, 160), function () { reload('notes'); }); });
+            docs.forEach(function (d) { add(d.created_at, 'notes', 'File: ' + (d.name || d.kind || 'document'), d.uploaded_by_client ? 'Uploaded by client' : 'Uploaded by us', function () { reload('notes'); }); });
+            tasks.filter(function (t) { return t.completed_at; }).forEach(function (t) { add(t.completed_at, 'notes', 'Task done: ' + t.title, '', function () { reload('tasks'); }, 'ok'); });
+            ev.sort(function (a, b) { return new Date(b.at) - new Date(a.at); });
+            var CATS = [['all', 'Everything'], ['support', 'Support'], ['email', 'Emails sent'], ['money', 'Money'], ['website', 'Website'], ['notes', 'Notes & tasks']], cat = 'all', list = h('div');
+            function draw() {
+              var rows = ev.filter(function (e) { return cat === 'all' || e.cat === cat; }).slice(0, 400);
+              list.replaceChildren(rows.length ? rows.map(function (e) {
+                return h('div', { class: 'today-item' + (e.onclick ? ' click' : ''), style: e.onclick ? 'cursor:pointer' : '', onclick: e.onclick || null },
+                  h('span', { class: 'today-kind ' + e.tone, text: { support: 'Support', email: 'Email', money: 'Money', website: 'Website', notes: 'Note' }[e.cat] }),
+                  h('div', { style: 'min-width:0' }, h('b', { text: e.title }), e.sub ? h('div', { class: 'small muted', style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap', text: e.sub }) : null),
+                  h('span', { class: 'today-due', text: DS.when(e.at) }));
+              }) : h('p', { class: 'empty', text: 'Nothing here yet.' }));
+            }
+            var bar = h('div', { class: 'row', style: 'gap:6px;margin-bottom:10px' }, CATS.map(function (c2) {
+              return h('button', { class: 'btn sm ' + (c2[0] === cat ? '' : 'ghost'), text: c2[1] + (c2[0] === 'all' ? ' (' + ev.length + ')' : ' (' + ev.filter(function (e) { return e.cat === c2[0]; }).length + ')'), onclick: function () { cat = c2[0]; bar.querySelectorAll('button').forEach(function (b, i) { b.className = 'btn sm ' + (CATS[i][0] === cat ? '' : 'ghost'); }); draw(); } });
+            }));
+            draw();
+            body.replaceChildren(h('div', { class: 'card' }, bar, list));
+          },
           visitors: async function () {
             var ids = sites.map(function (s) { return s.id; });
             var to = today(), f = new Date(); f.setDate(f.getDate() - 29); var from = f.toISOString().slice(0, 10);

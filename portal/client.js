@@ -61,13 +61,45 @@
         var R = await Promise.all([q(sb.from('documents').select('kind,uploaded_by_client').eq('client_id', client.id)), q(sb.from('domains').select('id').eq('client_id', client.id))]);
         return { docs: R[0], doms: R[1] };
       }
+      // Everything the client should act on, in one list (home screen card + menu badge).
+      async function attentionItems() {
+        var soft = function (p) { return Promise.resolve(p).then(function (r) { return r.error ? [] : (r.data || []); }, function () { return []; }); };
+        var t0 = new Date().toISOString().slice(0, 10), soon = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+        var R = await Promise.all([
+          soft(sb.from('invoices').select('id,number,total,due_date').eq('client_id', client.id).eq('status', 'due')),
+          soft(sb.from('quotes').select('id,title,total').eq('client_id', client.id).eq('status', 'sent')),
+          soft(sb.from('client_leads').select('id').eq('client_id', client.id).eq('status', 'new')),
+          soft(sb.from('requests').select('id,subject').eq('client_id', client.id).eq('unread_client', true)),
+          soft(sb.from('domains').select('id,domain,expires_on,auto_renew,source').eq('client_id', client.id).in('status', ['active', 'expiring']).lte('expires_on', soon)),
+          soft(sb.from('hosting_accounts').select('id,plan_name,status').eq('client_id', client.id).eq('status', 'past_due')),
+          soft(sb.from('content_drafts').select('id,admin_note,updated_at').in('site_id', siteIds.length ? siteIds : ['00000000-0000-0000-0000-000000000000']).eq('status', 'rejected').gte('updated_at', new Date(Date.now() - 14 * 864e5).toISOString()))
+        ]);
+        var out = [], add = function (tone, text, btn, view) { out.push({ tone: tone, text: text, btn: btn, view: view }); };
+        var canBill = HIDE.indexOf('billing') < 0;
+        if (canBill) R[0].forEach(function (i) { var late = i.due_date && i.due_date < t0; add(late ? 'bad' : 'warn', (late ? 'Overdue: invoice ' : 'Invoice ') + (i.number || '') + ' for ' + DS.money(i.total) + (i.due_date ? (late ? ' was due ' : ' is due ') + DS.date(i.due_date) : ''), 'Pay now', 'billing'); });
+        sites.forEach(function (s) {
+          if (s.status === 'preview' && s.preview_url) add('', 'Your preview of ' + s.name + ' is ready to review and approve', 'Review', 'overview');
+          if (s.status === 'awaiting_payment' && canBill) add('warn', s.name + ' is approved and waiting for payment to go live', 'Pay to go live', 'billing');
+          if (s.subscription_status === 'payment_failed' && canBill) add('bad', 'Your automatic payment for ' + s.name + ' didn’t go through. Update your card', 'Fix billing', 'billing');
+          if (s.status === 'suspended') add('bad', s.name + ' is offline' + (s.suspended_reason === 'payment' ? ' because a payment is past due' : ''), s.suspended_reason === 'payment' && canBill ? 'Pay & restore' : 'Get help', s.suspended_reason === 'payment' && canBill ? 'billing' : 'requests');
+        });
+        if (HIDE.indexOf('quotes') < 0) R[1].forEach(function (x) { add('', 'Quote waiting for your signature: ' + x.title + ' (' + DS.money(x.total) + ')', 'Review quote', 'quotes'); });
+        if (R[2].length && HIDE.indexOf('leads') < 0) add('ok', R[2].length + ' new lead' + (R[2].length > 1 ? 's' : '') + ' from your website. Reply soon', 'View leads', 'leads');
+        R[3].forEach(function (x) { add('ok', 'New reply from us: ' + x.subject, 'Read reply', 'requests'); });
+        R[4].forEach(function (d) { if (d.source === 'store' && d.auto_renew) return; add(d.expires_on < t0 ? 'bad' : 'warn', d.domain + (d.expires_on < t0 ? ' has expired' : ' expires ' + DS.date(d.expires_on)) + (d.source === 'store' ? '. Renew it or turn on auto-renew' : ''), 'Domains', 'domains'); });
+        R[5].forEach(function (x) { add('bad', (x.plan_name || 'Your hosting') + ' payment is past due', 'Hosting', 'hosting'); });
+        R[6].forEach(function (x) { add('warn', 'We couldn’t publish one of your edits' + (x.admin_note ? ': ' + x.admin_note : '') + '. Check it and send it again', 'Edit content', 'edit'); });
+        var rank = { bad: 0, warn: 1, '': 2, ok: 3 };
+        return out.sort(function (a, b) { return rank[a.tone] - rank[b.tone]; });
+      }
+
       async function counts() {
         var r = await sb.from('requests').select('id', { count: 'exact', head: true }).eq('client_id', client.id).eq('unread_client', true);
         var i = await sb.from('invoices').select('id', { count: 'exact', head: true }).eq('client_id', client.id).eq('status', 'due');
         var l = await sb.from('client_leads').select('id', { count: 'exact', head: true }).eq('client_id', client.id).eq('status', 'new');
         var qq = await sb.from('quotes').select('id', { count: 'exact', head: true }).eq('client_id', client.id).eq('status', 'sent');
         nav.count('requests', r.count || 0); nav.count('billing', i.count || 0); nav.count('leads', l.count || 0); nav.count('quotes', qq.count || 0);
-        nav.count('overview', sites.filter(function (s) { return s.status === 'preview' && s.preview_url; }).length);
+        try { nav.count('overview', (await attentionItems()).filter(function (x) { return x.tone !== 'ok'; }).length); } catch (e) { /* */ }
         try { var ob = await obData(), ap = await q(sb.from('approvals').select('site_id').eq('client_id', client.id)); var st = DS.onboarding(client, sites, ob.docs, ob.doms, ap); nav.count('start', st.filter(function (x) { return !x.done; }).length); } catch (e) {}
       }
       counts();
@@ -228,9 +260,12 @@
               main.append(h('div', { class: 'card' }, h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', { style: 'margin:0', text: 'Getting started: ' + done + ' of ' + steps.length + ' done' }), h('button', { class: 'btn sm', text: 'Continue', onclick: function () { nav.select('start'); } })),
                 h('div', { class: 'ob-bar' }, h('i', { style: 'width:' + Math.round(done / steps.length * 100) + '%' })), h('p', { class: 'small muted', style: 'margin:0', text: 'Next: ' + nextStep.title + '. ' + nextStep.desc }))); }
           } catch (e) {}
-          var nl = await sb.from('client_leads').select('id', { count: 'exact', head: true }).eq('client_id', client.id).eq('status', 'new');
-          if (nl.count) main.append(h('div', { class: 'note row', style: 'justify-content:space-between' }, h('span', { text: nl.count + ' new lead' + (nl.count > 1 ? 's' : '') + ' from your website.' }), h('button', { class: 'btn sm', text: 'View leads', onclick: function () { nav.select('leads'); } })));
-          if (due.length) main.append(h('div', { class: 'note warn row', style: 'justify-content:space-between' }, h('span', { text: 'You have ' + due.length + ' unpaid invoice' + (due.length > 1 ? 's' : '') + '.' }), h('button', { class: 'btn sm', text: 'View billing', onclick: function () { nav.select('billing'); } })));
+          var att = await attentionItems().catch(function () { return []; });
+          main.insertBefore(h('div', { class: 'card attention' }, h('h2', { text: att.length ? 'Needs your attention' : 'You’re all caught up' }),
+            att.length ? att.map(function (x) {
+              return h('div', { class: 'att-item ' + (x.tone || '') }, h('span', { class: 'att-dot' }), h('span', { class: 'att-text', text: x.text }),
+                h('button', { class: 'btn sm ' + (x.tone === 'bad' ? '' : 'ghost'), text: x.btn, onclick: function () { if (x.view === 'overview') { var c = main.querySelector('.approve'); if (c) c.scrollIntoView({ behavior: 'smooth' }); } else nav.select(x.view); } }));
+            }) : h('p', { class: 'muted', style: 'margin:0', text: 'Nothing needs you right now. We’ll email you when something does.' })), main.children[1] || null);
           if (!sites.length) main.append(h('div', { class: 'card' }, h('h2', { text: 'We’re getting started' }), tracker({ status: 'preview' }, false), h('p', { class: 'muted', text: 'We’ve received your details and are building your free preview. You’ll see it here as soon as it’s ready.' })));
           sites.forEach(function (s) {
             var ap = approvals.filter(function (a) { return a.site_id === s.id; })[0];
