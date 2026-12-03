@@ -88,6 +88,30 @@
   "active": true
  },
  {
+  "id": "ded_d",
+  "kind": "hosting",
+  "title": "Dedicated Xeon D",
+  "price": 139.0,
+  "every": "month",
+  "active": true
+ },
+ {
+  "id": "ded_e3",
+  "kind": "hosting",
+  "title": "Dedicated Xeon E3",
+  "price": 119.0,
+  "every": "month",
+  "active": true
+ },
+ {
+  "id": "ded_s6",
+  "kind": "hosting",
+  "title": "Dedicated Xeon Scalable",
+  "price": 169.0,
+  "every": "month",
+  "active": true
+ },
+ {
   "id": "extra_page",
   "kind": "addon",
   "title": "Extra Page",
@@ -128,6 +152,30 @@
   "active": true
  },
  {
+  "id": "host_business",
+  "kind": "hosting",
+  "title": "Hosting Business",
+  "price": 12.0,
+  "every": "month",
+  "active": true
+ },
+ {
+  "id": "host_pro",
+  "kind": "hosting",
+  "title": "Hosting Pro",
+  "price": 25.0,
+  "every": "month",
+  "active": true
+ },
+ {
+  "id": "host_starter",
+  "kind": "hosting",
+  "title": "Hosting Starter",
+  "price": 5.0,
+  "every": "month",
+  "active": true
+ },
+ {
   "id": "listings",
   "kind": "plan",
   "title": "Business Listings Sync",
@@ -149,6 +197,14 @@
   "title": "Microsoft 365 Setup",
   "price": 49.0,
   "every": null,
+  "active": true
+ },
+ {
+  "id": "mailbox",
+  "kind": "hosting",
+  "title": "Business email mailbox (bundle)",
+  "price": 60.0,
+  "every": "year",
   "active": true
  },
  {
@@ -200,6 +256,22 @@
   "active": true
  },
  {
+  "id": "semi_l",
+  "kind": "hosting",
+  "title": "Semi-dedicated L",
+  "price": 29.0,
+  "every": "month",
+  "active": true
+ },
+ {
+  "id": "semi_xl",
+  "kind": "hosting",
+  "title": "Semi-dedicated XL",
+  "price": 45.0,
+  "every": "month",
+  "active": true
+ },
+ {
   "id": "seo",
   "kind": "plan",
   "title": "Local SEO",
@@ -213,6 +285,22 @@
   "title": "Social Media Posts",
   "price": 99.0,
   "every": "month",
+  "active": true
+ },
+ {
+  "id": "ssl_std",
+  "kind": "hosting",
+  "title": "SSL certificate",
+  "price": 39.0,
+  "every": "year",
+  "active": true
+ },
+ {
+  "id": "ssl_wild",
+  "kind": "hosting",
+  "title": "Wildcard SSL",
+  "price": 149.0,
+  "every": "year",
   "active": true
  },
  {
@@ -252,6 +340,30 @@
   "kind": "plan",
   "title": "Template Plan",
   "price": 19.0,
+  "every": "month",
+  "active": true
+ },
+ {
+  "id": "vps_16",
+  "kind": "hosting",
+  "title": "VPS 16",
+  "price": 84.0,
+  "every": "month",
+  "active": true
+ },
+ {
+  "id": "vps_4",
+  "kind": "hosting",
+  "title": "VPS 4",
+  "price": 24.0,
+  "every": "month",
+  "active": true
+ },
+ {
+  "id": "vps_8",
+  "kind": "hosting",
+  "title": "VPS 8",
+  "price": 44.0,
   "every": "month",
   "active": true
  },
