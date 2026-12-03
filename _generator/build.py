@@ -1081,6 +1081,27 @@ PAGES['offer.html'] = ('Your Special Offer | DataSpark Tech LLC', 'A special pri
   <p class="center" style="margin-top:22px">Questions? Email <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
 </div></section>
 <script src="assets/js/offer.js?v={ver('assets/js/offer.js')}" defer></script>'''.replace('{monthly}', ', and for monthly services, automatic charges each month until you cancel'))
+# Invoice pay page (invoice.html?t=<pay_token>): see one invoice, pay it or download the PDF, no sign-in.
+# The link is in every invoice, reminder and overdue email and on the PDF (stripe-pay invoice_view / invoice_pay).
+PAGES['invoice.html'] = ('Your Invoice | DataSpark Tech LLC', 'View and pay your DataSpark Tech LLC invoice securely.',
+ page_hero('Invoice', 'Your <span class="grad-text">invoice.</span>', 'Review what you’re paying for, then pay securely by card, Apple Pay or Google Pay. No sign-in needed.') + f'''
+<section class="sec tint pay-sec"><div class="wrap narrow">
+  <article class="paycard hot inv-card" id="inv-card" style="max-width:600px;margin:0 auto">
+    <div class="pc-head"><img src="assets/img/badge.svg" alt="" class="pc-logo"><div><h3 id="iv-title">Loading your invoice…</h3><p id="iv-biz"></p></div></div>
+    <div id="iv-body" hidden>
+      <p class="inv-status" id="iv-status"></p>
+      <dl class="inv-meta" id="iv-meta"></dl>
+      <table class="pc-break" id="iv-items"></table>
+      <p id="iv-desc" class="price-note"></p>
+      <button type="button" class="btn btn-primary" id="iv-pay" style="width:100%;margin-top:6px" hidden>Pay securely</button>
+      <p class="pay-methods" id="iv-methods" hidden>Card, Apple Pay or Google Pay · secured by Stripe</p>
+      <button type="button" class="btn btn-line" id="iv-pdf" style="width:100%;margin-top:10px">Download PDF</button>
+    </div>
+    <div class="form-msg" id="iv-msg" role="status" aria-live="polite"></div>
+  </article>
+  <p class="center" style="margin-top:22px">Questions about this invoice? Email <a href="mailto:{EMAIL}">{EMAIL}</a> or reply to the invoice email.</p>
+</div></section>
+<script src="assets/js/invoice.js?v={ver('assets/js/invoice.js')}" defer></script>''')
 exec(open(os.path.join(SRC, 'growth.py')).read())
 exec(open(os.path.join(SRC, 'free.py')).read())
 exec(open(os.path.join(SRC, 'status.py')).read())
@@ -1150,7 +1171,7 @@ FLASH_BODY = f'''<section class="dark page-hero pay-hero sale-hero">
 (function(){{var end=Date.parse("{SALE_END}"),c=document.querySelector(".sale-count");function t(){{var r=end-Date.now();if(r<=0){{document.querySelectorAll(".sale-live,.sale-count").forEach(function(e){{e.hidden=true}});document.querySelector(".sale-ended").hidden=false;return;}}var u={{d:Math.floor(r/864e5),h:Math.floor(r/36e5)%24,m:Math.floor(r/6e4)%60,s:Math.floor(r/1e3)%60}};Object.keys(u).forEach(function(k){{c.querySelector("[data-u="+k+"]").textContent=u[k]}});setTimeout(t,1000);}}t();}})();</script>
 <script src="assets/js/pay.js?v={ver('assets/js/pay.js')}" defer></script>'''
 PAGES['flash-sale.html'] = ('Flash Sale: Premium Website for $99 | DataSpark Tech', 'Get a premium custom website for your local business for $99 (normally $350) through December 31. Free preview first, then $39/month hosting and support.', FLASH_BODY)
-NOINDEX = {'pay.html', 'payment-thanks.html', 'offer.html', '404.html', 'post.html', 'unsubscribe.html'}
+NOINDEX = {'pay.html', 'payment-thanks.html', 'offer.html', 'invoice.html', '404.html', 'post.html', 'unsubscribe.html'}
 exec(open(os.path.join(SRC, 'seo.py')).read())
 
 # ------------------------------------------------------------------ write

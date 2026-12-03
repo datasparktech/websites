@@ -1,13 +1,16 @@
 // Invoice and receipt PDFs for DataSpark Tech LLC. Shared by the billing and send-emails functions
 // (each function folder carries its own copy of this file).
 // A paid invoice prints as a receipt: same layout, with a PAID mark, the payment date and the payment method.
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "npm:pdf-lib@1.17.1";
+import { PDFDocument, PDFName, PDFString, StandardFonts, rgb, type PDFFont, type PDFPage } from "npm:pdf-lib@1.17.1";
+import qrcode from "npm:qrcode-generator@1.4.4";
 
 export const SELLER = {
   name: "DataSpark Tech LLC",
   lines: ["Dallas, Texas", "connect@datasparktech.com", "datasparktech.com"],
 };
 const LOGO_URL = "https://websites.datasparktech.com/assets/img/logo-invoice.png";
+// No-sign-in pay page for one invoice (the token is the key).
+export const payUrl = (token: string | null | undefined) => token ? `https://websites.datasparktech.com/invoice.html?t=${token}` : null;
 
 export type Item = { desc: string; qty: number; unit: number; amount: number; period?: string };
 export type Doc = {
@@ -33,7 +36,7 @@ export async function loadDoc(db: any, id: string): Promise<Doc | null> {
     id: inv.id, number: inv.number, receipt_number: inv.receipt_number, status: inv.status, description: inv.description || "",
     items, subtotal, discount: Number(inv.discount || 0), tax: Number(inv.tax || 0), total: Number(inv.total || 0),
     created_at: inv.created_at, due_date: inv.due_date, paid_at: inv.paid_at, payment_method: inv.payment_method, stripe_ref: inv.stripe_ref,
-    pay_link: inv.pay_link,
+    pay_link: payUrl(inv.pay_token) || inv.pay_link,
     bill_to: {
       business: b.business || c.business_name || undefined,
       name: b.name || c.contact_name || undefined,
@@ -169,9 +172,34 @@ export async function renderPdf(d: Doc, opts: { receipt?: boolean } = {}): Promi
     if (d.stripe_ref) pl.push(`Payment reference: ${d.stripe_ref.length > 28 ? d.stripe_ref.slice(0, 28) + "..." : d.stripe_ref}`);
     for (const l of pl) { text(l, M, y, { size: 9.5, color: MUTED }); y -= 13; }
   } else if (d.status === "due") {
-    text("HOW TO PAY", M, y, { size: 8, font: bold, color: MUTED }); y -= 14;
-    const how = d.pay_link && /^https:\/\//.test(d.pay_link) ? `Pay online by card, Apple Pay or Google Pay: ${d.pay_link}` : "Pay online by card, Apple Pay or Google Pay in your client portal at websites.datasparktech.com/portal (Billing).";
-    for (const l of wrap(how, reg, 9.5, R - M)) { text(l, M, y, { size: 9.5, color: MUTED }); y -= 13; }
+    const link = d.pay_link && /^https:\/\//.test(d.pay_link) ? d.pay_link : null;
+    if (link) {
+      const Q = 78, boxH = Q + 24;
+      if (y - boxH < 84) { page = pdf.addPage([W, H]); y = H - M; }
+      page.drawRectangle({ x: M, y: y - boxH, width: R - M, height: boxH, color: TINT });
+      // QR code on the right
+      const qr = qrcode(0, "M"); qr.addData(link); qr.make();
+      const n = qr.getModuleCount(), cell = Q / n, qx = R - 12 - Q, qy = y - 12 - Q;
+      page.drawRectangle({ x: qx - 4, y: qy - 4, width: Q + 8, height: Q + 8, color: rgb(1, 1, 1) });
+      for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (qr.isDark(r, col)) page.drawRectangle({ x: qx + col * cell, y: qy + (n - 1 - r) * cell, width: cell + 0.05, height: cell + 0.05, color: INK });
+      // text and button on the left
+      const lx = M + 16;
+      text("PAY ONLINE", lx, y - 22, { size: 8, font: bold, color: MUTED });
+      text(`Pay ${money(d.total)} securely by card, Apple Pay or Google Pay.`, lx, y - 38, { size: 10.5, font: bold });
+      text("Click the button or scan the code with your phone camera.", lx, y - 53, { size: 9.5, color: MUTED });
+      const label = "Pay invoice online", bw = bold.widthOfTextAtSize(label, 10.5) + 28, by0 = y - 86;
+      page.drawRectangle({ x: lx, y: by0, width: bw, height: 24, color: BRAND });
+      text(label, lx + 14, by0 + 8, { size: 10.5, font: bold, color: rgb(1, 1, 1) });
+      const short = link.replace(/^https:\/\//, "");
+      text(short.length > 70 ? short.slice(0, 70) + "..." : short, lx + bw + 10, by0 + 8, { size: 7.5, color: MUTED });
+      // clickable areas: the button and the QR code
+      const annot = (x: number, yy: number, w: number, h: number) => pdf.context.register(pdf.context.obj({ Type: "Annot", Subtype: "Link", Rect: [x, yy, x + w, yy + h], Border: [0, 0, 0], A: { Type: "Action", S: "URI", URI: PDFString.of(link) } }));
+      page.node.set(PDFName.of("Annots"), pdf.context.obj([annot(lx, by0, bw, 24), annot(qx, qy, Q, Q)]));
+      y -= boxH + 12;
+    } else {
+      text("HOW TO PAY", M, y, { size: 8, font: bold, color: MUTED }); y -= 14;
+      for (const l of wrap("Pay online by card, Apple Pay or Google Pay in your client portal at websites.datasparktech.com/portal (Billing).", reg, 9.5, R - M)) { text(l, M, y, { size: 9.5, color: MUTED }); y -= 13; }
+    }
   }
 
   // ---- footer on every page

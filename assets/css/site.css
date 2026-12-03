@@ -895,3 +895,9 @@ a.sc-card:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
 html,body{overflow-x:clip}
 @media (max-width:600px){.svc-table{display:block;overflow-x:auto}}
 @media (max-width:820px){.reveal.right,.reveal.left{transform:translateY(22px)}.reveal.right.in,.reveal.left.in{transform:none}}
+/* invoice pay page */
+.inv-status{display:inline-block;margin:4px 0 14px;padding:5px 12px;border-radius:999px;font-weight:700;font-size:13.5px;background:#f1edfd;color:var(--violet)}
+.inv-status.paid{background:#e7f7ed;color:#117a3e}.inv-status.late{background:#fdecec;color:#b42318}
+.inv-meta{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0 0 6px;font-size:14px}
+.inv-meta dt{color:var(--muted)}.inv-meta dd{margin:0;font-weight:600;color:var(--ink);text-align:right}
+.pc-break td small{display:block;color:var(--muted);font-size:12.5px}

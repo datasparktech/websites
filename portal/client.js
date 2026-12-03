@@ -550,7 +550,7 @@
               inv.map(function (i) {
                 var od = i.status === 'due' && i.due_date && i.due_date < today();
                 return h('tr', { 'data-id': i.id }, h('td', { text: i.number || '-' }), h('td', { text: i.description }), h('td', { text: DS.money(i.total) }), h('td', { text: DS.date(i.due_date) }), h('td', {}, od ? h('span', { class: 'badge bad', text: 'overdue' }) : DS.badge(i.status)),
-                  h('td', {}, h('div', { class: 'row', style: 'gap:6px;flex-wrap:nowrap' }, i.status === 'due' ? h('a', { class: 'btn sm', href: i.pay_link || payUrl({ inv: i.number, amt: Number(i.total).toFixed(2), biz: client.business_name, email: prof.email }), target: '_blank', text: 'Pay now' }) : null,
+                  h('td', {}, h('div', { class: 'row', style: 'gap:6px;flex-wrap:nowrap' }, i.status === 'due' ? h('a', { class: 'btn sm', href: i.pay_token ? 'https://websites.datasparktech.com/invoice.html?t=' + i.pay_token : i.pay_link || payUrl({ inv: i.number, amt: Number(i.total).toFixed(2), biz: client.business_name, email: prof.email }), target: '_blank', text: 'Pay now' }) : null,
                     i.status !== 'void' ? h('button', { class: 'btn ghost sm', text: i.status === 'paid' ? 'Receipt' : 'PDF', title: i.status === 'paid' ? 'Download the receipt (PDF)' : 'Download the invoice (PDF)', onclick: function (ev) { openPdf(i.id, i.status === 'paid' ? 'receipt' : 'invoice', ev.target); } }) : null)));
               })) : h('p', { class: 'empty', text: 'No invoices yet.' })),
             h('div', { class: 'card', style: 'overflow-x:auto' }, h('h2', { text: 'Payment history' }), pays.length ? h('table', {}, h('tr', {}, ['Date', 'Method', 'Amount', ''].map(function (t) { return h('th', { text: t }); })),

@@ -5,6 +5,8 @@ import { loadDoc, renderPdf, fileName, toBase64 } from "./doc.ts";
 
 // Invoice and receipt emails carry the PDF.
 const DOC_KINDS = ["invoice_new", "invoice_autopay", "invoice_reminder", "invoice_overdue", "receipt"];
+// Emails that ask for payment: they get a "Pay now" button to the invoice's own pay page (no sign-in), and are skipped if it was paid in the meantime.
+const PAY_KINDS = ["invoice_new", "invoice_reminder", "invoice_overdue"];
 
 const PORTAL = "https://websites.datasparktech.com/portal/";
 const FROM = "DataSpark Tech LLC <connect@datasparktech.com>";
@@ -44,23 +46,25 @@ const paras = (t: string) => String(t || "").trim().split(/\n{2,}/).map((p) => e
 
 type Mail = { subject: string; title: string; lines: string[]; button?: [string, string]; facts?: [string, string][]; optional?: boolean; client?: boolean; brand?: string; unsub?: string; unsubPost?: string };
 
+const payTo = (d: any) => /^https:\/\/websites\.datasparktech\.com\/invoice\.html\?t=[a-f0-9]{32}$/.test(String(d.pay_url || "")) ? String(d.pay_url) : PORTAL + "#billing";
+
 function build(kind: string, d: any): Mail | null {
   const biz = d.business || "your business";
   const inv: [string, string][] = [["Invoice", d.number || "-"], ["For", d.description || "-"], ["Amount", money(d.total)]];
   switch (kind) {
     case "invoice_new": return { subject: `New invoice ${d.number || ""} - ${money(d.total)} due ${date(d.due_date)}`, title: "You have a new invoice",
-      lines: [`Here's your latest invoice from DataSpark Tech for ${esc(biz)}.`, `It's due on <b>${date(d.due_date)}</b>. You can pay online by card, Apple Pay or Google Pay in your client portal. The invoice is attached as a PDF.`],
-      facts: [...inv, ["Due", date(d.due_date)]], button: ["View & pay invoice", PORTAL + "#billing"] };
+      lines: [`Here's your latest invoice from DataSpark Tech for ${esc(biz)}.`, `It's due on <b>${date(d.due_date)}</b>. ${d.pay_url ? "Pay in a minute by card, Apple Pay or Google Pay with the button below. No sign-in needed." : "You can pay online by card, Apple Pay or Google Pay in your client portal."} The invoice is attached as a PDF.`],
+      facts: [...inv, ["Due", date(d.due_date)]], button: [d.pay_url ? `Pay ${money(d.total)} now` : "View & pay invoice", payTo(d)] };
     case "invoice_autopay": return { subject: `Invoice ${d.number || ""} - ${money(d.total)} (paid automatically)`, title: "Your monthly invoice",
       lines: ["Your monthly plan invoice is ready. <b>You're on autopay, so there's nothing to do</b>: your card will be charged automatically and we'll send a receipt."],
       facts: inv, button: ["View billing", PORTAL + "#billing"] };
     case "invoice_reminder": return { subject: `Reminder: invoice ${d.number || ""} is due ${date(d.due_date)}`, title: "Friendly reminder",
       lines: [`Invoice ${esc(d.number)} for ${money(d.total)} is due in 3 days, on <b>${date(d.due_date)}</b>.`, "Tip: turn on autopay in your portal and you'll never need to think about this again."],
-      facts: [...inv, ["Due", date(d.due_date)]], button: ["Pay now", PORTAL + "#billing"] };
+      facts: [...inv, ["Due", date(d.due_date)]], button: [d.pay_url ? `Pay ${money(d.total)} now` : "Pay now", payTo(d)] };
     case "invoice_overdue": return { subject: `Overdue: invoice ${d.number || ""} (${money(d.total)})`, title: "Your invoice is overdue",
       lines: [`Invoice ${esc(d.number)} for ${money(d.total)} was due on <b>${date(d.due_date)}</b> and is now ${num(d.days_late)} day${d.days_late == 1 ? "" : "s"} late.`,
         "Please pay it soon to keep your website online without interruption. If you've already paid or something's wrong, just reply to this email."],
-      facts: [...inv, ["Was due", date(d.due_date)]], button: ["Pay now", PORTAL + "#billing"] };
+      facts: [...inv, ["Was due", date(d.due_date)]], button: [d.pay_url ? `Pay ${money(d.total)} now` : "Pay now", payTo(d)] };
     case "receipt": return { subject: `Receipt ${d.receipt_number || ""}: ${money(d.total)} paid - DataSpark Tech`.replace("Receipt :", "Receipt:"), title: "Payment received - thank you!",
       lines: [`We received your payment${d.autopay ? " (autopay)" : ""}. Your receipt is attached as a PDF; keep it for your records.`],
       facts: [...(d.receipt_number ? [["Receipt", esc(d.receipt_number)] as [string, string]] : []), ["For", esc(d.description || "-")], ["Amount paid", money(d.total)], ["Paid on", date(d.paid_at)], ...(d.method ? [["Paid with", esc(d.method)] as [string, string]] : [])],
@@ -201,6 +205,17 @@ Deno.serve(async (req) => {
   if (ids.length) { const { data: cs } = await db.from("clients").select("id,white_label,brand_name").in("id", ids); for (const c of cs || []) if (c.white_label && c.brand_name) brands[c.id] = c.brand_name; }
   for (const row of rows || []) {
     if (String(row.kind).startsWith("partner_") && row.data?.code) row.data = { ...row.data, dash: await partnerDash(String(row.data.code)) };
+    // Invoice emails: load the document first so the button can go straight to that invoice's pay page.
+    let doc: Awaited<ReturnType<typeof loadDoc>> = null;
+    if (DOC_KINDS.includes(row.kind)) {
+      try {
+        let id = row.data?.invoice_id;
+        if (!id && row.data?.number) id = (await db.from("invoices").select("id").eq("number", row.data.number).maybeSingle()).data?.id;
+        doc = id ? await loadDoc(db, id) : null;
+        if (doc && doc.status === "due" && doc.pay_link) row.data = { ...row.data, pay_url: doc.pay_link };
+        if (doc && doc.status === "paid" && PAY_KINDS.includes(row.kind)) { await db.from("email_outbox").update({ status: "skipped", last_error: "already paid" }).eq("id", row.id); continue; }
+      } catch (e) { console.error("doc", row.id, e); }
+    }
     const m = build(row.kind, row.data || {});
     if (m) {
       const biz = String(row.data?.business || "Your business").replace(/[<>"]/g, "").slice(0, 60);
@@ -218,9 +233,6 @@ Deno.serve(async (req) => {
     let attachments: { filename: string; content: string }[] | undefined;
     if (DOC_KINDS.includes(row.kind)) {
       try {
-        let id = row.data?.invoice_id;
-        if (!id && row.data?.number) id = (await db.from("invoices").select("id").eq("number", row.data.number).maybeSingle()).data?.id;
-        const doc = id ? await loadDoc(db, id) : null;
         if (doc && doc.status !== "void") { const receipt = row.kind === "receipt"; attachments = [{ filename: fileName(doc, receipt), content: toBase64(await renderPdf(doc, { receipt })) }]; }
       } catch (e) { console.error("pdf", row.id, e); } // send the email anyway; the PDF is also in the portal
     }

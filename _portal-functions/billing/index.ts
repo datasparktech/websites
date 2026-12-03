@@ -193,6 +193,18 @@ Deno.serve(async (req) => {
       return json({ ok: true, checked: out.length, results: out });
     }
 
+    // PDF from the no-sign-in pay page: the invoice's secret pay token is the key.
+    if (action === "pdf" && b.t) {
+      const t = String(b.t);
+      if (!/^[a-f0-9]{32}$/.test(t)) return json({ error: "Invoice not found" }, 404);
+      const { data: inv } = await db.from("invoices").select("id,status").eq("pay_token", t).maybeSingle();
+      if (!inv || inv.status === "void") return json({ error: "Invoice not found" }, 404);
+      const d = await loadDoc(db, inv.id);
+      const receipt = inv.status === "paid";
+      const bytes = await renderPdf(d!, { receipt });
+      return new Response(bytes as unknown as BodyInit, { headers: { ...cors, "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="${fileName(d!, receipt)}"`, "Cache-Control": "private, no-store" } });
+    }
+
     const w = await who(req);
     if (!w) return json({ error: "Please sign in again." }, 401);
 

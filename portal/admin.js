@@ -110,6 +110,7 @@
     var paid = i.status === 'paid';
     return h('span', { class: 'row', style: 'gap:6px;flex-wrap:nowrap' },
       h('button', { class: 'btn ghost sm', text: paid ? 'Receipt' : 'PDF', title: paid ? 'Open the receipt PDF' : 'Open the invoice PDF', onclick: function (ev) { openPdf(i.id, paid ? 'receipt' : 'invoice', ev.target); } }),
+      !paid && i.status === 'due' && i.pay_token ? h('button', { class: 'btn ghost sm', text: 'Pay link', title: 'Copy the link where the client can see and pay this invoice (no sign-in)', onclick: function () { var u = 'https://websites.datasparktech.com/invoice.html?t=' + i.pay_token; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { DS.toast('Pay link copied'); }, function () { window.prompt('Copy the pay link:', u); }); } }) : null,
       paid ? h('button', { class: 'btn ghost sm', text: 'Email', title: 'Email the receipt to the client again', onclick: async function (ev) { var b = ev.target; b.disabled = true; try { var j = await callFn('billing', { action: 'resend', invoice_id: i.id }); DS.toast(j.message || 'Sent'); } catch (e) { DS.err(e); } b.disabled = false; } }) : null);
   }
   var invStatus = function (i) { return overdue(i) ? h('span', { class: 'badge bad', text: 'overdue' }) : DS.badge(i.status); };

@@ -1,5 +1,6 @@
 // DataSpark Tech payments on Stripe (replaces PayPal for new payments across datasparktech.com).
-// Public:   config, pay_checkout (pay page + flash sale), hosting_checkout (domain store hosting plans), session_status
+// Public:   config, pay_checkout (pay page + flash sale), hosting_checkout (domain store hosting plans), session_status,
+//           invoice_view / invoice_pay (invoice.html?t=<pay_token>: see and pay one invoice without signing in)
 // Signed-in client: autopay_start, autopay_cancel, billing_portal
 // Webhook:  Stripe POSTs events here. Each event is fetched back from Stripe before anything changes,
 //           so a forged request can't mark anything paid.
@@ -289,6 +290,50 @@ Deno.serve(async (req) => {
       const s = await stripe("GET", `/checkout/sessions/${id}`);
       if (s.status === "complete") await fulfillSession(s); // in case the webhook is slow
       return json({ ok: true, status: s.status, paid: s.payment_status === "paid" || s.payment_status === "no_payment_required", total: (s.amount_total || 0) / 100, kind: s.metadata?.kind, desc: s.metadata?.desc || null, email: s.customer_details?.email || null });
+    }
+
+    // ---------- invoice pay page (no sign-in; the secret pay_token in the link is the key) ----------
+    if (action === "invoice_view" || action === "invoice_pay") {
+      const t = String(b.t || "");
+      if (!/^[a-f0-9]{32}$/.test(t)) return json({ error: "This payment link isn't valid. Please use the link in your invoice email, or email connect@datasparktech.com." }, 404);
+      const { data: inv } = await db.from("invoices").select("*, clients(business_name,contact_name,email,stripe_customer_id,white_label,brand_name)").eq("pay_token", t).maybeSingle();
+      if (!inv) return json({ error: "This payment link isn't valid. Please use the link in your invoice email, or email connect@datasparktech.com." }, 404);
+      const c = inv.clients || {}, bt = inv.bill_to || {};
+      // a session that completed but whose webhook hasn't landed yet counts as paid
+      if (inv.status === "due" && inv.pay_session && b.check) {
+        try { const s = await stripe("GET", `/checkout/sessions/${inv.pay_session}`); if (s.status === "complete") { await fulfillSession(s); const { data: again } = await db.from("invoices").select("status,paid_at,receipt_number,payment_method").eq("id", inv.id).single(); Object.assign(inv, again); } } catch { /* show as due */ }
+      }
+      if (action === "invoice_view") {
+        const items = Array.isArray(inv.items) && inv.items.length ? inv.items.map((i: any) => ({ desc: String(i.desc || ""), qty: Number(i.qty || 1), amount: Number(i.amount ?? Number(i.qty || 1) * Number(i.unit ?? 0)), period: i.period || null }))
+          : [{ desc: inv.description || "Services", qty: 1, amount: r2(Number(inv.amount) + Number(inv.discount || 0)), period: null }];
+        return json({ ok: true, invoice: {
+          number: inv.number, status: inv.status, description: inv.description, items, subtotal: r2(items.reduce((a: number, i: any) => a + i.amount, 0)), discount: Number(inv.discount || 0), tax: Number(inv.tax || 0), total: Number(inv.total || 0),
+          issued: inv.created_at, due_date: inv.due_date, paid_at: inv.paid_at, receipt_number: inv.receipt_number, payment_method: inv.payment_method,
+          bill_to: bt.business || c.business_name || bt.name || c.contact_name || inv.email || c.email || "", overdue: inv.status === "due" && !!inv.due_date && inv.due_date < new Date().toISOString().slice(0, 10),
+        } });
+      }
+      // invoice_pay
+      if (inv.status === "paid") return json({ error: `Invoice ${inv.number} is already paid. Thank you!`, paid: true }, 409);
+      if (inv.status !== "due") return json({ error: "This invoice was cancelled, so there's nothing to pay. Questions? Email connect@datasparktech.com." }, 410);
+      const total = Number(inv.total || 0);
+      if (!(total >= 0.5)) return json({ error: "There's nothing to pay on this invoice." }, 400);
+      // reuse an open checkout so two tabs can't both pay
+      if (inv.pay_session) {
+        try { const s = await stripe("GET", `/checkout/sessions/${inv.pay_session}`); if (s.status === "open" && s.amount_total === cents(total)) return json({ ok: true, url: s.url }); if (s.status === "complete") return json({ error: `Invoice ${inv.number} is already paid. Thank you!`, paid: true }, 409); } catch { /* make a new one */ }
+      }
+      const email = String(bt.email || inv.email || c.email || "").toLowerCase(), biz = String(bt.business || c.business_name || bt.name || c.contact_name || email || "Customer");
+      const label = `Invoice ${inv.number || ""}: ${inv.description || "DataSpark Tech"}`.slice(0, 250);
+      const meta: Record<string, string> = { kind: "pay", item: "invoice", invoice_id: inv.id, business: biz.slice(0, 160), desc: label.slice(0, 450), source: "invoice_page", ...(inv.client_id ? { client_id: inv.client_id } : {}) };
+      const back = `${MAIN}/invoice.html?t=${t}`;
+      const s = await stripe("POST", "/checkout/sessions", {
+        mode: "payment", ...(c.stripe_customer_id ? { customer: c.stripe_customer_id } : okEmail(email) ? { customer: await customerFor(email, biz, { business: biz }) } : {}),
+        line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: cents(total), product_data: { name: label, description: Number(inv.tax || 0) > 0 ? "Includes Texas sales tax." : undefined } } }],
+        metadata: meta, payment_intent_data: { description: `DataSpark Tech LLC - ${label}`.slice(0, 1000), metadata: meta, statement_descriptor_suffix: "DATASPARK" },
+        payment_method_types: ["card"], // Apple Pay and Google Pay ride on card
+        success_url: back + "&paid=1", cancel_url: back, expires_at: Math.floor(Date.now() / 1000) + 23 * 3600,
+      });
+      await db.from("invoices").update({ pay_session: s.id }).eq("id", inv.id);
+      return json({ ok: true, url: s.url });
     }
 
     // ---------- signed-in client actions ----------
