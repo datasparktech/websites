@@ -27,6 +27,10 @@ const ONE_TIME: Record<string, { name: string; price: number }> = {
   branding: { name: "Branding Kit (logo, colors, fonts)", price: 249 },
   migration: { name: "Website & Email Move (one-time)", price: 99 },
   brand_starter: { name: "Logo & Brand Starter Kit", price: 99 },
+  starter_bundle: { name: "New Business Starter Bundle (website, domain, email, logo, Google profile, cards)", price: 299 },
+  ada_audit: { name: "Website Accessibility (ADA) Audit & Fixes", price: 149 },
+  workspace_setup: { name: "Google Workspace Setup", price: 49 },
+  m365_setup: { name: "Microsoft 365 Setup", price: 49 },
 };
 const ADDONS: Record<string, { name: string; price: number; max: number }> = {
   extra_page: { name: "Extra Page", price: 50, max: 20 },
@@ -44,13 +48,37 @@ const PLANS: Record<string, { name: string; price: number; min?: number; site?: 
   gbp_mgmt: { name: "Google Business Profile Management", price: 49 },
   care_any: { name: "Website Care (any site)", price: 29 },
   gbp_care: { name: "Google Profile Care", price: 29 },
+  reputation: { name: "Reviews & Reputation", price: 39 },
+  social: { name: "Social Media Posts", price: 99 },
+  content: { name: "Blog & Content (2 articles a month)", price: 99 },
+  receptionist: { name: "AI Phone Receptionist", price: 79 },
+  listings: { name: "Business Listings Sync", price: 29 },
+  ads_mgmt: { name: "Google & Facebook Ads Management", price: 199 },
+  ada_monitor: { name: "Accessibility Monitoring", price: 19 },
   // Yearly billing for website plans: 2 months free. A year covers the 12-month minimum term.
   care_year: { name: "Care Plan (yearly)", price: 390, site: true, interval: "year" },
   pro_year: { name: "Pro Plan (yearly)", price: 590, site: true, interval: "year" },
 };
+// What the team does after each new service order (added to the onboarding ticket).
+const CHECKLIST: Record<string, string[]> = {
+  starter_bundle: ["Email the welcome + intake form (services, areas, photos, logo ideas)", "Register the .com in the client's business name (1 year included)", "Set up 1 business email mailbox and DNS (SPF/DKIM/DMARC)", "Logo starter: 1 concept + 1 revision", "Build the 5-page website preview and send it for approval", "Create or claim the Google Business Profile and start verification", "Order 250 QR business cards once the logo is approved", "After launch: Care plan $39/mo starts (12-month minimum)"],
+  receptionist: ["Collect: business hours, services/prices, FAQs, booking link, forwarding cell number, area code", "Buy a local Twilio number in Admin > Phone lines (needs Twilio keys)", "Create the AI agent from the client's site content and connect it to the number", "Turn on missed-call text-back and call summaries by email", "Make 2 test calls, then send the client their new number"],
+  reputation: ["Get the Google review link and a customer list (or connect their POS export)", "Turn on review requests in the portal Review booster", "Draft replies to new reviews within 2 business days (client approves)", "Add the reviews widget to their website", "Monthly rating report in the client's report email"],
+  social: ["Get access to their Facebook Page, Instagram and Google profile (as a manager, never their password)", "Agree on tone, topics and a monthly theme", "Draft 12 posts for the month and send for approval", "Schedule approved posts; monthly summary"],
+  content: ["Agree on 6 topics (services, local searches, FAQs)", "Write 2 articles a month (~800 words each), client approves", "Publish on their site with titles, descriptions and internal links", "Monthly note on what was published"],
+  listings: ["Collect the exact business name, address, phone, hours, categories, photos", "Claim/update Yelp, Bing Places, Apple Business Connect, Facebook, Nextdoor, Yellow Pages, BBB and other major directories", "Fix duplicates and mismatches", "Monthly check that details still match"],
+  ads_mgmt: ["Kickoff call: goals, budget (ad spend is paid by the client to Google/Meta), service area", "Client creates or grants access to Google Ads / Meta Ads accounts (billing on their card)", "Set up conversion tracking (calls, forms)", "Launch the first campaigns, then weekly tuning", "Monthly report: spend, clicks, calls, cost per lead"],
+  ada_audit: ["Run an automated WCAG 2.1 AA scan plus a manual keyboard and screen-reader check", "Fix issues on DataSpark-hosted sites (alt text, contrast, labels, headings, focus)", "Send the audit report and accessibility statement", "Note: this is a best-effort audit, not a legal guarantee"],
+  ada_monitor: ["Monthly accessibility scan of the site", "Fix new issues on DataSpark-hosted sites; report others to the client"],
+  workspace_setup: ["Client signs up for Google Workspace and pays Google directly (we can walk them through it)", "Verify the domain and set MX, SPF, DKIM and DMARC records", "Create up to 5 users and aliases", "Test sending and receiving; share login steps"],
+  m365_setup: ["Client signs up for Microsoft 365 and pays Microsoft directly", "Verify the domain and set MX, SPF, DKIM, DMARC and autodiscover records", "Create up to 5 users and aliases", "Test sending and receiving; share login steps"],
+};
+
 // Service pages on websites.datasparktech.com that can start a checkout (used for the cancel/back link).
-const SERVICE_PAGES = ["online-store", "online-booking", "local-seo", "google-business-profile-management", "branding", "website-care", "website-migration"];
-const SERVICE_ITEMS = ["store_build", "branding", "migration", "store_monthly", "booking", "seo", "gbp_mgmt", "care_any", "gbp_care", "brand_starter"];
+const SERVICE_PAGES = ["online-store", "online-booking", "local-seo", "google-business-profile-management", "branding", "website-care", "website-migration",
+  "new-business-starter", "ai-receptionist", "reviews-reputation", "social-media-management", "blog-content", "business-listings", "ads-management", "website-accessibility", "google-workspace-microsoft-365"];
+const SERVICE_ITEMS = ["store_build", "branding", "migration", "store_monthly", "booking", "seo", "gbp_mgmt", "care_any", "gbp_care", "brand_starter",
+  "starter_bundle", "ada_audit", "workspace_setup", "m365_setup", "reputation", "social", "content", "receptionist", "listings", "ads_mgmt", "ada_monitor"];
 export const HOSTING: Record<string, { name: string; month: number }> = {
   free: { name: "Free", month: 0 },
   starter: { name: "Starter", month: 5 },
@@ -439,7 +467,8 @@ async function fulfillSession(s: any) {
   if (SERVICE_ITEMS.includes(m.item)) {
     // New service order: open a support ticket so onboarding is tracked (reply promised within 1 business day).
     await db.from("support_tickets").insert({ ref: "DS-" + Math.random().toString(36).slice(2, 8).toUpperCase(), name: m.business || null, email: s.customer_details?.email || "unknown", topic: "New order",
-      message: `New order: ${m.desc || m.item} (${money(amount)}${s.mode === "subscription" ? (PLANS[m.item]?.interval === "year" ? " first year" : " first month") : ""}). Stripe session ${s.id}. Contact the customer to start onboarding.`, site: "websites" });
+      message: `New order: ${m.desc || m.item} (${money(amount)}${s.mode === "subscription" ? (PLANS[m.item]?.interval === "year" ? " first year" : " first month") : ""}). Stripe session ${s.id}. Contact the customer to start onboarding.` +
+        (CHECKLIST[m.item] ? "\n\nChecklist:\n" + CHECKLIST[m.item].map((x) => "- " + x).join("\n") : ""), site: "websites" });
   }
   await adminMail(`${s.mode === "subscription" ? "New subscription" : "Payment received"} - ${m.business || ""} - ${money(amount)}`,
     `<p><b>${esc(m.desc || "")}</b></p><p>Business: ${esc(m.business)}<br>Email: ${esc(s.customer_details?.email)}<br>Total: ${money(amount)}${s.mode === "subscription" ? " (first month)" : ""}<br>Stripe: ${esc(s.payment_intent || s.subscription || s.id)}<br>Matched client: ${clientId ? "yes" : "<b>no, match it in the admin portal</b>"}</p>` +

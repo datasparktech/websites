@@ -1,6 +1,16 @@
 # Extra services with self-serve Stripe checkout (stripe-pay "pay_checkout"). Executed by build.py after status.py.
 # Prices here are for display; the server (stripe-pay ONE_TIME / PLANS) is the source of truth.
 
+ICON.update({
+ 'mail': '<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><path d="m22 6-10 7L2 6"/>',
+ 'mega': '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+ 'print': '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/>',
+ 'camera': '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+ 'doc': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+ 'access': '<circle cx="12" cy="4" r="2"/><path d="M4 8l8 2 8-2"/><path d="M12 10v5"/><path d="m8 21 4-6 4 6"/>',
+ 'chart': '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
+})
+
 def svc_plan(item, name, price, per, note, feats, hot=False, cta='Order now'):
     return f'''<div class="plan{' hot' if hot else ''} reveal">
     {'<span class="tag">Best value</span>' if hot else ''}
@@ -57,6 +67,16 @@ def svc_page(slug, crumb, h1, lead, title, desc, plans, order_items, incl, faqs,
     PAGES[slug + '.html'] = (title, desc, body)
 
 SERVICES = [
+  ('new-business-starter', 'New business starter', 'Website, domain, email, logo and cards', 'star'),
+  ('ai-receptionist', 'AI receptionist', 'Answers your calls 24/7', 'phone'),
+  ('reviews-reputation', 'Reviews &amp; reputation', 'More 5-star reviews, replies drafted', 'chat'),
+  ('social-media-management', 'Social media', '12 posts a month, done for you', 'mega'),
+  ('blog-content', 'Blog &amp; content', '2 articles a month on your site', 'doc'),
+  ('business-listings', 'Business listings', 'Correct on Yelp, Apple Maps, Bing', 'pin'),
+  ('ads-management', 'Ads management', 'Google and Facebook ads', 'chart'),
+  ('website-accessibility', 'Accessibility', 'WCAG audit and fixes', 'access'),
+  ('google-workspace-microsoft-365', 'Google Workspace &amp; M365', 'Set up on your domain', 'mail'),
+  ('business-extras', 'Printing, photos &amp; LLC', 'Quoted and handled for you', 'print'),
   ('online-store', 'Online store', 'Sell online with your own store', 'card'),
   ('online-booking', 'Online booking', 'Let customers book 24/7', 'cal'),
   ('local-seo', 'Local SEO', 'Show up in local Google searches', 'search'),
@@ -236,6 +256,8 @@ PAGES['reseller.html'] = ('Reseller Program for Agencies &amp; Freelancers: 20% 
 ])}</div></section>
 {MORE_SERVICES}
 <script src="assets/js/svc.js?v={ver('assets/js/svc.js')}" defer></script>''')
+
+exec(open(os.path.join(SRC, 'svc_more.py')).read())
 
 # Link the new services from the main services and pricing pages.
 for _pg in ('services.html', 'pricing.html'):

@@ -34,10 +34,11 @@
     e.preventDefault();
     if (!t.reportValidity()) return;
     var btn = t.querySelector('button[type=submit]'); btn.disabled = true; say(t, 'Sending...');
-    fetch(INTAKE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'ticket', site: 'websites', topic: 'Reseller program', _hp: t._hp.value,
-      name: t.name.value, email: t.email.value, phone: t.phone.value, domain: t.domain.value, message: t.message.value }) })
+    var need = t.need ? t.need.value : '', kind = t.dataset.kind || '';
+    fetch(INTAKE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'ticket', site: 'websites', topic: t.dataset.topic || 'Reseller program', _hp: t._hp.value,
+      name: t.name.value, email: t.email.value, phone: t.phone.value, domain: t.domain.value, message: (kind ? '[' + kind + (need ? ': ' + need : '') + '] ' : '') + t.message.value }) })
       .then(function (r) { return r.json(); })
-      .then(function (j) { if (!j.ok) throw new Error(j.error || 'Could not send.'); t.innerHTML = '<h2>Application received</h2><p>Your reference is <b>' + j.ref + '</b>. We&rsquo;ll reply within 1 business day.</p>'; })
+      .then(function (j) { if (!j.ok) throw new Error(j.error || 'Could not send.'); t.innerHTML = '<h2>' + (kind ? 'Request received' : 'Application received') + '</h2><p>Your reference is <b>' + j.ref + '</b>. We&rsquo;ll reply within 1 business day.</p>'; })
       .catch(function (err) { btn.disabled = false; say(t, err.message, true); });
   });
 })();

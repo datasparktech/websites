@@ -3,6 +3,14 @@
 "d": "2026-12-02",
 "h": "19f675d9048b"
 },
+"ads-management.html": {
+"d": "2026-12-03",
+"h": "5208320177d1"
+},
+"ai-receptionist.html": {
+"d": "2026-12-03",
+"h": "71739d7d21ba"
+},
 "areas.html": {
 "d": "2026-11-28",
 "h": "c94f526983d5"
@@ -10,6 +18,10 @@
 "audit.html": {
 "d": "2026-11-28",
 "h": "148e72e13b92"
+},
+"blog-content.html": {
+"d": "2026-12-03",
+"h": "57838d5a72e2"
 },
 "blog.html": {
 "d": "2026-11-29",
@@ -61,7 +73,15 @@
 },
 "branding.html": {
 "d": "2026-12-03",
-"h": "aa2db1d15a57"
+"h": "18f12cf3f8f5"
+},
+"business-extras.html": {
+"d": "2026-12-03",
+"h": "3cfbcec7e05d"
+},
+"business-listings.html": {
+"d": "2026-12-03",
+"h": "be9ea7d2801f"
 },
 "business-name-generator.html": {
 "d": "2026-12-03",
@@ -93,7 +113,11 @@
 },
 "google-business-profile-management.html": {
 "d": "2026-12-03",
-"h": "fae33a1417ab"
+"h": "02888014d4ad"
+},
+"google-workspace-microsoft-365.html": {
+"d": "2026-12-03",
+"h": "a99f8da864b8"
 },
 "index.html": {
 "d": "2026-12-03",
@@ -108,16 +132,20 @@
 "h": "e4ee12083801"
 },
 "local-seo.html": {
-"d": "2026-12-02",
-"h": "65f6bfdb5484"
+"d": "2026-12-03",
+"h": "95971bde5782"
+},
+"new-business-starter.html": {
+"d": "2026-12-03",
+"h": "aac88c870888"
 },
 "online-booking.html": {
-"d": "2026-12-02",
-"h": "9c2017aec4c8"
+"d": "2026-12-03",
+"h": "aa5e38710124"
 },
 "online-store.html": {
-"d": "2026-12-02",
-"h": "0e3f1119480f"
+"d": "2026-12-03",
+"h": "398d1e839d69"
 },
 "partners.html": {
 "d": "2026-12-03",
@@ -129,7 +157,7 @@
 },
 "pricing.html": {
 "d": "2026-12-03",
-"h": "7093cb20f459"
+"h": "53b5ba24a79d"
 },
 "privacy.html": {
 "d": "2026-12-02",
@@ -148,12 +176,20 @@
 "h": "f90225f3ce96"
 },
 "reseller.html": {
-"d": "2026-12-02",
-"h": "711915c9e2c3"
+"d": "2026-12-03",
+"h": "107590c546d4"
+},
+"reviews-reputation.html": {
+"d": "2026-12-03",
+"h": "ebd09bd17e01"
 },
 "services.html": {
-"d": "2026-12-02",
-"h": "02db75a250ff"
+"d": "2026-12-03",
+"h": "7b0ea241afcb"
+},
+"social-media-management.html": {
+"d": "2026-12-03",
+"h": "8cd2e5695576"
 },
 "status.html": {
 "d": "2026-12-02",
@@ -215,13 +251,17 @@
 "d": "2026-12-01",
 "h": "deabc365bf74"
 },
+"website-accessibility.html": {
+"d": "2026-12-03",
+"h": "aa2d01cac325"
+},
 "website-care.html": {
-"d": "2026-12-02",
-"h": "f1a2b3e92f81"
+"d": "2026-12-03",
+"h": "001326d655b0"
 },
 "website-migration.html": {
-"d": "2026-12-02",
-"h": "bbf4f8fd1a16"
+"d": "2026-12-03",
+"h": "b0a32561be33"
 },
 "websites-for-auto-repair.html": {
 "d": "2026-12-01",
