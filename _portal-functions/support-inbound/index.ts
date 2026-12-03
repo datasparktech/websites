@@ -1,7 +1,7 @@
 // Resend inbound webhook (event email.received). Customer replies to ticket emails arrive at
 // ticket+DS-XXXXXX@<INBOUND_DOMAIN>; we verify the Svix signature, fetch the message from Resend's Receiving API,
 // strip the quoted history, add it to the ticket thread, reopen the ticket and alert the team.
-// Secrets: RESEND_API_KEY (full access, needed to read received mail), RESEND_WEBHOOK_SECRET (whsec_...), INBOUND_DOMAIN.
+// Secrets: RESEND_INBOUND_KEY (full-access key, only this function uses it; falls back to RESEND_API_KEY), RESEND_WEBHOOK_SECRET (whsec_...), INBOUND_DOMAIN.
 import { admin, json } from "./mini.ts";
 
 const db = admin();
@@ -53,9 +53,10 @@ Deno.serve(async (req) => {
   if (!(await verify(req, body))) return json({ error: "bad signature" }, 401);
   const ev = JSON.parse(body || "{}");
   if (ev.type !== "email.received" || !ev.data?.email_id) return json({ ok: true, ignored: true });
-  const key = Deno.env.get("RESEND_API_KEY")!;
+  const key = Deno.env.get("RESEND_API_KEY")!; // sending (team alerts, forwards)
+  const readKey = Deno.env.get("RESEND_INBOUND_KEY") || key; // reading received mail needs a full-access key
 
-  const r = await fetch(`https://api.resend.com/emails/receiving/${ev.data.email_id}`, { headers: { Authorization: `Bearer ${key}` } });
+  const r = await fetch(`https://api.resend.com/emails/receiving/${ev.data.email_id}`, { headers: { Authorization: `Bearer ${readKey}` } });
   const m = await r.json().catch(() => ({}));
   if (!r.ok) return json({ error: `could not read email: ${m.message || r.status}` }, 502); // Resend retries the webhook
 
