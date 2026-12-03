@@ -54,8 +54,39 @@
         { group: 'Billing & services' }, { id: 'billing', label: 'Billing & plan' }, { id: 'quotes', label: 'Quotes' }, { id: 'domains', label: 'Domains' }, { id: 'hosting', label: 'Hosting' },
         { group: 'Account' }, { id: 'team', label: 'Team' }, { id: 'logins', label: 'My logins' }, { id: 'referrals', label: 'Refer & earn $50' }, { id: 'account', label: 'Ownership & account' },
         { group: 'Help' }, { id: 'requests', label: 'Requests & support' }, { id: 'help', label: 'Help' }
-      ].filter(function (n) { return !n.id || HIDE.indexOf(n.id) < 0; }), function (id, main) { return VIEWS[id](main); });
+      ].filter(function (n) { return !n.id || HIDE.indexOf(n.id) < 0; }), function (id, main) { return VIEWS[id](main); }, searchBox());
       if (!sites.length && !location.hash) setTimeout(function () { nav.select(client.source === 'hosting' ? 'hosting' : 'domains'); }, 0);
+
+      // ---------- search (requests, messages, support tickets; invoices + payments for owners/managers) ----------
+      var focus = null; // set by a search result so the target view opens that item
+      function searchBox() {
+        var input = h('input', { type: 'search', placeholder: 'Search requests, invoices…', 'aria-label': 'Search your account', autocomplete: 'off' });
+        var panel = h('div', { class: 'search-panel', hidden: true, role: 'listbox' });
+        var wrap = h('div', { class: 'search-wrap' }, input, panel), timer = null, seq = 0;
+        function close() { panel.hidden = true; }
+        async function run() {
+          var term = input.value.trim(), my = ++seq;
+          if (term.length < 2) { close(); return; }
+          panel.hidden = false; panel.replaceChildren(h('p', { class: 'small muted', text: 'Searching…' }));
+          var r = await sb.rpc('client_search', { p_client: client.id, p_q: term });
+          if (my !== seq) return;
+          var rows = (r.data || []).filter(function (x) { return HIDE.indexOf(x.view) < 0; });
+          if (r.error) { panel.replaceChildren(h('p', { class: 'small muted', text: 'Search isn’t available right now. Try again in a minute.' })); return; }
+          panel.replaceChildren(rows.length ? h('ul', {}, rows.map(function (x) {
+            return h('li', { role: 'option', tabindex: 0, onclick: function () { pick(x); }, onkeydown: function (e) { if (e.key === 'Enter') pick(x); } },
+              h('div', { class: 'search-top' }, h('span', { class: 'search-type', text: x.type }), x.status ? DS.badge(x.status) : null, h('span', { class: 'small muted', text: DS.date(/T00:00:00/.test(x.date || '') ? String(x.date).slice(0, 10) : x.date) })),
+              h('b', { text: x.title || '' }), x.snippet ? h('div', { class: 'small muted search-snip', text: x.snippet }) : null);
+          })) : h('p', { class: 'small muted', text: 'Nothing matches “' + term + '”. Try a different word, an invoice number or an amount like 39.00.' }));
+        }
+        function pick(x) { close(); input.value = ''; focus = { type: x.type, id: x.id }; nav.select(x.view); }
+        input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+        input.addEventListener('keydown', function (e) { if (e.key === 'Escape') { close(); input.blur(); } if (e.key === 'ArrowDown') { var f = panel.querySelector('li'); if (f) { e.preventDefault(); f.focus(); } } });
+        panel.addEventListener('keydown', function (e) { var li = document.activeElement; if (!li || li.tagName !== 'LI') return; if (e.key === 'ArrowDown' && li.nextSibling) { e.preventDefault(); li.nextSibling.focus(); } if (e.key === 'ArrowUp') { e.preventDefault(); (li.previousSibling || input).focus(); } if (e.key === 'Escape') { close(); input.focus(); } });
+        input.addEventListener('focus', function () { if (input.value.trim().length >= 2) run(); });
+        document.addEventListener('click', function (e) { if (!wrap.contains(e.target)) close(); });
+        return wrap;
+      }
+      function takeFocus(type) { var f = focus && focus.type === type ? focus : null; if (f) focus = null; return f; }
 
       async function obData() {
         var R = await Promise.all([q(sb.from('documents').select('kind,uploaded_by_client').eq('client_id', client.id)), q(sb.from('domains').select('id').eq('client_id', client.id))]);
@@ -134,6 +165,55 @@
         return h('div', { class: 'card' }, h('h2', { text: 'Email notifications' }),
           h('label', { style: 'display:flex;gap:10px;align-items:center;font-weight:500;cursor:pointer' }, cb, 'Email me website updates and the monthly report'),
           h('p', { class: 'small muted', style: 'margin-top:8px', text: 'Invoices, receipts, payment reminders, your preview, domain renewals and site-offline notices always come by email so you never miss anything important.' }));
+      }
+
+      // Phone / desktop alerts when we reply to a request. One switch per device.
+      function b64ToBytes(b) { var p = '='.repeat((4 - b.length % 4) % 4), raw = atob((b + p).replace(/-/g, '+').replace(/_/g, '/')); var out = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i); return out; }
+      function pushCard(compact) {
+        var ok = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+        var ios = /iphone|ipad|ipod/i.test(navigator.userAgent), standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+        var card = h('div', { class: 'card' });
+        var status = h('p', { class: 'small muted', style: 'margin-top:8px' });
+        var cb = h('input', { type: 'checkbox', disabled: true });
+        var test = h('button', { class: 'btn ghost sm', type: 'button', text: 'Send a test alert', hidden: true });
+        card.append(h('h2', { text: 'Phone alerts' }),
+          h('label', { style: 'display:flex;gap:10px;align-items:center;font-weight:500;cursor:pointer' }, cb, 'Alert me on this device when DataSpark replies to a request'), status, test);
+        if (!ok) {
+          if (ios && !standalone) { status.textContent = 'On iPhone or iPad, first add the portal to your Home Screen (Share, then Add to Home Screen), open it from there, and turn this on.'; return card; }
+          if (compact) return null;
+          status.textContent = 'This browser doesn’t support alerts. Try Chrome, Edge, Firefox or Safari, or the portal app on your phone.'; return card;
+        }
+        async function reg() { return navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }); }
+        async function refresh() {
+          var r = await reg(), sub = await r.pushManager.getSubscription();
+          cb.checked = !!sub && Notification.permission === 'granted'; cb.disabled = false; test.hidden = !cb.checked;
+          if (Notification.permission === 'denied') { cb.disabled = true; status.textContent = 'Alerts are blocked for this site. Allow notifications in your browser settings, then reload.'; }
+          else status.textContent = cb.checked ? 'On for this device. Turn it on separately on each phone or computer you use.' : 'Off. We still email you every reply.';
+          if (compact && cb.checked) card.remove();
+        }
+        cb.addEventListener('change', async function () {
+          cb.disabled = true;
+          try {
+            var r = await reg();
+            if (cb.checked) {
+              if ((await Notification.requestPermission()) !== 'granted') throw new Error('Notifications weren’t allowed. You can change that in your browser settings.');
+              var key = (await fn('push', { action: 'key' })).key;
+              var sub = await r.pushManager.getSubscription() || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
+              var j = sub.toJSON();
+              await sb.from('push_subscriptions').delete().eq('endpoint', j.endpoint);
+              await q(sb.from('push_subscriptions').insert({ user_id: session.user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_agent: navigator.userAgent.slice(0, 200) }));
+              DS.toast('Alerts are on for this device');
+            } else {
+              var s0 = await r.pushManager.getSubscription();
+              if (s0) { await sb.from('push_subscriptions').delete().eq('endpoint', s0.endpoint); await s0.unsubscribe(); }
+              DS.toast('Alerts are off for this device');
+            }
+          } catch (e) { DS.err(e); }
+          refresh().catch(function () {});
+        });
+        test.addEventListener('click', async function () { try { await fn('push', { action: 'test' }); DS.toast('Test alert sent. It should appear in a few seconds.'); } catch (e) { DS.err(e); } });
+        refresh().catch(function () { status.textContent = 'Alerts aren’t available right now.'; });
+        return card;
       }
 
       function autopayCell(s) {
@@ -391,7 +471,7 @@
             h('div', { class: 'card' }, h('h2', { text: 'Your requests' }), list.length ? h('table', {}, h('tr', {}, h('th', { text: 'Subject' }), h('th', { text: 'Status' }), h('th', { text: 'Last update' })),
               list.map(function (r) { return h('tr', { class: 'click', onclick: function () { openThread(r, main); } },
                 h('td', {}, h('b', { text: r.subject }), r.unread_client ? h('span', { class: 'badge ok', style: 'margin-left:8px', text: 'new reply' }) : null), h('td', {}, DS.badge(r.status)), h('td', { text: DS.when(r.last_message_at || r.updated_at || r.created_at) })); })) : h('p', { class: 'empty', text: 'No requests yet.' })),
-            ticketsCard);
+            ticketsCard, pushCard(true));
           // Messages sent to us by email or the contact form (matched to this account by email address)
           var tks = []; try { tks = (await sb.rpc('my_support_tickets')).data || []; } catch (e) { /* */ }
           if (tks.length) ticketsCard.replaceChildren(h('h2', { text: 'Messages you sent by email or our contact form' }),
@@ -402,6 +482,9 @@
                   h('td', {}, DS.badge(t.status === 'answered' ? 'answered' : t.status)), h('td', { text: DS.when(last ? last.created_at : t.created_at) }));
               })));
           else ticketsCard.remove();
+          var fr = takeFocus('Request'), ft = takeFocus('Support ticket');
+          if (fr) { var hit = list.filter(function (r) { return r.id === fr.id; })[0]; if (hit) openThread(hit, main); }
+          if (ft) { var tk = tks.filter(function (t) { return t.id === ft.id; })[0]; if (tk) openTicket(tk); }
           function openTicket(t) {
             var thread = h('div', { class: 'thread' }, h('div', { class: 'msg them' }, h('div', { class: 'small muted', text: 'You · ' + DS.when(t.created_at) }), h('div', { style: 'white-space:pre-wrap', text: t.message || '' })),
               (t.replies || []).map(function (r) { return h('div', { class: 'msg ' + (r.kind === 'reply' ? 'me' : 'them') }, h('div', { class: 'small muted', text: (r.kind === 'reply' ? 'DataSpark' : 'You') + ' · ' + DS.when(r.created_at) }), h('div', { style: 'white-space:pre-wrap', text: r.body })); }));
@@ -415,7 +498,7 @@
         billing: async function (main) {
           var R = await Promise.all([
             q(sb.from('invoices').select('*').eq('client_id', client.id).order('created_at', { ascending: false })),
-            q(sb.from('payments').select('created_at,paid_on,event_type,amount,status,method,source').eq('client_id', client.id).order('created_at', { ascending: false }).limit(50))
+            q(sb.from('payments').select('id,created_at,paid_on,event_type,amount,status,method,source').eq('client_id', client.id).order('created_at', { ascending: false }).limit(50))
           ]);
           var inv = R[0], pays = R[1].filter(function (p) { return ['MANUAL.PAYMENT', 'PAYMENT.CAPTURE.COMPLETED', 'PAYMENT.SALE.COMPLETED', 'checkout.session.completed', 'invoice.paid'].indexOf(p.event_type) > -1 && Number(p.amount) > 0; });
           var due = inv.filter(function (i) { return i.status === 'due'; });
@@ -443,12 +526,14 @@
             h('div', { class: 'card' }, h('h2', { text: 'Invoices' }), inv.length ? h('table', {}, h('tr', {}, ['Invoice', 'Description', 'Total', 'Due', 'Status', ''].map(function (t) { return h('th', { text: t }); })),
               inv.map(function (i) {
                 var od = i.status === 'due' && i.due_date && i.due_date < today();
-                return h('tr', {}, h('td', { text: i.number || '-' }), h('td', { text: i.description }), h('td', { text: DS.money(i.total) }), h('td', { text: DS.date(i.due_date) }), h('td', {}, od ? h('span', { class: 'badge bad', text: 'overdue' }) : DS.badge(i.status)),
+                return h('tr', { 'data-id': i.id }, h('td', { text: i.number || '-' }), h('td', { text: i.description }), h('td', { text: DS.money(i.total) }), h('td', { text: DS.date(i.due_date) }), h('td', {}, od ? h('span', { class: 'badge bad', text: 'overdue' }) : DS.badge(i.status)),
                   h('td', {}, i.status === 'due' ? h('a', { class: 'btn sm', href: i.pay_link || payUrl({ inv: i.number, amt: Number(i.total).toFixed(2), biz: client.business_name, email: prof.email }), target: '_blank', text: 'Pay now' }) : null));
               })) : h('p', { class: 'empty', text: 'No invoices yet.' })),
             h('div', { class: 'card' }, h('h2', { text: 'Payment history' }), pays.length ? h('table', {}, h('tr', {}, ['Date', 'Method', 'Amount'].map(function (t) { return h('th', { text: t }); })),
-              pays.map(function (p) { return h('tr', {}, h('td', { text: DS.date(p.paid_on || p.created_at) }), h('td', { text: p.source === 'manual' ? (p.method || 'payment') : p.source === 'stripe' ? 'Card' : 'PayPal / card' }), h('td', { text: DS.money(p.amount) })); })) : h('p', { class: 'empty', text: 'Payments appear here automatically.' })),
+              pays.map(function (p) { return h('tr', { 'data-id': p.id }, h('td', { text: DS.date(p.paid_on || p.created_at) }), h('td', { text: p.source === 'manual' ? (p.method || 'payment') : p.source === 'stripe' ? 'Card' : 'PayPal / card' }), h('td', { text: DS.money(p.amount) })); })) : h('p', { class: 'empty', text: 'Payments appear here automatically.' })),
             h('p', { class: 'small muted' }, 'Questions about a charge? Open a request. See our ', h('a', { href: '../terms.html', target: '_blank', text: 'Terms & Conditions' }), '.'));
+          var fb = takeFocus('Invoice') || takeFocus('Payment');
+          if (fb) { var row = main.querySelector('tr[data-id="' + fb.id + '"]'); if (row) { row.classList.add('hit'); row.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(function () { row.classList.remove('hit'); }, 4000); } }
         },
 
 
@@ -672,7 +757,7 @@
               h('div', { style: 'max-width:360px;margin-top:14px' }, DS.field('Your name', name), h('button', { class: 'btn ghost', text: 'Save name', onclick: async function () {
                 try { await q(sb.from('profiles').update({ full_name: name.value.trim() }).eq('id', session.user.id)); prof.full_name = name.value.trim(); DS.toast('Saved'); } catch (e) { DS.err(e); }
               } }))),
-            emailPrefsCard());
+            emailPrefsCard(), pushCard());
         },
 
         assistant: async function (main) {
@@ -1106,7 +1191,7 @@
           ];
           main.replaceChildren(head('Help', 'Answers to common questions.'),
             h('div', { class: 'card' }, qa.map(function (x) { return h('details', { class: 'faq-item' }, h('summary', { text: x[0] }), h('p', { class: 'muted', text: x[1] })); })),
-            myRole === 'staff' ? emailPrefsCard() : null,
+            myRole === 'staff' ? emailPrefsCard() : null, myRole === 'staff' ? pushCard() : null,
             h('div', { class: 'card' }, h('h2', { text: 'Still need help?' }), h('p', { class: 'muted', text: 'Open a request and we’ll reply here, usually within 1 business day.' }),
               h('div', { class: 'row' }, h('button', { class: 'btn', text: 'Open a request', onclick: function () { nav.select('requests'); } }), h('a', { class: 'btn ghost', href: 'mailto:connect@datasparktech.com', text: 'Email connect@datasparktech.com' }))));
         }
