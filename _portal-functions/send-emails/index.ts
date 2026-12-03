@@ -141,7 +141,7 @@ function build(kind: string, d: any): Mail | null {
     case "partner_welcome": return { subject: "Welcome to the DataSpark referral partner program", title: `Welcome aboard, ${esc(d.name || "partner")}!`,
       lines: ["Thanks for joining. Here's your personal referral link. Share it with any small business that needs a website:",
         `<b>${esc(d.link || "")}</b>`,
-        "When someone you refer becomes a paying client, you earn $50. We email you each time a referral comes in, and pay out monthly once the client has paid.",
+        "When someone you refer becomes a paying client, you earn $50. We email you each time a referral comes in, and pay out monthly by PayPal or check once the client has paid.",
         "Questions? Just reply to this email."],
       button: ["See your partner page", safeUrl(d.dash)] };
     case "partner_referral": return { subject: `New referral: ${biz}`, title: "You sent us a new referral 🎉",
@@ -150,7 +150,7 @@ function build(kind: string, d: any): Mail | null {
       button: ["See my referrals", safeUrl(d.dash)] };
     case "partner_earned": return { subject: `You earned ${money(d.amount || 50)}: ${biz} is now a client`, title: `You earned ${money(d.amount || 50)}!`,
       lines: [`Good news: <b>${esc(biz)}</b>, who you referred, is now a paying DataSpark client.`,
-        "We pay partner rewards monthly. If we don't have your payment details yet, just reply to this email and tell us how you'd like to be paid."],
+        "We pay partner rewards monthly by PayPal or check. If we don't have your details yet, just reply with your PayPal email, or the name and mailing address for the check."],
       button: ["See my referrals", safeUrl(d.dash)] };
     case "test": return { subject: "Test email from your DataSpark portal", title: "Client emails are working ✅",
       lines: ["This is a test from the admin portal. If you can read this, client emails are set up correctly."], button: ["Open admin", PORTAL + "admin.html"] };

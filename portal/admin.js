@@ -794,7 +794,7 @@
           var owed = 0, paid = 0;
           (rs || []).forEach(function (r) { if (r.status === 'earned') owed += Number(r.amount || 0); if (r.status === 'paid') paid += Number(r.amount || 0); });
           function setSt(r, st) { return async function () { try { var u = { status: st }; if (st === 'paid') u.paid_at = new Date().toISOString(); await q(sb.from('partner_referrals').update(u).eq('id', r.id)); DS.toast(st === 'paid' ? 'Marked paid' : 'Updated'); V.partners(main); } catch (e) { DS.err(e); } }; }
-          main.replaceChildren(head('Partners', 'Referral partners earn $50 when a business they send becomes a paying client (lead marked Won). Pay them yourself, then mark paid here.'),
+          main.replaceChildren(head('Partners', 'Referral partners earn $50 when a business they send becomes a paying client (lead marked Won). Pay them by PayPal or check, then mark paid here.'),
             h('div', { class: 'grid g4', style: 'margin-bottom:16px' },
               h('div', { class: 'stat' }, h('b', { text: String((ps || []).length) }), h('span', { text: 'Partners' })),
               h('div', { class: 'stat ' + (owed ? 'bad' : '') }, h('b', { text: DS.money(owed) }), h('span', { text: 'Owed to partners' })),
@@ -816,7 +816,7 @@
               ['Name', function (p) { return [h('b', { text: p.name }), h('div', { class: 'small muted', text: [p.company, p.kind].filter(Boolean).join(' · ') })]; }],
               ['Contact', function (p) { return [h('div', { text: p.email }), h('div', { class: 'small muted', text: p.phone || '' })]; }],
               ['Code', function (p) { return h('code', { text: p.code }); }],
-              ['Payout note', function (p) { var i = h('input', { value: p.payout_note || '', placeholder: 'e.g. PayPal email', style: 'max-width:180px' }); i.onchange = async function () { try { await q(sb.from('partners').update({ payout_note: i.value.trim() || null }).eq('id', p.id)); DS.toast('Saved'); } catch (e) { DS.err(e); } }; return i; }],
+              ['Payout note', function (p) { var i = h('input', { value: p.payout_note || '', placeholder: 'PayPal email or check address', style: 'max-width:200px' }); i.onchange = async function () { try { await q(sb.from('partners').update({ payout_note: i.value.trim() || null }).eq('id', p.id)); DS.toast('Saved'); } catch (e) { DS.err(e); } }; return i; }],
               ['Status', function (p) { return DS.badge(p.status || 'active'); }],
               ['', function (p) { var on = (p.status || 'active') === 'active'; return h('button', { class: 'btn ghost sm', text: on ? 'Pause' : 'Activate', onclick: async function () { try { await q(sb.from('partners').update({ status: on ? 'paused' : 'active' }).eq('id', p.id)); V.partners(main); } catch (e) { DS.err(e); } } }); }]], ps) : h('p', { class: 'muted', text: 'No partners have signed up yet.' })));
         },

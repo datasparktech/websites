@@ -58,6 +58,9 @@ const leadFacts = (l: any) => {
   ].filter(Boolean).join("\n");
 };
 
+// "DataSpark" or "The DataSpark team" = write as the team ("we"), not as a named person.
+const TEAM = (n: unknown) => /^(the\s+)?datasparks?(\s+tech)?(\s+team)?$/i.test(String(n || "").trim());
+
 // ---------- email rendering ----------
 async function render(o: any, s: any) {
   const link = `${UNSUB_PAGE}?e=${b64u(o.to_email)}&t=${await token(o.to_email)}`;
@@ -139,13 +142,13 @@ async function draft(lead_id: string) {
   const { data: existing } = await db.from("outreach").select("id,status").eq("lead_id", lead_id);
   if (existing?.some((x: any) => !["draft", "cancelled", "skipped"].includes(x.status))) throw new Error("This prospect already has an approved or sent sequence");
   const r = await claude(
-    (/^datasparks?$/i.test(String(s.sender_name || "").trim())
+    (TEAM(s.sender_name)
       ? `You write cold outreach emails for DataSpark (DataSpark Tech), a small Dallas-area web design studio (${SITE}). Write as the DataSpark team ("we"). `
       : `You write cold outreach emails for ${s.sender_name}, who runs DataSpark Tech, a small Dallas-area web design studio (${SITE}). `) +
     "Write like a real local person, not a marketer: plain text, short sentences, warm and direct. Rules: each email under 110 words; " +
     "no hype words (revolutionize, skyrocket, game-changer), no fake urgency, no claims you can't back up, no exclamation-point spam; " +
     "mention one specific, true detail about their business from the facts given; never invent facts; don't include a signature, address, phone or unsubscribe line " +
-    "(those are added automatically); end each email with the sender's first name on its own line (or just \"DataSpark\" when writing as the team). Subject lines: short, lowercase-friendly, not clickbait. " +
+    "(those are added automatically); end each email with the sender's first name on its own line (or \"The DataSpark team\" when writing as the team). Subject lines: short, lowercase-friendly, not clickbait. " +
     "Reply with only <json>{...}</json>.",
     `${leadFacts(l)}\n\nCurrent offer: ${s.offer}\n\nWrite a 3-email sequence:\n` +
     `1) First touch: noticed they don't have a website of their own (or only a weak one), explain the offer in one or two lines, include the offer link once as a plain URL, and ask if they'd like one of the free spots.\n` +
@@ -212,7 +215,7 @@ async function tick() {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": `outreach-${o.id}` },
       body: JSON.stringify({
-        from: /^datasparks?$/i.test(String(s.sender_name || "").trim()) ? `DataSpark <${FROM_ADDR}>` : `${s.sender_name} at DataSpark Tech <${FROM_ADDR}>`, to: [o.to_email], reply_to: FROM_ADDR, subject: o.subject, text: m.text, html: m.html,
+        from: TEAM(s.sender_name) ? `${/team/i.test(String(s.sender_name)) ? "The DataSpark Team" : "DataSpark"} <${FROM_ADDR}>` : `${s.sender_name} at DataSpark Tech <${FROM_ADDR}>`, to: [o.to_email], reply_to: FROM_ADDR, subject: o.subject, text: m.text, html: m.html,
         headers: { "List-Unsubscribe": `<${FN_URL}?unsub=${b64u(o.to_email)}&t=${await token(o.to_email)}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
         tags: [{ name: "kind", value: "outreach" }, { name: "step", value: String(o.step) }],
       }),
