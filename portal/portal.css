@@ -209,3 +209,16 @@ table.mini td{padding:6px 4px;border-bottom:1px solid var(--line);font-size:14px
 .card label.small{white-space:nowrap}
 /* newsletter preview */
 .nl-preview{background:#f6f4fb;border-radius:12px;padding:18px 20px}.nl-preview h3{margin:6px 0 12px;font-size:18px}.nl-preview p{margin:0 0 10px;line-height:1.6}
+
+/* grouped side menu */
+.side-group{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8a85a3;padding:16px 12px 6px}
+.side-group:first-child{padding-top:4px}
+.side-tag{font-size:10px;font-weight:700;color:var(--violet);background:#EEE8FD;border-radius:6px;padding:1px 6px}
+@media(max-width:860px){.side-group{display:none}}
+/* today inbox */
+.today-item{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line)}
+.today-item:last-child{border-bottom:0}
+.today-kind{font-size:11px;font-weight:700;border-radius:8px;padding:3px 8px;background:#f1eff7;color:#4b4566;white-space:nowrap}
+.today-kind.bad{background:#fde8e6;color:#a1260f}.today-kind.warn{background:#fff3d6;color:#7a5200}.today-kind.ok{background:#e3f6ec;color:#11734b}
+.today-due{font-size:12px;color:var(--soft);white-space:nowrap}.today-due.late{color:#b42318;font-weight:600}
+@media(max-width:700px){.today-item{grid-template-columns:1fr}}

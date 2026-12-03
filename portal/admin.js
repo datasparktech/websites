@@ -101,18 +101,21 @@
       }
       var hash0 = (location.hash || '').slice(1).split('/');
       var nav = DS.shell(root, prof, [
-        { id: 'dash', label: 'Dashboard' }, { id: 'approvals', label: 'Approvals' }, { id: 'leads', label: 'Leads' }, { id: 'sales', label: 'Sales assistant' }, { id: 'clients', label: 'Clients' }, { id: 'tasks', label: 'Tasks' }, { id: 'invoices', label: 'Invoices' }, { id: 'quotes', label: 'Quotes' }, { id: 'payments', label: 'Payments' },
-        { id: 'expenses', label: 'Expenses' }, { id: 'time', label: 'Time' }, { id: 'reports', label: 'Reports' }, { id: 'edits', label: 'Content edits' }, { id: 'requests', label: 'Requests' }, { id: 'support', label: 'Support tickets' }, { id: 'domains', label: 'Domains' }, { id: 'hosting', label: 'Hosting' }, { id: 'reviews', label: 'Reviews' }, { id: 'blog', label: 'Blog' }, { id: 'referrals', label: 'Referrals' }, { id: 'calendar', label: 'Calendar' }, { id: 'accounting', label: 'Sales tax & books' }, { id: 'audit', label: 'Audit log' }, { id: 'setup', label: 'Setup & rules' }
+        { group: 'Work' }, { id: 'today', label: 'Today' }, { id: 'support', label: 'Support inbox' }, { id: 'approvals', label: 'Approvals' }, { id: 'edits', label: 'Content edits' }, { id: 'tasks', label: 'Tasks' }, { id: 'calendar', label: 'Calendar' },
+        { group: 'Sales' }, { id: 'dash', label: 'Dashboard' }, { id: 'leads', label: 'Leads' }, { id: 'sales', label: 'Sales assistant' }, { id: 'quotes', label: 'Quotes' }, { id: 'referrals', label: 'Referrals' },
+        { group: 'Clients' }, { id: 'clients', label: 'Clients' }, { id: 'domains', label: 'Domains' }, { id: 'hosting', label: 'Hosting' }, { id: 'reviews', label: 'Reviews' }, { id: 'blog', label: 'Blog' },
+        { group: 'Money' }, { id: 'invoices', label: 'Invoices' }, { id: 'payments', label: 'Payments' }, { id: 'expenses', label: 'Expenses' }, { id: 'time', label: 'Time' }, { id: 'reports', label: 'Reports' }, { id: 'accounting', label: 'Sales tax & books' },
+        { group: 'System' }, { id: 'audit', label: 'Audit log' }, { id: 'setup', label: 'Setup & rules' }
       ], function (id, main) {
         if (hash0[0] === 'client' && hash0[1]) { var c = hash0; hash0 = []; return openClient(c[1], c[2]); }
         return V[id](main);
       }, [h('span', { class: 'badge', style: 'background:#2a2450;color:#cfc6ff', text: 'Admin' }), h('div', { class: 'search' }, h('input', { id: 'ds-search', type: 'search', placeholder: 'Search clients, domains, invoices...', autocomplete: 'off' }))]);
 
       window.DSA = { open: function (id, t) { allClients(true); openClient(id, t); } };
-      nav.onLink = function (id) { var p = id.split('/'); if (p[0] === 'client' && p[1]) { openClient(p[1], p[2]); return true; } return false; };
+      nav.onLink = function (id) { var p = id.split('/'); if (p[0] === 'client' && p[1]) { openClient(p[1], p[2]); return true; } if (p[0] === 'requests' || p[0] === 'support') { nav.select('support'); return true; } return false; };
       var clientsCache = null;
       async function allClients(force) { if (!clientsCache || force) clientsCache = await q(sb.from('clients').select('id,business_name,email').order('business_name')); return clientsCache; }
-      function refresh() { var id = (location.hash || '#dash').slice(1).split('/'); if (id[0] === 'client') openClient(id[1], id[2]); else nav.select(id[0] || 'dash'); counts(); }
+      function refresh() { var id = (location.hash || '#today').slice(1).split('/'); if (id[0] === 'client') openClient(id[1], id[2]); else nav.select(id[0] || 'dash'); counts(); }
 
       async function counts() {
         var e = await sb.from('content_drafts').select('id', { count: 'exact', head: true }).eq('status', 'submitted');
@@ -122,11 +125,69 @@
         var ld = await sb.from('leads').select('id', { count: 'exact', head: true }).eq('stage', 'new');
         var rf = await sb.from('referrals').select('id', { count: 'exact', head: true }).eq('status', 'pending');
         var ap = await sb.from('approval_queue').select('id', { count: 'exact', head: true }).eq('status', 'pending');
+        var tk = await sb.from('support_tickets').select('id', { count: 'exact', head: true }).eq('status', 'open');
+        var ru = await sb.from('requests').select('id', { count: 'exact', head: true }).eq('unread_admin', true).in('status', ['open', 'in_progress']);
+        nav.count('support', (tk.count || 0) + (ru.count || 0));
+        try { nav.count('today', (await todayItems()).filter(function (x) { return x.late; }).length); } catch (er) { /* */ }
         nav.count('approvals', ap.count || 0);
         nav.count('leads', ld.count || 0); nav.count('referrals', rf.count || 0);
-        nav.count('edits', e.count || 0); nav.count('requests', r.count || 0); nav.count('invoices', o.count || 0); nav.count('tasks', t.count || 0);
+        nav.count('edits', e.count || 0); nav.count('invoices', o.count || 0); nav.count('tasks', t.count || 0);
       }
       counts();
+
+      // ---------- reply promise: 1 business day (Mon-Fri) ----------
+      function replyDue(start) {
+        var d = new Date(start);
+        while (d.getDay() === 0 || d.getDay() === 6) { d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); }
+        d.setDate(d.getDate() + 1);
+        while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+        return d;
+      }
+      function dueLabel(due) {
+        if (!due) return '';
+        var ms = due.getTime() - Date.now(), hrs = Math.round(Math.abs(ms) / 36e5);
+        if (ms < 0) return hrs < 48 ? 'Late by ' + hrs + 'h' : 'Late by ' + Math.round(hrs / 24) + ' days';
+        return hrs < 1 ? 'Due within the hour' : hrs < 48 ? 'Due in ' + hrs + 'h' : 'Due ' + DS.date(due.toISOString());
+      }
+      var DISMISS = 'ds_today_dismissed';
+      function dismissed() { try { return JSON.parse(localStorage.getItem(DISMISS) || '{}'); } catch (e) { return {}; } }
+      function dismiss(key) { var d = dismissed(); d[key] = Date.now(); try { localStorage.setItem(DISMISS, JSON.stringify(d)); } catch (e) { /* */ } }
+
+      // Everything that needs the team, in one list (support, approvals, edits, money, domains, hosting, tasks, leads).
+      async function todayItems() {
+        var soft = function (p) { return Promise.resolve(p).then(function (r) { return r.error ? [] : (r.data || []); }, function () { return []; }); };
+        var now = Date.now(), d14 = new Date(now - 14 * 864e5).toISOString(), d7 = new Date(now - 7 * 864e5).toISOString(), t0 = today();
+        var R = await Promise.all([
+          soft(sb.from('support_tickets').select('id,ref,topic,name,email,urgent,status,created_at,updated_at,client_id').eq('status', 'open')),
+          soft(sb.from('requests').select('id,subject,status,created_at,last_message_at,unread_admin,client_id,clients(business_name)').in('status', ['open', 'in_progress'])),
+          soft(sb.from('approval_queue').select('id,kind,title,created_at').eq('status', 'pending')),
+          soft(sb.from('content_drafts').select('id,site_id,created_at,updated_at,sites(name)').eq('status', 'submitted')),
+          soft(sb.from('invoices').select('id,number,total,due_date,client_id,clients(business_name)').eq('status', 'due').lt('due_date', t0)),
+          soft(sb.from('domain_orders').select('id,domain,status,email,created_at,kind').in('status', ['failed', 'needs_manual', 'paid']).gte('created_at', d14)),
+          soft(sb.from('hosting_accounts').select('id,email,plan_name,status,rp_status,rp_error,updated_at').or('rp_status.in.(failed,pending_payment),status.eq.past_due')),
+          soft(sb.from('tasks').select('id,title,due_date,priority,client_id,clients(business_name)').neq('status', 'done').lte('due_date', t0)),
+          soft(sb.from('leads').select('id,created_at').eq('stage', 'new').lt('created_at', new Date(now - 2 * 864e5).toISOString())),
+          soft(sb.from('email_outbox').select('id,kind,to_email,last_error,created_at').eq('status', 'failed').gte('created_at', d7)),
+          soft(sb.from('sites').select('id,name,client_id,suspended_reason,suspended_at').eq('status', 'suspended'))
+        ]);
+        var out = [], push = function (o) { o.late = !!(o.due && o.due.getTime() < now); out.push(o); };
+        R[0].forEach(function (x) { var due = x.urgent ? new Date(new Date(x.updated_at || x.created_at).getTime() + 4 * 36e5) : replyDue(x.updated_at || x.created_at);
+          push({ key: 'tk' + x.id + ':' + (x.updated_at || ''), kind: x.urgent ? 'Urgent ticket' : 'Ticket', tone: x.urgent ? 'bad' : 'warn', title: x.ref + ' · ' + (x.topic || 'Support'), sub: (x.name || '') + ' ' + x.email, due: due, open: function () { ticketView(x, function () { nav.select('today'); }); } }); });
+        R[1].filter(function (x) { return x.unread_admin || x.status === 'open'; }).forEach(function (x) { var since = x.last_message_at || x.created_at;
+          push({ key: 'rq' + x.id + ':' + since, kind: 'Client request', tone: 'warn', title: x.subject, sub: (x.clients || {}).business_name || '', due: replyDue(since), open: function () { ticketView({ id: x.id, _req: true }, function () { nav.select('today'); }); } }); });
+        R[2].forEach(function (x) { push({ key: 'ap' + x.id, kind: 'Approval', tone: '', title: x.title || x.kind, sub: 'Waiting for your OK', due: replyDue(x.created_at), open: function () { nav.select('approvals'); } }); });
+        R[3].forEach(function (x) { push({ key: 'cd' + x.id + ':' + x.updated_at, kind: 'Content edit', tone: '', title: 'Publish edit: ' + ((x.sites || {}).name || 'site'), sub: 'Submitted ' + DS.when(x.updated_at || x.created_at), due: replyDue(x.updated_at || x.created_at), open: function () { nav.select('edits'); } }); });
+        R[4].forEach(function (x) { push({ key: 'iv' + x.id, kind: 'Overdue invoice', tone: 'bad', title: (x.number || 'Invoice') + ' · ' + DS.money(x.total), sub: (x.clients || {}).business_name || '', due: new Date(x.due_date + 'T17:00:00'), open: function () { nav.select('invoices'); } }); });
+        R[5].filter(function (x) { return x.status !== 'paid' || now - new Date(x.created_at).getTime() > 15 * 6e4; }).forEach(function (x) {
+          push({ key: 'do' + x.id + ':' + x.status, kind: 'Domain', tone: 'bad', title: x.domain + ' · ' + (x.status === 'paid' ? 'paid but not registered yet' : x.status === 'needs_manual' ? 'needs a manual finish' : 'registration failed'), sub: x.email || '', due: new Date(x.created_at), open: function () { nav.select('domains'); } }); });
+        R[6].forEach(function (x) { push({ key: 'ho' + x.id + ':' + (x.rp_status || x.status), kind: 'Hosting', tone: 'bad', title: (x.plan_name || 'Hosting') + ' · ' + (x.status === 'past_due' ? 'payment past due' : x.rp_status === 'pending_payment' ? 'reseller order needs payment' : 'automatic setup failed'), sub: x.email + (x.rp_error ? ' · ' + x.rp_error : ''), due: new Date(x.updated_at || Date.now()), open: function () { nav.select('hosting'); } }); });
+        R[7].forEach(function (x) { push({ key: 'ta' + x.id + ':' + x.due_date, kind: 'Task', tone: x.priority === 'high' ? 'bad' : '', title: x.title, sub: (x.clients || {}).business_name || '', due: new Date(x.due_date + 'T17:00:00'), open: function () { nav.select('tasks'); } }); });
+        if (R[8].length) push({ key: 'ld' + R[8].length + ':' + t0, kind: 'Leads', tone: 'warn', title: R[8].length + ' new lead' + (R[8].length > 1 ? 's' : '') + ' waiting more than 2 days', sub: 'Contact them or move them along', due: null, open: function () { nav.select('leads'); } });
+        if (R[9].length) push({ key: 'em' + R[9].length + ':' + t0, kind: 'Email', tone: 'warn', title: R[9].length + ' client email' + (R[9].length > 1 ? 's' : '') + ' failed this week', sub: R[9].slice(0, 3).map(function (x) { return x.kind + ' to ' + x.to_email; }).join(', '), due: null, open: function () { DS.modal('Failed emails (last 7 days)', h('div', {}, R[9].map(function (x) { return h('p', { class: 'small' }, h('b', { text: x.kind + ' → ' + x.to_email }), h('br'), x.last_error || ''); })), []); } });
+        R[10].forEach(function (x) { push({ key: 'su' + x.id + ':' + x.suspended_at, kind: 'Site offline', tone: 'warn', title: x.name + ' is suspended', sub: x.suspended_reason === 'payment' ? 'Past-due payment' : 'Suspended by hand', due: null, open: function () { openClient(x.client_id, 'sites'); } }); });
+        var dz = dismissed();
+        return out.filter(function (x) { return !dz[x.key]; }).sort(function (a, b) { return (b.late - a.late) || ((a.due ? a.due.getTime() : 9e15) - (b.due ? b.due.getTime() : 9e15)); });
+      }
 
       var V = {
         // ================= DASHBOARD =================
@@ -668,37 +729,71 @@
         },
 
         // ================= REQUESTS =================
-        requests: async function (main) {
-          var r = await q(sb.from('requests').select('*, clients(business_name,email), sites(name)').order('created_at', { ascending: false }).limit(200));
-          var order = { open: 0, in_progress: 1, done: 2, declined: 3 };
-          r.sort(function (a, b) { return order[a.status] - order[b.status]; });
-          main.replaceChildren(head('Requests', 'Client requests and support tickets.'), h('div', { class: 'card' }, table([['Client', function (x) { return h('b', { text: (x.clients || {}).business_name }); }], ['Subject', function (x) { return [x.subject, x.unread_admin && x.status !== 'done' ? h('span', { class: 'badge warn', style: 'margin-left:8px', text: 'new' }) : null]; }],
-            ['Status', function (x) { return DS.badge(x.status); }], ['Opened', function (x) { return DS.date(x.created_at); }]], r, function (x) { requestForm(x, function () { V.requests(main); }); })));
+        requests: function (main) { return V.support(main); },
+
+        // ================= TODAY: one list of everything waiting on the team =================
+        today: async function (main) {
+          var items = await todayItems();
+          var late = items.filter(function (x) { return x.late; }).length, soon = items.filter(function (x) { return !x.late && x.due && x.due.getTime() - Date.now() < 864e5; }).length;
+          var stat = function (n, l, cls) { return h('div', { class: 'stat' + (cls ? ' ' + cls : '') }, h('b', { text: n }), h('span', { text: l })); };
+          main.replaceChildren(h('div', { class: 'head' }, h('div', {}, h('h1', { text: 'Today' }), h('p', { class: 'sub', text: 'Everything waiting on you, most urgent first. Replies are due within 1 business day (urgent tickets within 4 hours).' })),
+              h('button', { class: 'btn ghost', text: 'Refresh', onclick: function () { V.today(main); counts(); } })),
+            h('div', { class: 'grid g3', style: 'margin-bottom:16px' }, stat(late, 'Late', late ? 'bad' : ''), stat(soon, 'Due in the next 24 hours'), stat(items.length, 'Waiting in total')),
+            h('div', { class: 'card' }, items.length ? items.map(function (x) {
+              return h('div', { class: 'today-item' },
+                h('span', { class: 'today-kind ' + (x.tone || ''), text: x.kind }),
+                h('div', { style: 'min-width:0' }, h('b', { text: x.title }), x.sub ? h('div', { class: 'small muted', style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap', text: x.sub }) : null),
+                h('div', { class: 'row', style: 'gap:8px;align-items:center;justify-content:flex-end' },
+                  x.due ? h('span', { class: 'today-due' + (x.late ? ' late' : ''), text: dueLabel(x.due) }) : null,
+                  h('button', { class: 'btn sm', text: 'Open', onclick: x.open }),
+                  h('button', { class: 'btn ghost sm', text: 'Hide', title: 'Hide until something changes', onclick: function () { dismiss(x.key); V.today(main); counts(); } })));
+            }) : h('p', { class: 'empty', text: 'All clear. Nothing is waiting on you right now.' })),
+            h('p', { class: 'small muted', text: 'Hide removes an item from this list until it changes (for example, a new reply). It doesn’t close or change anything.' }));
         },
 
-        // ================= SUPPORT TICKETS (public contact form, service orders) + STATUS INCIDENTS =================
+        // ================= SUPPORT INBOX: client portal requests + contact-form/email tickets, one list =================
         support: async function (main) {
-          var R = await Promise.all([q(sb.from('support_tickets').select('*').order('created_at', { ascending: false }).limit(200)), q(sb.from('status_incidents').select('*').order('started_at', { ascending: false }).limit(20)), q(sb.from('support_answers').select('*').order('category').order('sort'))]);
-          var t = R[0], inc = R[1], order = { open: 0, answered: 1, closed: 2 };
-          t.sort(function (a, b) { return (order[a.status] - order[b.status]) || ((b.urgent ? 1 : 0) - (a.urgent ? 1 : 0)); });
-          var setStatus = function (x, st) { return async function (e) { e.stopPropagation(); try { await q(sb.from('support_tickets').update({ status: st, updated_at: new Date().toISOString() }).eq('id', x.id)); V.support(main); } catch (er) { DS.err(er); } }; };
-          var open = t.filter(function (x) { return x.status === 'open'; }).length;
-          main.replaceChildren(head('Support tickets', open + ' open. Promise: reply within 1 business day (Mon-Fri 9-5 Central), same day for outages. Open a ticket to reply; the customer gets a branded email from connect@datasparktech.com.', h('a', { class: 'btn ghost', href: '../status.html', target: '_blank', text: 'Status page' })),
-            h('div', { class: 'card' }, table([
-              ['Ticket', function (x) { return [h('b', { text: (x.urgent ? 'URGENT · ' : '') + x.ref + ' · ' + (x.topic || '') }), h('div', { class: 'small', text: (x.message || '').slice(0, 180) })]; }],
-              ['From', function (x) { return [h('span', { text: x.name || '' }), h('div', { class: 'small muted', text: x.email + (x.domain ? ' · ' + x.domain : '') })]; }],
-              ['Status', function (x) { return DS.badge(x.status); }], ['Opened', function (x) { return DS.when(x.created_at); }],
-              ['', function (x) { return h('div', { class: 'row' }, h('button', { class: 'btn sm', text: 'Open & reply', onclick: function (e) { e.stopPropagation(); ticketView(x, function () { V.support(main); }); } }),
-                x.status !== 'answered' ? h('button', { class: 'btn ghost sm', text: 'Answered', onclick: setStatus(x, 'answered') }) : null,
-                x.status !== 'closed' ? h('button', { class: 'btn ghost sm', text: 'Close', onclick: setStatus(x, 'closed') }) : h('button', { class: 'btn ghost sm', text: 'Reopen', onclick: setStatus(x, 'open') })); }]], t,
-              function (x) { ticketView(x, function () { V.support(main); }); })),
+          var R = await Promise.all([
+            q(sb.from('support_tickets').select('*, clients(business_name)').order('created_at', { ascending: false }).limit(300)),
+            q(sb.from('requests').select('*, clients(business_name,email), sites(name)').order('created_at', { ascending: false }).limit(300)),
+            q(sb.from('status_incidents').select('*').order('started_at', { ascending: false }).limit(20)),
+            q(sb.from('support_answers').select('*').order('category').order('sort'))]);
+          var rs = { open: 'open', in_progress: 'answered', done: 'closed', declined: 'closed' };
+          var rows = R[0].map(function (x) { return { src: 'ticket', x: x, ref: x.ref, title: x.topic || 'Support', snippet: x.message, who: (x.clients || {}).business_name || x.name || '', email: x.email, status: x.status, urgent: x.urgent,
+              waiting: x.status === 'open', since: x.updated_at || x.created_at, at: x.created_at, via: x.site === 'domains' ? 'Contact form' : x.topic === 'New order' ? 'New order' : 'Contact form', client_id: x.client_id }; })
+            .concat(R[1].map(function (x) { return { src: 'request', x: x, ref: 'REQ-' + String(x.id).slice(0, 6).toUpperCase(), title: x.subject, snippet: x.body, who: (x.clients || {}).business_name || '', email: (x.clients || {}).email || '', status: rs[x.status] || 'open', urgent: false,
+              waiting: (x.unread_admin && x.status !== 'done' && x.status !== 'declined') || x.status === 'open', since: x.last_message_at || x.created_at, at: x.created_at, via: 'Client portal', client_id: x.client_id }; }));
+          var filter = (location.hash.split('/')[1]) || 'waiting', box = h('div');
+          var openRow = function (r) { ticketView(r.src === 'request' ? { id: r.x.id, _req: true } : r.x, function () { V.support(main); counts(); }); };
+          var setStatus = function (r, st) { return async function (e) { e.stopPropagation(); try {
+            if (r.src === 'request') await callFn('support', { request_id: r.x.id, action: 'status', status: st });
+            else await q(sb.from('support_tickets').update({ status: st, updated_at: new Date().toISOString() }).eq('id', r.x.id));
+            V.support(main); counts(); } catch (er) { DS.err(er); } }; };
+          function draw() {
+            var list = rows.filter(function (r) { return filter === 'all' ? true : filter === 'closed' ? r.status === 'closed' : filter === 'open' ? r.status !== 'closed' : r.waiting; });
+            list.sort(function (a, b) { return filter === 'waiting' || filter === 'open' ? ((b.urgent - a.urgent) || (new Date(a.since) - new Date(b.since))) : new Date(b.at) - new Date(a.at); });
+            box.replaceChildren(list.length ? table([
+              ['Conversation', function (r) { return [h('b', { text: (r.urgent ? 'URGENT · ' : '') + r.title }), h('div', { class: 'small muted', text: r.ref + ' · ' + r.via }), h('div', { class: 'small', text: (r.snippet || '').slice(0, 160) })]; }],
+              ['From', function (r) { return [h('span', { text: r.who || '-' }), h('div', { class: 'small muted', text: r.email || '' })]; }],
+              ['Status', function (r) { return [DS.badge(r.waiting ? 'needs reply' : r.status), r.waiting ? h('div', { class: 'today-due' + (replyDue(r.since).getTime() < Date.now() ? ' late' : ''), text: dueLabel(r.urgent ? new Date(new Date(r.since).getTime() + 4 * 36e5) : replyDue(r.since)) }) : null]; }],
+              ['', function (r) { return h('div', { class: 'row', style: 'flex-wrap:nowrap' }, h('button', { class: 'btn sm', text: 'Open & reply', onclick: function (e) { e.stopPropagation(); openRow(r); } }),
+                r.status !== 'closed' ? h('button', { class: 'btn ghost sm', text: 'Close', onclick: setStatus(r, 'closed') }) : h('button', { class: 'btn ghost sm', text: 'Reopen', onclick: setStatus(r, 'open') })); }]], list, openRow)
+              : h('p', { class: 'empty', text: filter === 'waiting' ? 'Nothing needs a reply. Nice work.' : 'Nothing here.' }));
+          }
+          var counts2 = { waiting: rows.filter(function (r) { return r.waiting; }).length, open: rows.filter(function (r) { return r.status !== 'closed'; }).length };
+          var bar = h('div', { class: 'row', style: 'gap:6px' }, [['waiting', 'Needs reply (' + counts2.waiting + ')'], ['open', 'All open (' + counts2.open + ')'], ['closed', 'Closed'], ['all', 'Everything']].map(function (f) {
+            return h('button', { class: 'btn sm ' + (filter === f[0] ? '' : 'ghost'), text: f[1], onclick: function () { filter = f[0]; try { history.replaceState(null, '', '#support/' + f[0]); } catch (e) {} bar.querySelectorAll('button').forEach(function (b, i) { b.className = 'btn sm ' + (['waiting', 'open', 'closed', 'all'][i] === filter ? '' : 'ghost'); }); draw(); } });
+          }));
+          draw();
+          main.replaceChildren(head('Support inbox', 'Client portal requests and contact-form or email tickets in one place. Reply within 1 business day (Mon-Fri 9-5 Central), same day for outages. Every reply is emailed to the customer; portal requests also show it in their portal.', h('a', { class: 'btn ghost', href: '../status.html', target: '_blank', text: 'Status page' })),
+            h('div', { class: 'card' }, h('div', { class: 'toolbar' }, bar, h('span')), box),
             h('div', { class: 'card' }, h('div', { class: 'toolbar' }, h('h2', { style: 'margin:0', text: 'Reply library' }), h('button', { class: 'btn sm', text: '+ Saved reply', onclick: function () { answerForm(null, function () { V.support(main); }); } })),
               h('p', { class: 'small muted', text: 'Saved replies Sparky uses to draft answers. Keywords decide when a reply is suggested. Use {domain} and {ref} in the text; the greeting and sign-off are added for you.' }),
-              table([['Reply', function (a) { return [h('b', { text: a.title }), h('div', { class: 'small muted', text: (a.keywords || []).join(', ') })]; }], ['Category', function (a) { return a.category; }], ['Used', function (a) { return String(a.uses || 0); }], ['', function (a) { return a.active ? '' : DS.badge('off'); }]], R[2], function (a) { answerForm(a, function () { V.support(main); }); })),
+              table([['Reply', function (a) { return [h('b', { text: a.title }), h('div', { class: 'small muted', text: (a.keywords || []).join(', ') })]; }], ['Category', function (a) { return a.category; }], ['Used', function (a) { return String(a.uses || 0); }], ['', function (a) { return a.active ? '' : DS.badge('off'); }]], R[3], function (a) { answerForm(a, function () { V.support(main); }); })),
             h('div', { class: 'card' }, h('div', { class: 'toolbar' }, h('h2', { style: 'margin:0', text: 'Status page incidents' }), h('button', { class: 'btn sm', text: '+ Incident', onclick: function () { incidentForm(function () { V.support(main); }); } })),
               h('p', { class: 'small muted', text: 'Shown on websites.datasparktech.com/status.html for 30 days. Uptime bars update automatically every 30 minutes.' }),
-              inc.length ? table([['Incident', function (x) { return [h('b', { text: x.title }), h('div', { class: 'small', text: x.body || '' })]; }], ['Type', function (x) { return DS.badge(x.severity); }], ['Started', function (x) { return DS.when(x.started_at); }],
-                ['', function (x) { return x.resolved_at ? h('span', { class: 'small muted', text: 'Resolved ' + DS.when(x.resolved_at) }) : h('button', { class: 'btn ok sm', text: 'Resolve', onclick: async function () { try { await q(sb.from('status_incidents').update({ resolved_at: new Date().toISOString() }).eq('id', x.id)); V.support(main); } catch (e) { DS.err(e); } } }); }]], inc) : h('p', { class: 'muted', text: 'No incidents.' })));
+              R[2].length ? table([['Incident', function (x) { return [h('b', { text: x.title }), h('div', { class: 'small', text: x.body || '' })]; }], ['Type', function (x) { return DS.badge(x.severity); }], ['Started', function (x) { return DS.when(x.started_at); }],
+                ['', function (x) { return x.resolved_at ? h('span', { class: 'small muted', text: 'Resolved ' + DS.when(x.resolved_at) }) : h('button', { class: 'btn ok sm', text: 'Resolve', onclick: async function () { try { await q(sb.from('status_incidents').update({ resolved_at: new Date().toISOString() }).eq('id', x.id)); V.support(main); } catch (e) { DS.err(e); } } }); }]], R[2]) : h('p', { class: 'muted', text: 'No incidents.' })));
         },
 
         // ================= DOMAINS =================
@@ -1564,7 +1659,9 @@
       // Support ticket thread with in-portal replies (sent as branded emails by the `support` function)
       async function ticketView(x, done) {
         var data;
-        try { data = await callFn('support', { action: 'thread', ticket_id: x.id }); } catch (e) { return DS.err(e); }
+        var key = x._req ? { request_id: x.id } : { ticket_id: x.id }, isReq = !!x._req;
+        var withKey = function (o) { return Object.assign({}, key, o); };
+        try { data = await callFn('support', withKey({ action: 'thread' })); } catch (e) { return DS.err(e); }
         var t = data.ticket;
         var bubble = function (who, when, text, cls) {
           return h('div', { class: 'tk-msg ' + cls }, h('div', { class: 'tk-meta' }, h('b', { text: who }), h('span', { text: DS.when(when) })), h('div', { class: 'tk-body', text: text }));
@@ -1573,13 +1670,13 @@
         data.replies.forEach(function (r) {
           thread.append(r.kind === 'reply' ? bubble('DataSpark Support · ' + (r.author || ''), r.created_at, r.body, 'us')
             : r.kind === 'note' ? bubble('Internal note · ' + (r.author || ''), r.created_at, r.body, 'note')
-            : bubble((t.name || t.email) + ' (customer, by email)', r.created_at, r.body, 'cust'));
+            : bubble((t.name || t.email) + (isReq ? ' (customer, in portal)' : ' (customer, by email)'), r.created_at, r.body, 'cust'));
         });
         var box = h('textarea', { style: 'min-height:150px', placeholder: 'Hi ' + ((t.name || '').split(' ')[0] || 'there') + ',\n\nThanks for reaching out...' });
         var after = h('select', { style: 'margin:0;width:auto' }, opt(['answered', 'open', 'closed'], 'answered', ['Then mark answered', 'Then keep open', 'Then close']));
         var mode = 'reply';
         var tabs = h('div', { class: 'row', style: 'gap:6px;margin:14px 0 8px' });
-        var tabDefs = [['reply', 'Reply to customer'], ['note', 'Internal note'], ['customer', 'Log customer email']];
+        var tabDefs = isReq ? [['reply', 'Reply to customer']] : [['reply', 'Reply to customer'], ['note', 'Internal note'], ['customer', 'Log customer email']];
         var sendBtn = h('button', { class: 'btn', text: 'Send reply' });
         var preview = h('button', { class: 'btn ghost', text: 'Preview email' });
         function setMode(m) {
@@ -1587,6 +1684,7 @@
           Array.prototype.forEach.call(tabs.children, function (b, i) { b.className = 'btn sm ' + (tabDefs[i][0] === m ? '' : 'ghost'); });
           sendBtn.textContent = m === 'reply' ? 'Send reply' : m === 'note' ? 'Save note' : 'Add to thread';
           after.style.display = preview.style.display = m === 'reply' ? '' : 'none';
+          if (isReq) preview.style.display = 'none';
           box.placeholder = m === 'reply' ? 'Hi ' + ((t.name || '').split(' ')[0] || 'there') + ',\n\nThanks for reaching out...' : m === 'note' ? 'Only your team sees this.' : 'Paste the reply the customer sent by email.';
         }
         tabDefs.forEach(function (d) { tabs.append(h('button', { type: 'button', class: 'btn sm ghost', text: d[1], onclick: function () { setMode(d[0]); } })); });
@@ -1594,28 +1692,29 @@
           if (box.value.trim().length < 2) return DS.toast('Write a message first', true);
           sendBtn.disabled = true; var old = sendBtn.textContent; sendBtn.textContent = mode === 'reply' ? 'Sending...' : 'Saving...';
           try {
-            await callFn('support', { action: mode, ticket_id: t.id, body: box.value, status_after: after.value });
-            DS.toast(mode === 'reply' ? 'Reply sent to ' + t.email : 'Saved');
+            await callFn('support', withKey({ action: mode, body: box.value, status_after: after.value }));
+            DS.toast(mode === 'reply' ? (isReq ? 'Reply posted to their portal and emailed to ' + (t.email || 'the client') : 'Reply sent to ' + t.email) : 'Saved');
             m.remove(); done(); ticketView(Object.assign({}, x), done);
           } catch (e) { DS.err(e); sendBtn.disabled = false; sendBtn.textContent = old; }
         };
         preview.onclick = async function () {
           if (box.value.trim().length < 2) return DS.toast('Write a message first', true);
           try {
-            var pv = await callFn('support', { action: 'preview', ticket_id: t.id, body: box.value });
+            var pv = await callFn('support', withKey({ action: 'preview', body: box.value }));
             var fr = h('iframe', { style: 'width:100%;height:560px;border:1px solid #e6e1f3;border-radius:12px;background:#f4f2fa' }); fr.srcdoc = pv.html;
             DS.modal('Email preview · to ' + t.email, fr, []);
           } catch (e) { DS.err(e); }
         };
         setMode('reply');
-        var info = h('p', { class: 'small muted', text: [t.name, t.email, t.phone, t.domain, 'via ' + (t.site || 'site')].filter(Boolean).join(' · ') });
+        var info = h('p', { class: 'small muted' }, [t.business && t.business !== t.name ? t.business : null, t.name, t.email, t.phone, t.domain, 'via ' + (t.site || 'site')].filter(Boolean).join(' · '),
+          t.client_id ? [' · ', h('a', { href: '#client/' + t.client_id + '/overview', text: 'Open client', onclick: function (e) { e.preventDefault(); m.remove(); openClient(t.client_id, 'overview'); } })] : null);
         // Sparky drafts + saved replies (picked from the reply library by keyword matching; no AI cost)
         var lib = data.library || [], byId = {}; lib.forEach(function (a) { byId[a.id] = a; });
         var useAnswer = function (id) {
           var a = byId[id]; if (!a) return;
           if (box.value.trim() && !window.confirm('Replace what you have written with "' + a.title + '"?')) return;
           setMode('reply'); box.value = a.draft; box.focus();
-          callFn('support', { action: 'used', ticket_id: t.id, answer_id: id }).catch(function () {});
+          callFn('support', withKey({ action: 'used', answer_id: id })).catch(function () {});
         };
         var sugg = h('div', { class: 'tk-sparky' });
         if ((data.suggestions || []).length) {

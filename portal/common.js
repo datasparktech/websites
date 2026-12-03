@@ -42,7 +42,7 @@ window.DS = (function () {
   var date = function (d) { return d ? new Date(d.length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '-'; };
   var when = function (d) { return d ? new Date(d).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '-'; };
   var TONE = { live: 'ok', active: 'ok', paid: 'ok', published: 'ok', done: 'ok', preview: '', awaiting_payment: 'warn', submitted: 'warn', open: 'warn', in_progress: '', due: 'warn', pending: 'warn', expiring: 'warn',
-    suspended: 'bad', cancelled: 'bad', payment_failed: 'bad', rejected: 'bad', declined: 'bad', expired: 'bad', void: 'muted', transferred: 'muted', draft: 'muted', overdue: 'bad', sent: 'ok' };
+    suspended: 'bad', cancelled: 'bad', payment_failed: 'bad', rejected: 'bad', declined: 'bad', expired: 'bad', void: 'muted', transferred: 'muted', draft: 'muted', overdue: 'bad', sent: 'ok', 'needs reply': 'warn', answered: 'ok', closed: 'muted' };
   function badge(s) { return h('span', { class: 'badge ' + (TONE[s] || ''), text: String(s || '-').replace(/_/g, ' ') }); }
   function err(e) { console.error(e); toast((e && e.message) || 'Something went wrong', true); }
   function modal(title, body, actions) {
@@ -101,10 +101,14 @@ window.DS = (function () {
     var main = h('main');
     var side = h('nav', { class: 'side' });
     var buttons = {};
+    // Items may be grouped: { group: 'Work' } starts a section. Headers with no items under them are dropped.
+    nav = nav.filter(function (n, i) { return !n.group || (nav[i + 1] && !nav[i + 1].group); });
     nav.forEach(function (n) {
-      var b = h('button', { onclick: function () { select(n.id); } }, n.label, h('span', { class: 'count', hidden: true }));
+      if (n.group) { side.appendChild(h('div', { class: 'side-group', text: n.group })); return; }
+      var b = h('button', { onclick: function () { select(n.id); } }, n.label, n.tag ? h('span', { class: 'side-tag', text: n.tag }) : null, h('span', { class: 'count', hidden: true }));
       buttons[n.id] = b; side.appendChild(b);
     });
+    var firstId = (nav.filter(function (n) { return n.id; })[0] || {}).id;
     function mark(id) { Object.keys(buttons).forEach(function (k) { buttons[k].classList.toggle('on', k === id); }); }
     function select(id) {
       mark(id);
@@ -120,7 +124,7 @@ window.DS = (function () {
       h('div', { class: 'shell' }, side, main));
     var first = (location.hash || '').slice(1);
     var api = { select: select, count: count, mark: mark, main: main, onLink: null };
-    setTimeout(function () { if (buttons[first]) select(first); else if (first && api.onLink && api.onLink(first) !== false) {} else select(nav[0].id); }, 0); // let the caller finish defining its views first
+    setTimeout(function () { if (buttons[first]) select(first); else if (first && api.onLink && api.onLink(first) !== false) {} else select(firstId); }, 0); // let the caller finish defining its views first
     return api;
   }
   function q(p) { return p.then(function (r) { if (r.error) throw r.error; return r.data; }); }

@@ -75,12 +75,63 @@ function rank(answers: any[], t: any, latest: string) {
   }).sort((x, y) => y.score - x.score);
 }
 
+const REQ_STATUS: Record<string, string> = { open: "open", in_progress: "answered", done: "closed", declined: "closed" };
+async function handleRequest(b: any, who: { id: string; email: string }) {
+  const rid = String(b.request_id);
+  const { data: rq } = await db.from("requests").select("*, clients(business_name,contact_name,email,phone), sites(name)").eq("id", rid).maybeSingle();
+  if (!rq) return json({ error: "Request not found" }, 404);
+  const c: any = rq.clients || {};
+  const t = { id: rq.id, kind: "request", ref: "REQ-" + String(rq.id).slice(0, 6).toUpperCase(), name: c.contact_name || c.business_name, business: c.business_name, email: c.email, phone: c.phone,
+    domain: rq.sites?.name || null, topic: rq.subject, message: rq.body, status: REQ_STATUS[rq.status] || "open", raw_status: rq.status, site: "client portal", created_at: rq.created_at, urgent: false, client_id: rq.client_id };
+  if (b.action === "thread") {
+    const [{ data: msgs }, { data: lib }] = await Promise.all([
+      db.from("request_messages").select("*").eq("request_id", rid).order("created_at"),
+      db.from("support_answers").select("id,category,title,keywords,body,uses").eq("active", true).order("category").order("sort"),
+    ]);
+    if (rq.unread_admin) await db.from("requests").update({ unread_admin: false }).eq("id", rid);
+    const replies = [
+      ...(rq.admin_reply && !(msgs || []).length ? [{ kind: "reply", body: rq.admin_reply, author: "team", created_at: rq.updated_at }] : []),
+      ...(msgs || []).map((m: any) => ({ kind: m.from_admin ? "reply" : "customer", body: m.body, author: m.from_admin ? "team" : c.business_name, created_at: m.created_at })),
+    ];
+    const lastCust = [...replies].reverse().find((r) => r.kind === "customer");
+    const ranked = rank(lib || [], t, String(lastCust?.body || rq.body || ""));
+    const library = (lib || []).map((a: any) => ({ id: a.id, category: a.category, title: a.title, draft: fill(a, t) }));
+    let picked = ranked.filter((x) => x.score >= 2.5).slice(0, 3);
+    if (!picked.length) picked = ranked.filter((x) => x.a.title === "Need more information").slice(0, 1);
+    return json({ ok: true, ticket: t, replies, library, suggestions: picked.map((x) => ({ id: x.a.id, title: x.a.title, category: x.a.category, score: Math.round(x.score * 10) / 10 })) });
+  }
+  if (b.action === "used") {
+    const { data: a } = await db.from("support_answers").select("uses").eq("id", Number(b.answer_id)).maybeSingle();
+    if (a) await db.from("support_answers").update({ uses: (a.uses || 0) + 1 }).eq("id", Number(b.answer_id));
+    return json({ ok: true });
+  }
+  if (b.action === "status") {
+    const st = ({ open: "open", answered: "in_progress", closed: "done", declined: "declined" } as Record<string, string>)[String(b.status)];
+    if (!st) return json({ error: "Unknown status" }, 400);
+    await db.from("requests").update({ status: st }).eq("id", rid);
+    return json({ ok: true, status: st });
+  }
+  const body = String(b.body || "").trim().slice(0, 10000);
+  if (body.length < 2) return json({ error: "Write a message first." }, 400);
+  if (b.action === "reply") {
+    await db.from("request_messages").insert({ request_id: rid, author: who.id, from_admin: true, body });
+    const st = ({ answered: "in_progress", closed: "done", open: "open" } as Record<string, string>)[String(b.status_after)] || "in_progress";
+    await db.from("requests").update({ status: st }).eq("id", rid);
+    return json({ ok: true, status: st });
+  }
+  return json({ error: "Internal notes and email logs are for tickets. Use a task for notes on a client request." }, 400);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   let b: any; try { b = await req.json(); } catch { return json({ error: "Bad JSON" }, 400); }
   const who = await requireAdmin(req);
   if (!who) return json({ error: "Admins only (with two-step verification)" }, 403);
+  // Client portal requests share this desk (same Sparky drafts and saved replies). A reply is posted to the
+  // request thread the client sees in their portal and also emailed to them (request_reply email, queued by a trigger).
+  if (b.request_id) return handleRequest(b, who);
+
   const id = Number(b.ticket_id);
   const { data: t } = await db.from("support_tickets").select("*").eq("id", id).maybeSingle();
   if (!t) return json({ error: "Ticket not found" }, 404);

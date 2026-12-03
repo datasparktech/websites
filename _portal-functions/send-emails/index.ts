@@ -96,6 +96,9 @@ function build(kind: string, d: any): Mail | null {
         facts: [...items, ...(Number(d.tax) ? [["Subtotal", money(d.subtotal)], [`Tax (${esc(d.tax_rate)}%)`, money(d.tax)]] as [string, string][] : []), ["<b>Total</b>", `<b>${money(d.total)}</b>`]],
         button: pay ? ["Pay online", esc(pay)] : undefined };
     }
+    case "request_reply": return { subject: `Re: ${String(d.subject || "your request").slice(0, 120)}`, title: "We replied to your request",
+      lines: [`<b>${esc(d.subject || "Your request")}</b>`, ...paras(d.body), "You can reply or see the whole conversation in your portal under Requests & support."],
+      button: ["Open my requests", PORTAL + "#requests"] };
     case "test": return { subject: "Test email from your DataSpark portal", title: "Client emails are working ✅",
       lines: ["This is a test from the admin portal. If you can read this, client emails are set up correctly."], button: ["Open admin", PORTAL + "admin.html"] };
   }

@@ -44,12 +44,17 @@
       var myRole = 'owner';
       if (client.owner_user !== session.user.id) { var mm = await q(sb.from('client_members').select('role').eq('client_id', client.id).eq('user_id', session.user.id)); myRole = (mm[0] || {}).role || 'staff'; }
       var HIDE = myRole === 'staff' ? ['invoicing', 'billing', 'quotes', 'logins', 'referrals', 'account'] : [];
+      // Website-only tools are hidden for customers who only have a domain or hosting with us.
+      if (!sites.length) HIDE = HIDE.concat(['leads', 'start', 'health', 'assistant', 'edit', 'report', 'reviews', 'social', 'newsletter', 'invoicing', 'quotes']);
+      var isPro = sites.some(function (s) { return s.plan === 'pro'; });
       var nav = DS.shell(root, prof, [
-        { id: 'overview', label: 'My website' }, { id: 'start', label: 'Get started' }, { id: 'health', label: 'Site health' }, { id: 'leads', label: 'Leads' }, { id: 'assistant', label: 'Chat assistant' }, { id: 'edit', label: 'Edit content' }, { id: 'requests', label: 'Requests' },
-        { id: 'report', label: 'Monthly report' }, { id: 'reviews', label: 'Review booster' }, { id: 'social', label: 'Social posts' }, { id: 'newsletter', label: 'Newsletter' }, { id: 'invoicing', label: 'Invoice customers' }, { id: 'billing', label: 'Billing & plan' }, { id: 'quotes', label: 'Quotes' },
-        { id: 'files', label: 'Files' }, { id: 'logins', label: 'My logins' }, { id: 'domains', label: 'Domains' }, { id: 'hosting', label: 'Hosting' }, { id: 'team', label: 'Team' },
-        { id: 'referrals', label: 'Refer & earn $50' }, { id: 'account', label: 'Ownership & account' }, { id: 'help', label: 'Help' }
-      ].filter(function (n) { return HIDE.indexOf(n.id) < 0; }), function (id, main) { return VIEWS[id](main); });
+        { group: 'My website' }, { id: 'overview', label: sites.length ? 'My website' : 'Overview' }, { id: 'start', label: 'Get started' }, { id: 'health', label: 'Site health' }, { id: 'edit', label: 'Edit content' }, { id: 'files', label: 'Files' },
+        { group: 'Grow my business' }, { id: 'leads', label: 'Leads' }, { id: 'assistant', label: 'Chat assistant' }, { id: 'reviews', label: 'Review booster' }, { id: 'social', label: 'Social posts' },
+        { id: 'newsletter', label: 'Newsletter', tag: isPro ? null : 'Pro' }, { id: 'invoicing', label: 'Invoice customers', tag: isPro ? null : 'Pro' }, { id: 'report', label: 'Monthly report' },
+        { group: 'Billing & services' }, { id: 'billing', label: 'Billing & plan' }, { id: 'quotes', label: 'Quotes' }, { id: 'domains', label: 'Domains' }, { id: 'hosting', label: 'Hosting' },
+        { group: 'Account' }, { id: 'team', label: 'Team' }, { id: 'logins', label: 'My logins' }, { id: 'referrals', label: 'Refer & earn $50' }, { id: 'account', label: 'Ownership & account' },
+        { group: 'Help' }, { id: 'requests', label: 'Requests & support' }, { id: 'help', label: 'Help' }
+      ].filter(function (n) { return !n.id || HIDE.indexOf(n.id) < 0; }), function (id, main) { return VIEWS[id](main); });
       if (!sites.length && !location.hash) setTimeout(function () { nav.select(client.source === 'hosting' ? 'hosting' : 'domains'); }, 0);
 
       async function obData() {
@@ -334,6 +339,7 @@
 
         requests: async function (main) {
           var list = await q(sb.from('requests').select('*').eq('client_id', client.id).order('created_at', { ascending: false }));
+          var ticketsCard = h('div', { class: 'card' });
           var form = h('form', { class: 'card', onsubmit: async function (e) {
             e.preventDefault(); var d = DS.formData(form);
             try {
@@ -346,10 +352,29 @@
             DS.field('Subject', h('select', { name: 'subject', required: true }, ['Content change', 'Changes to my preview', 'New page or feature', 'Something is broken', 'Domain or email help', 'Buy a domain for me', 'I bought a domain - connect it', 'Billing question', 'Cancel or change my plan', 'Transfer ownership to me', 'Other'].map(function (x) { return h('option', { text: x }); }))),
             DS.field('Details', h('textarea', { name: 'body', required: true, maxlength: 5000, placeholder: 'Tell us exactly what you need. Include links or page names. Attach files in the Files tab.' })),
             h('button', { class: 'btn', type: 'submit', text: 'Send request' }));
-          main.replaceChildren(head('Requests', 'Ask for changes, report issues or get help. Small edits are included in Care and Pro plans.'), form,
+          main.replaceChildren(head('Requests & support', 'Ask for changes, report issues or get help. We reply within 1 business day, by email and here. Small edits are included in Care and Pro plans.'), form,
             h('div', { class: 'card' }, h('h2', { text: 'Your requests' }), list.length ? h('table', {}, h('tr', {}, h('th', { text: 'Subject' }), h('th', { text: 'Status' }), h('th', { text: 'Last update' })),
               list.map(function (r) { return h('tr', { class: 'click', onclick: function () { openThread(r, main); } },
-                h('td', {}, h('b', { text: r.subject }), r.unread_client ? h('span', { class: 'badge ok', style: 'margin-left:8px', text: 'new reply' }) : null), h('td', {}, DS.badge(r.status)), h('td', { text: DS.when(r.last_message_at || r.updated_at || r.created_at) })); })) : h('p', { class: 'empty', text: 'No requests yet.' })));
+                h('td', {}, h('b', { text: r.subject }), r.unread_client ? h('span', { class: 'badge ok', style: 'margin-left:8px', text: 'new reply' }) : null), h('td', {}, DS.badge(r.status)), h('td', { text: DS.when(r.last_message_at || r.updated_at || r.created_at) })); })) : h('p', { class: 'empty', text: 'No requests yet.' })),
+            ticketsCard);
+          // Messages sent to us by email or the contact form (matched to this account by email address)
+          var tks = []; try { tks = (await sb.rpc('my_support_tickets')).data || []; } catch (e) { /* */ }
+          if (tks.length) ticketsCard.replaceChildren(h('h2', { text: 'Messages you sent by email or our contact form' }),
+            h('table', {}, h('tr', {}, h('th', { text: 'Topic' }), h('th', { text: 'Status' }), h('th', { text: 'Last update' })),
+              tks.map(function (t) {
+                var last = (t.replies || []).slice(-1)[0];
+                return h('tr', { class: 'click', onclick: function () { openTicket(t); } }, h('td', {}, h('b', { text: t.topic || 'Support' }), h('div', { class: 'small muted', text: t.ref })),
+                  h('td', {}, DS.badge(t.status === 'answered' ? 'answered' : t.status)), h('td', { text: DS.when(last ? last.created_at : t.created_at) }));
+              })));
+          else ticketsCard.remove();
+          function openTicket(t) {
+            var thread = h('div', { class: 'thread' }, h('div', { class: 'msg them' }, h('div', { class: 'small muted', text: 'You · ' + DS.when(t.created_at) }), h('div', { style: 'white-space:pre-wrap', text: t.message || '' })),
+              (t.replies || []).map(function (r) { return h('div', { class: 'msg ' + (r.kind === 'reply' ? 'me' : 'them') }, h('div', { class: 'small muted', text: (r.kind === 'reply' ? 'DataSpark' : 'You') + ' · ' + DS.when(r.created_at) }), h('div', { style: 'white-space:pre-wrap', text: r.body })); }));
+            var box = h('textarea', { placeholder: 'Write a reply. We\u2019ll answer by email and here.' });
+            var m = DS.modal((t.topic || 'Support') + ' · ' + t.ref, h('div', {}, thread, DS.field('Reply', box)), [h('button', { class: 'btn', text: 'Send reply', onclick: async function () {
+              try { var r = await sb.rpc('client_ticket_reply', { p_ticket: t.id, p_body: box.value }); if (r.error) throw r.error; m.remove(); DS.toast('Reply sent. We\u2019ll get back to you within 1 business day.'); VIEWS.requests(main); } catch (e) { DS.err(e); }
+            } })]);
+          }
         },
 
         billing: async function (main) {
