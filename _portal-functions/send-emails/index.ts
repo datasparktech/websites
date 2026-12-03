@@ -1,6 +1,10 @@
 // Sends queued client emails through Resend. Runs every 5 minutes (pg_cron) and is safe to call any time:
 // rows are claimed atomically, so nothing is sent twice. Needs the RESEND_API_KEY secret.
 import { admin, json, isCron, signedIn, denied } from "./mini.ts";
+import { loadDoc, renderPdf, fileName, toBase64 } from "./doc.ts";
+
+// Invoice and receipt emails carry the PDF.
+const DOC_KINDS = ["invoice_new", "invoice_autopay", "invoice_reminder", "invoice_overdue", "receipt"];
 
 const PORTAL = "https://websites.datasparktech.com/portal/";
 const FROM = "DataSpark Tech LLC <connect@datasparktech.com>";
@@ -45,7 +49,7 @@ function build(kind: string, d: any): Mail | null {
   const inv: [string, string][] = [["Invoice", d.number || "-"], ["For", d.description || "-"], ["Amount", money(d.total)]];
   switch (kind) {
     case "invoice_new": return { subject: `New invoice ${d.number || ""} - ${money(d.total)} due ${date(d.due_date)}`, title: "You have a new invoice",
-      lines: [`Here's your latest invoice from DataSpark Tech for ${esc(biz)}.`, `It's due on <b>${date(d.due_date)}</b>. You can pay online by card, Apple Pay or Google Pay in your client portal.`],
+      lines: [`Here's your latest invoice from DataSpark Tech for ${esc(biz)}.`, `It's due on <b>${date(d.due_date)}</b>. You can pay online by card, Apple Pay or Google Pay in your client portal. The invoice is attached as a PDF.`],
       facts: [...inv, ["Due", date(d.due_date)]], button: ["View & pay invoice", PORTAL + "#billing"] };
     case "invoice_autopay": return { subject: `Invoice ${d.number || ""} - ${money(d.total)} (paid automatically)`, title: "Your monthly invoice",
       lines: ["Your monthly plan invoice is ready. <b>You're on autopay, so there's nothing to do</b>: your card will be charged automatically and we'll send a receipt."],
@@ -57,9 +61,10 @@ function build(kind: string, d: any): Mail | null {
       lines: [`Invoice ${esc(d.number)} for ${money(d.total)} was due on <b>${date(d.due_date)}</b> and is now ${num(d.days_late)} day${d.days_late == 1 ? "" : "s"} late.`,
         "Please pay it soon to keep your website online without interruption. If you've already paid or something's wrong, just reply to this email."],
       facts: [...inv, ["Was due", date(d.due_date)]], button: ["Pay now", PORTAL + "#billing"] };
-    case "receipt": return { subject: `Receipt: ${money(d.total)} paid${d.number ? " - " + d.number : ""}`, title: "Payment received - thank you!",
-      lines: [`We received your payment${d.autopay ? " (autopay)" : ""}. Keep this email for your records.`],
-      facts: [...inv, ["Paid on", date(d.paid_at)]], button: ["View billing history", PORTAL + "#billing"] };
+    case "receipt": return { subject: `Receipt ${d.receipt_number || ""}: ${money(d.total)} paid - DataSpark Tech`.replace("Receipt :", "Receipt:"), title: "Payment received - thank you!",
+      lines: [`We received your payment${d.autopay ? " (autopay)" : ""}. Your receipt is attached as a PDF; keep it for your records.`],
+      facts: [...(d.receipt_number ? [["Receipt", esc(d.receipt_number)] as [string, string]] : []), ["For", esc(d.description || "-")], ["Amount paid", money(d.total)], ["Paid on", date(d.paid_at)], ...(d.method ? [["Paid with", esc(d.method)] as [string, string]] : [])],
+      button: ["View billing history", PORTAL + "#billing"] };
     case "autopay_on": return { subject: "Autopay is on", title: "Autopay is set up",
       lines: [`Your ${esc(d.plan || "monthly")} plan will now be charged to your card automatically${d.first ? `, starting <b>${date(d.first)}</b>` : ""}.`,
         "You'll get a receipt after each payment. You can turn autopay off any time in your portal."], button: ["View billing", PORTAL + "#billing"] };
@@ -210,12 +215,22 @@ Deno.serve(async (req) => {
       }
     }
     if (!m) { await db.from("email_outbox").update({ status: "skipped", last_error: "unknown kind" }).eq("id", row.id); continue; }
+    let attachments: { filename: string; content: string }[] | undefined;
+    if (DOC_KINDS.includes(row.kind)) {
+      try {
+        let id = row.data?.invoice_id;
+        if (!id && row.data?.number) id = (await db.from("invoices").select("id").eq("number", row.data.number).maybeSingle()).data?.id;
+        const doc = id ? await loadDoc(db, id) : null;
+        if (doc && doc.status !== "void") { const receipt = row.kind === "receipt"; attachments = [{ filename: fileName(doc, receipt), content: toBase64(await renderPdf(doc, { receipt })) }]; }
+      } catch (e) { console.error("pdf", row.id, e); } // send the email anyway; the PDF is also in the portal
+    }
     try {
       const r = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": row.id },
         body: JSON.stringify({ from: m.brand !== "DataSpark Tech" ? `${m.brand!.replace(/[<>"]/g, "").slice(0, 60)} <connect@datasparktech.com>` : FROM, to: [row.to_email], reply_to: m.client && row.data?.reply_to ? row.data.reply_to : "connect@datasparktech.com", subject: m.subject, html: html(m), text: text(m),
           ...(m.unsub ? { headers: { "List-Unsubscribe": `<${m.unsubPost || m.unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } } : {}),
+          ...(attachments ? { attachments } : {}),
           tags: [{ name: "kind", value: row.kind }] }),
       });
       const j = await r.json().catch(() => ({}));

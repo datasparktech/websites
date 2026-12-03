@@ -135,6 +135,22 @@
       }
       counts();
 
+            // Invoice / receipt PDF (billing function). Opens in a new tab; falls back to a download if pop-ups are blocked.
+      async function openPdf(invoiceId, kind, btn) {
+        var w = null; try { w = window.open('', '_blank'); if (w) w.document.write('<p style="font-family:sans-serif;padding:24px">Preparing your PDF...</p>'); } catch (e) { w = null; }
+        var old = btn && btn.textContent; if (btn) { btn.disabled = true; btn.textContent = 'Preparing...'; }
+        try {
+          var ss = (await sb.auth.getSession()).data.session;
+          var r = await fetch(DS.url + '/functions/v1/billing', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ss.access_token }, body: JSON.stringify({ action: 'pdf', invoice_id: invoiceId, kind: kind }) });
+          if (!r.ok) { var j = await r.json().catch(function () { return {}; }); throw new Error(j.error || 'Could not make the PDF'); }
+          var name = ((r.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/) || [])[1] || (kind === 'receipt' ? 'Receipt.pdf' : 'Invoice.pdf');
+          var url = URL.createObjectURL(await r.blob());
+          if (w && !w.closed) w.location.href = url;
+          else { var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+          setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        } catch (e) { if (w) w.close(); DS.err(e); }
+        finally { if (btn) { btn.disabled = false; btn.textContent = old; } }
+      }
       async function fn(name, body) {
         var ss = (await sb.auth.getSession()).data.session;
         var r = await fetch(DS.url + '/functions/v1/' + name, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ss.access_token }, body: JSON.stringify(body) });
@@ -504,9 +520,10 @@
         billing: async function (main) {
           var R = await Promise.all([
             q(sb.from('invoices').select('*').eq('client_id', client.id).order('created_at', { ascending: false })),
-            q(sb.from('payments').select('id,created_at,paid_on,event_type,amount,status,method,source').eq('client_id', client.id).order('created_at', { ascending: false }).limit(50))
+            q(sb.from('payments').select('id,created_at,paid_on,event_type,amount,status,method,source,invoice_id').eq('client_id', client.id).order('created_at', { ascending: false }).limit(50))
           ]);
-          var inv = R[0], pays = R[1].filter(function (p) { return ['MANUAL.PAYMENT', 'PAYMENT.CAPTURE.COMPLETED', 'PAYMENT.SALE.COMPLETED', 'checkout.session.completed', 'invoice.paid'].indexOf(p.event_type) > -1 && Number(p.amount) > 0; });
+          var seenInv = {};
+          var inv = R[0], pays = R[1].filter(function (p) { if (!(['MANUAL.PAYMENT', 'PAYMENT.CAPTURE.COMPLETED', 'PAYMENT.SALE.COMPLETED', 'checkout.session.completed', 'invoice.paid', 'payment_intent.succeeded'].indexOf(p.event_type) > -1 && Number(p.amount) > 0)) return false; if (p.invoice_id) { if (seenInv[p.invoice_id]) return false; seenInv[p.invoice_id] = 1; } return true; });
           var due = inv.filter(function (i) { return i.status === 'due'; });
           var planCards = sites.map(function (s) {
             var monthly = s.plan !== 'starter' && s.plan !== 'hosting';
@@ -529,14 +546,16 @@
           main.replaceChildren(head('Billing & plan', 'Invoices, payments and your plan.', h('div', { class: 'row' }, h('button', { class: 'btn ghost', text: 'Manage billing', title: 'Update your card, billing details and download receipts', onclick: function () { billingPortal(this); } }), h('a', { class: 'btn', href: payUrl({ biz: client.business_name, email: prof.email }), target: '_blank', text: 'Make a payment' }))),
             due.length ? h('div', { class: 'note warn', text: 'You have ' + due.length + ' unpaid invoice' + (due.length > 1 ? 's' : '') + '. Total due: ' + DS.money(due.reduce(function (a, i) { return a + Number(i.total); }, 0)) }) : null,
             planCards,
-            h('div', { class: 'card' }, h('h2', { text: 'Invoices' }), inv.length ? h('table', {}, h('tr', {}, ['Invoice', 'Description', 'Total', 'Due', 'Status', ''].map(function (t) { return h('th', { text: t }); })),
+            h('div', { class: 'card', style: 'overflow-x:auto' }, h('h2', { text: 'Invoices' }), inv.length ? h('table', {}, h('tr', {}, ['Invoice', 'Description', 'Total', 'Due', 'Status', ''].map(function (t) { return h('th', { text: t }); })),
               inv.map(function (i) {
                 var od = i.status === 'due' && i.due_date && i.due_date < today();
                 return h('tr', { 'data-id': i.id }, h('td', { text: i.number || '-' }), h('td', { text: i.description }), h('td', { text: DS.money(i.total) }), h('td', { text: DS.date(i.due_date) }), h('td', {}, od ? h('span', { class: 'badge bad', text: 'overdue' }) : DS.badge(i.status)),
-                  h('td', {}, i.status === 'due' ? h('a', { class: 'btn sm', href: i.pay_link || payUrl({ inv: i.number, amt: Number(i.total).toFixed(2), biz: client.business_name, email: prof.email }), target: '_blank', text: 'Pay now' }) : null));
+                  h('td', {}, h('div', { class: 'row', style: 'gap:6px;flex-wrap:nowrap' }, i.status === 'due' ? h('a', { class: 'btn sm', href: i.pay_link || payUrl({ inv: i.number, amt: Number(i.total).toFixed(2), biz: client.business_name, email: prof.email }), target: '_blank', text: 'Pay now' }) : null,
+                    i.status !== 'void' ? h('button', { class: 'btn ghost sm', text: i.status === 'paid' ? 'Receipt' : 'PDF', title: i.status === 'paid' ? 'Download the receipt (PDF)' : 'Download the invoice (PDF)', onclick: function (ev) { openPdf(i.id, i.status === 'paid' ? 'receipt' : 'invoice', ev.target); } }) : null)));
               })) : h('p', { class: 'empty', text: 'No invoices yet.' })),
-            h('div', { class: 'card' }, h('h2', { text: 'Payment history' }), pays.length ? h('table', {}, h('tr', {}, ['Date', 'Method', 'Amount'].map(function (t) { return h('th', { text: t }); })),
-              pays.map(function (p) { return h('tr', { 'data-id': p.id }, h('td', { text: DS.date(p.paid_on || p.created_at) }), h('td', { text: p.source === 'manual' ? (p.method || 'payment') : p.source === 'stripe' ? 'Card' : 'PayPal / card' }), h('td', { text: DS.money(p.amount) })); })) : h('p', { class: 'empty', text: 'Payments appear here automatically.' })),
+            h('div', { class: 'card', style: 'overflow-x:auto' }, h('h2', { text: 'Payment history' }), pays.length ? h('table', {}, h('tr', {}, ['Date', 'Method', 'Amount', ''].map(function (t) { return h('th', { text: t }); })),
+              pays.map(function (p) { return h('tr', { 'data-id': p.id }, h('td', { text: DS.date(p.paid_on || p.created_at) }), h('td', { text: p.source === 'manual' ? (p.method || 'payment') : p.source === 'stripe' ? 'Card' : 'PayPal / card' }), h('td', { text: DS.money(p.amount) }),
+                h('td', {}, p.invoice_id ? h('button', { class: 'btn ghost sm', text: 'Receipt', title: 'Download the receipt (PDF)', onclick: function (ev) { openPdf(p.invoice_id, 'receipt', ev.target); } }) : null)); })) : h('p', { class: 'empty', text: 'Payments appear here automatically.' })),
             h('p', { class: 'small muted' }, 'Questions about a charge? Open a request. See our ', h('a', { href: '../terms.html', target: '_blank', text: 'Terms & Conditions' }), '.'));
           var fb = takeFocus('Invoice') || takeFocus('Payment');
           if (fb) { var row = main.querySelector('tr[data-id="' + fb.id + '"]'); if (row) { row.classList.add('hit'); row.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(function () { row.classList.remove('hit'); }, 4000); } }
@@ -552,6 +571,8 @@
             h('div', { class: 'card' }, h('h2', { text: 'No hosting plan yet' }), h('p', { class: 'muted', text: sites.length ? 'Your DataSpark website is already hosted for you as part of your plan. Want to host another site? Free and paid plans are available.' : 'Host a static site free, or get your own domain and WordPress from $5/month.' }),
               h('a', { class: 'btn', href: 'https://domain.datasparktech.com/hosting.html', target: '_blank', text: 'See hosting plans' })));
           var NAMES = { free: 'Free', starter: 'Starter', business: 'Business', pro: 'Pro' }, PR = { starter: 5, business: 12, pro: 25 };
+          // current plan prices from the price list (Admin > Prices)
+          try { (await q(sb.from('catalog').select('id,price').in('id', ['host_starter', 'host_business', 'host_pro']))).forEach(function (r) { PR[r.id.slice(5)] = Number(r.price); }); } catch (e) { /* keep the defaults */ }
           main.replaceChildren(head('Hosting', 'Upload your site, connect your domain and manage your hosting plan.', h('a', { class: 'btn ghost', href: 'https://domain.datasparktech.com/hosting.html', target: '_blank', text: 'Add another plan' })),
             accts.map(function (a) {
               var card = h('div', { class: 'card' });

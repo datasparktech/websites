@@ -34,6 +34,22 @@
     return j;
   }
   var rpc = function (name, args) { return q(sb.rpc(name, args)); };
+  // Invoice / receipt PDF (billing function). Opens in a new tab; falls back to a download if pop-ups are blocked.
+  async function openPdf(invoiceId, kind, btn) {
+    var w = null; try { w = window.open('', '_blank'); if (w) w.document.write('<p style="font-family:sans-serif;padding:24px">Preparing your PDF...</p>'); } catch (e) { w = null; }
+    var old = btn && btn.textContent; if (btn) { btn.disabled = true; btn.textContent = 'Preparing...'; }
+    try {
+      var ss = (await sb.auth.getSession()).data.session;
+      var r = await fetch(DS.url + '/functions/v1/billing', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ss.access_token }, body: JSON.stringify({ action: 'pdf', invoice_id: invoiceId, kind: kind }) });
+      if (!r.ok) { var j = await r.json().catch(function () { return {}; }); throw new Error(j.error || 'Could not make the PDF'); }
+      var name = ((r.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/) || [])[1] || (kind === 'receipt' ? 'Receipt.pdf' : 'Invoice.pdf');
+      var url = URL.createObjectURL(await r.blob());
+      if (w && !w.closed) w.location.href = url;
+      else { var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    } catch (e) { if (w) w.close(); DS.err(e); }
+    finally { if (btn) { btn.disabled = false; btn.textContent = old; } }
+  }
   async function callFn(name, body) {
     var s = (await sb.auth.getSession()).data.session;
     var r = await fetch(DS.url + '/functions/v1/' + name, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token }, body: JSON.stringify(body || {}) });
@@ -88,6 +104,13 @@
     var esc = function (v) { v = v === null || v === undefined ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     var lines = [cols.map(function (c) { return esc(c[0]); }).join(',')].concat(rows.map(function (r) { return cols.map(function (c) { return esc(typeof c[1] === 'function' ? c[1](r) : r[c[1]]); }).join(','); }));
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  }
+  // PDF + email again, for one invoice (receipt once it's paid)
+  function docBtns(i) {
+    var paid = i.status === 'paid';
+    return h('span', { class: 'row', style: 'gap:6px;flex-wrap:nowrap' },
+      h('button', { class: 'btn ghost sm', text: paid ? 'Receipt' : 'PDF', title: paid ? 'Open the receipt PDF' : 'Open the invoice PDF', onclick: function (ev) { openPdf(i.id, paid ? 'receipt' : 'invoice', ev.target); } }),
+      paid ? h('button', { class: 'btn ghost sm', text: 'Email', title: 'Email the receipt to the client again', onclick: async function (ev) { var b = ev.target; b.disabled = true; try { var j = await callFn('billing', { action: 'resend', invoice_id: i.id }); DS.toast(j.message || 'Sent'); } catch (e) { DS.err(e); } b.disabled = false; } }) : null);
   }
   var invStatus = function (i) { return overdue(i) ? h('span', { class: 'badge bad', text: 'overdue' }) : DS.badge(i.status); };
 
@@ -355,7 +378,7 @@
             box.replaceChildren(table([
               ['Invoice', function (i) { return h('b', { text: i.number || '-' }); }], ['Client', function (i) { return (i.clients || {}).business_name; }], ['Description', function (i) { return i.description; }],
               ['Issued', function (i) { return DS.date(i.created_at); }], ['Due', function (i) { return DS.date(i.due_date); }], ['Status', invStatus], ['Total', function (i) { return DS.money(i.total); }, 'right'],
-              ['', function (i) { return i.status === 'due' ? h('div', { class: 'row' }, h('button', { class: 'btn sm', text: 'Record payment', onclick: function () { paymentForm(i.client_id, i); } }), h('button', { class: 'btn ghost sm', text: overdue(i) ? 'Remind' : 'Send', onclick: function () { remindInvoice(i, i.clients, function () { V.invoices(main); }); } })) : (i.recurring !== 'none' ? h('span', { class: 'small muted', text: 'repeats ' + i.recurring }) : null); }]
+              ['', function (i) { return i.status === 'due' ? h('div', { class: 'row' }, docBtns(i), h('button', { class: 'btn sm', text: 'Record payment', onclick: function () { paymentForm(i.client_id, i); } }), h('button', { class: 'btn ghost sm', text: overdue(i) ? 'Remind' : 'Send', onclick: function () { remindInvoice(i, i.clients, function () { V.invoices(main); }); } })) : h('span', { class: 'row', style: 'gap:6px' }, i.status === 'paid' ? docBtns(i) : null, i.recurring !== 'none' ? h('span', { class: 'small muted', text: 'repeats ' + i.recurring }) : null); }]
             ], rows, function (i) { invoiceForm(i.client_id, i); }, ['', '', '', '', '', { v: rows.length + ' invoices', cls: 'small' }, { v: DS.money(sum(rows, function (i) { return i.total; })), cls: 'right' }, '']));
           }
           draw();
@@ -750,8 +773,8 @@
         // ================= PRICES (the one price list) =================
         prices: async function (main) {
           var rows = await q(sb.from('catalog').select('*').order('sort'));
-          var KIND = { one_time: 'One-time', plan: 'Subscription', addon: 'Add-on' };
-          var where = function (r) { return [r.portal ? 'portal shop' : null, r.page ? r.page.replace(/-/g, ' ') + ' page' : null, ['starter', 'flash', 'care', 'pro', 'template', 'care_year', 'pro_year', 'extra_page', 'logo', 'gbp', 'rush'].indexOf(r.id) >= 0 ? 'pay page' : null].filter(Boolean).join(', '); };
+          var KIND = { one_time: 'One-time', plan: 'Subscription', addon: 'Add-on', hosting: 'Subscription' };
+          var where = function (r) { if (r.kind === 'hosting') return r.id === 'mailbox' ? 'domain store bundle' : 'domain store hosting page'; return [r.portal ? 'portal shop' : null, r.page ? r.page.replace(/-/g, ' ') + ' page' : null, ['starter', 'flash', 'care', 'pro', 'template', 'care_year', 'pro_year', 'extra_page', 'logo', 'gbp', 'rush'].indexOf(r.id) >= 0 ? 'pay page' : null].filter(Boolean).join(', '); };
           var status = h('div', { class: 'note small' }, 'Checkout and the client portal shop use these prices immediately. The websites rebuild from this list every 3 hours, or right away with the button. If a page still shows an old price, checkout stops and asks the customer to refresh, so nobody is charged a price they didn\u2019t see. Clients already subscribed keep the price they signed up at.');
           var rebuild = h('button', { class: 'btn', text: 'Rebuild websites now', onclick: async function (ev) {
             var b = ev.target; b.disabled = true; b.textContent = 'Starting...';
@@ -763,15 +786,26 @@
               DS.modal('Live page check', h('div', {}, h('p', { text: j.checked + ' prices checked on the websites.' }), j.problems.length ? h('ul', {}, j.problems.map(function (p) { return h('li', { class: 'small', text: p }); })) : h('p', { class: 'small', text: 'Every page matches the price list.' }), j.problems.length ? h('p', { class: 'small muted', text: 'A rebuild was started automatically.' }) : null), []);
             } catch (e) { DS.err(e); b.disabled = false; b.textContent = 'Check live pages'; }
           } });
-          main.replaceChildren(head('Prices', 'The one price list for everything sold on the websites, the pay page and the client portal.', h('div', { class: 'row' }, check, rebuild)), status,
-            h('div', { class: 'card', style: 'overflow-x:auto' }, table([
+          var cols = [
               ['Item', function (r) { return h('div', {}, h('b', { text: r.title || r.name }), h('div', { class: 'small muted', text: r.id + ' · ' + where(r) })); }],
               ['Type', function (r) { return KIND[r.kind] || r.kind; }],
               ['Price', function (r) { return h('b', { text: DS.money(r.price) + (r.every ? '/' + r.every : '') }); }, 'right'],
               ['Status', function (r) { return r.active ? DS.badge('active') : h('span', { class: 'badge bad', text: 'not for sale' }); }],
               ['Changed', function (r) { return h('span', { class: 'small muted', text: DS.when(r.updated_at) }); }]
-            ], rows, function (r) { priceForm(r, function () { V.prices(main); }); })),
-            h('p', { class: 'small muted', text: 'Hosting plans, servers, SSL and domains are priced in the domain store and are not on this list yet.' }));
+          ];
+          var again = function () { V.prices(main); };
+          var svc = rows.filter(function (r) { return r.kind !== 'hosting'; }), host = rows.filter(function (r) { return r.kind === 'hosting'; });
+          var tlds = await q(sb.from('domain_prices').select('*').order('sort'));
+          var domTable = h('div', { class: 'card', style: 'overflow-x:auto' }, h('div', { class: 'toolbar' }, h('h2', { style: 'margin:0', text: 'Domains (' + tlds.filter(function (t) { return t.active; }).length + ' endings)' }),
+              h('button', { class: 'btn sm', text: '+ Ending', onclick: function () { tldForm(null, again); } })),
+            h('p', { class: 'small muted', text: 'First-year and renewal price per year. If the registrar\u2019s cost ever goes above a first-year price, the store raises that domain\u2019s first-year price to cost + $4 automatically.' }),
+            table([['Ending', function (t) { return h('b', { text: '.' + t.tld }); }], ['First year', function (t) { return DS.money(t.first_year); }, 'right'], ['Renewal / year', function (t) { return DS.money(t.renewal); }, 'right'],
+              ['Status', function (t) { return t.active ? DS.badge('active') : h('span', { class: 'badge bad', text: 'not for sale' }); }], ['Changed', function (t) { return h('span', { class: 'small muted', text: DS.when(t.updated_at) }); }]],
+              tlds, function (t) { tldForm(t, again); }));
+          main.replaceChildren(head('Prices', 'The one price list for everything sold on the websites, the domain store, the pay page and the client portal.', h('div', { class: 'row' }, check, rebuild)), status,
+            h('div', { class: 'card', style: 'overflow-x:auto' }, h('h2', { text: 'Website services' }), table(cols, svc, function (r) { priceForm(r, again); })),
+            h('div', { class: 'card', style: 'overflow-x:auto' }, h('h2', { text: 'Hosting, servers and SSL' }), h('p', { class: 'small muted', text: 'Monthly prices. Yearly hosting and servers cost 10 months (2 months free). The bundle uses Hosting Business x 10 plus the mailbox price, then 15% off the first year.' }), table(cols, host, function (r) { priceForm(r, again); })),
+            domTable);
         },
 
         // ================= TIME =================
@@ -1592,7 +1626,7 @@
 
         function invTable(list) {
           return table([['Invoice', function (i) { return h('b', { text: i.number || '-' }); }], ['Description', function (i) { return i.description; }], ['Due', function (i) { return DS.date(i.due_date); }], ['Status', invStatus], ['Total', function (i) { return DS.money(i.total); }, 'right'],
-            ['', function (i) { return i.status === 'due' ? h('button', { class: 'btn sm', text: 'Record payment', onclick: function () { paymentForm(c.id, i, reload); } }) : null; }]], list, function (i) { invoiceForm(c.id, i, reload); });
+            ['', function (i) { return h('div', { class: 'row', style: 'flex-wrap:nowrap' }, i.status !== 'void' ? docBtns(i) : null, i.status === 'due' ? h('button', { class: 'btn sm', text: 'Record payment', onclick: function () { paymentForm(c.id, i, reload); } }) : null); }]], list, function (i) { invoiceForm(c.id, i, reload); });
         }
         function actList(list) {
           return list.length ? h('ul', { class: 'timeline' }, list.map(function (a) {
@@ -1926,6 +1960,27 @@
           } catch (e) { DS.err(e); }
         };
         var m = DS.modal(r.title || r.name, form, [h('button', { class: 'btn', text: 'Save', onclick: save })]);
+      }
+
+      // ---------- domain prices: one ending ----------
+      function tldForm(t, done) {
+        var isNew = !t; t = t || { tld: '', first_year: '', renewal: '', active: true, sort: 1000 };
+        var tld = inp('tld', t.tld, 'text', { required: true, placeholder: 'com', pattern: '[a-z0-9-]+', disabled: !isNew });
+        var first = inp('first_year', t.first_year, 'number', { min: '0.5', step: '0.01', required: true }), ren = inp('renewal', t.renewal, 'number', { min: '0.5', step: '0.01', required: true });
+        var active = h('input', { type: 'checkbox', checked: !!t.active });
+        var form = h('form', {}, F('Ending (without the dot)', tld), h('div', { class: 'grid g2' }, F('First-year price', first), F('Renewal price per year', ren)),
+          h('label', { class: 'f' }, active, ' For sale'), isNew ? h('p', { class: 'small muted', text: 'Check that the registrar sells this ending before adding it.' }) : null);
+        async function save() {
+          if (!form.reportValidity()) return;
+          var rec = { first_year: Math.round(Number(first.value) * 100) / 100, renewal: Math.round(Number(ren.value) * 100) / 100, active: active.checked };
+          if (!isNew && (rec.first_year !== Number(t.first_year) || rec.renewal !== Number(t.renewal)) && !window.confirm('Change .' + t.tld + ' to ' + DS.money(rec.first_year) + ' first year / ' + DS.money(rec.renewal) + ' renewal?\n\nNew orders use it right away; the domain store pages update within 3 hours (or press Rebuild websites now). Domains already bought renew at the price shown when they were bought.')) return;
+          try {
+            if (isNew) await q(sb.from('domain_prices').insert(Object.assign({ tld: tld.value.trim().toLowerCase().replace(/^\./, ''), sort: 1000 }, rec)));
+            else await q(sb.from('domain_prices').update(rec).eq('tld', t.tld));
+            m.remove(); DS.toast('Saved. Press Rebuild websites now to update the pages right away.'); done();
+          } catch (e) { DS.err(e); }
+        }
+        var m = DS.modal(isNew ? 'Add a domain ending' : '.' + t.tld, form, [h('button', { class: 'btn', text: 'Save', onclick: save })]);
       }
 
       // ---------- special offers ----------

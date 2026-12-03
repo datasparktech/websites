@@ -4,7 +4,8 @@
 // Signed-in owners (client portal):    my_list, renew_checkout, transfer_code, owner_dns, forwarding, auto_renew, auto_renew_confirm
 // Cron:                                 auto_renew_cron (charges saved cards 14 days before expiry, then renews)
 // Admin (two-step verified):           admin_search, admin_register, sync, renew, set_ns, point_dns, auth_code, push, balance, orders, refund
-// Prices: set per extension in PRICES (first year / each renewal year), based on Dynadot cost and market prices (Dec 2026).
+// Prices: per extension in public.domain_prices (Admin > Prices > Domains): first year / each renewal year. PRICES below is
+//         the starting table and the fallback if the database can't be read; the live table replaces it on each request.
 //         If Dynadot's live cost ever rises above what the table allows, the first-year price moves up automatically.
 //         A domain DataSpark buys for a client (admin_register) is billed at least $30/yr.
 // Payment: Stripe Checkout session created on the server (price always recomputed here), confirmed with Stripe before registering.
@@ -15,7 +16,7 @@ import { stripe, cents, customerFor, stripeReady } from "./stripe.ts";
 const db = admin();
 const PP = Deno.env.get("PAYPAL_API") || "https://api-m.paypal.com";
 // [first year, renewal per year] in USD. Dynadot cost Dec 2026 in the comment (register / renew).
-const PRICES: Record<string, [number, number]> = {
+const PRICES: Record<string, [number, number]> = { // fallback; loadPrices() replaces it with public.domain_prices
   com: [17.99, 17.99], // 11.62 / 11.62
   net: [12.99, 18.99], // 7.49 / 12.52
   org: [12.99, 17.99], // 7.99 / 11.64
@@ -72,8 +73,19 @@ const PRICES: Record<string, [number, number]> = {
 const TLDS = ["com", "net", "org", "co", "us", "io", "xyz", "info", "biz", "online", "shop", "pro"];
 const ADMIN_STD = 30;
 // Bundle: domain (1 yr) + Business hosting (yearly) + Zoho mailbox(es) (yearly), 15% off the first payment only.
-// Hosting price must match HOSTING.business in stripe-pay ($12/mo, yearly = 10 months).
-const BUNDLE = { host: 120, mailbox: 60, off: 15, maxMailboxes: 10, coupon: "BUNDLE15" };
+// Hosting = Hosting Business on the price list x 10 (yearly); mailbox price from the price list.
+const BUNDLE = { host: 120, mailbox: 60, off: 15, maxMailboxes: 10, coupon: "BUNDLE15" }; // host/mailbox come from the price list
+let pricesAt = 0;
+async function loadPrices() {
+  if (Date.now() - pricesAt < 30000) return;
+  const [d, c] = await Promise.all([db.from("domain_prices").select("tld,first_year,renewal,active"), db.from("catalog").select("id,price").in("id", ["host_business", "mailbox"])]);
+  if (!d.error && d.data?.length) {
+    for (const k of Object.keys(PRICES)) delete PRICES[k];
+    for (const r of d.data) if (r.active) PRICES[r.tld] = [Number(r.first_year), Number(r.renewal)];
+  }
+  for (const r of c.data || []) { if (r.id === "host_business") BUNDLE.host = Number(r.price) * 10; if (r.id === "mailbox") BUNDLE.mailbox = Number(r.price); }
+  pricesAt = Date.now();
+}
 async function bundleCoupon() {
   try { await stripe("GET", `/coupons/${BUNDLE.coupon}`); }
   catch { try { await stripe("POST", "/coupons", { id: BUNDLE.coupon, percent_off: BUNDLE.off, duration: "once", name: "Bundle: 15% off first year" }, "coupon-bundle15"); } catch { /* created concurrently */ } }
@@ -359,6 +371,7 @@ Deno.serve(async (req) => {
   const action = String(b.action || "");
 
   try {
+    await loadPrices();
     // ================= PUBLIC =================
     if (action === "config") {
       return json({ ok: true, store_price: PRICES.com[0], prices: PRICES, tlds: TLDS, payments: stripeReady() ? "stripe" : null, ready: !!Deno.env.get("DYNADOT_API_KEY") });

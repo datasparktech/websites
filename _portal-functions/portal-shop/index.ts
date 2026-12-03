@@ -116,36 +116,51 @@ async function confirmOrder(o: any) {
 async function rebuildSites() {
   const token = Deno.env.get("GITHUB_TOKEN");
   if (!token) throw new Error("GITHUB_TOKEN is not set");
-  // repository_dispatch (needs only the token's Contents permission); rebuild.yml listens for type "rebuild"
-  const r = await fetch("https://api.github.com/repos/datasparktech/websites/dispatches", { method: "POST",
-    headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "User-Agent": "dataspark-portal", "Content-Type": "application/json" }, body: JSON.stringify({ event_type: "rebuild" }) });
-  if (r.status !== 204) throw new Error(`GitHub said ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  // repository_dispatch (needs only the token's Contents permission); each repo's rebuild.yml listens for type "rebuild"
+  const failed: string[] = [];
+  for (const repo of ["websites", "domains"]) {
+    const r = await fetch(`https://api.github.com/repos/datasparktech/${repo}/dispatches`, { method: "POST",
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "User-Agent": "dataspark-portal", "Content-Type": "application/json" }, body: JSON.stringify({ event_type: "rebuild" }) });
+    if (r.status !== 204) failed.push(`${repo}: GitHub said ${r.status}`);
+  }
+  if (failed.length) throw new Error(failed.join("; "));
   return true;
 }
 // Pages that show prices and start a checkout. Every priced element carries data-price plus the item it belongs to.
 const PRICED_PAGES = ["pay", "flash-sale", "online-store", "online-booking", "local-seo", "google-business-profile-management", "branding", "website-care", "website-migration",
   "new-business-starter", "ai-receptionist", "reviews-reputation", "social-media-management", "blog-content", "business-listings", "ads-management", "website-accessibility", "google-workspace-microsoft-365"];
+const DOMAIN_PAGES = ["hosting", "domains"]; // domain.datasparktech.com
 async function priceCheck() {
-  const { data: rows } = await db.from("catalog").select("id,price,title");
+  const [{ data: rows }, { data: tlds }] = await Promise.all([db.from("catalog").select("id,price,title"), db.from("domain_prices").select("tld,first_year,renewal").eq("active", true)]);
   const price: Record<string, number> = {}; for (const r of rows || []) price[r.id] = Number(r.price);
+  const dom: Record<string, [number, number]> = {}; for (const t of tlds || []) dom[t.tld] = [Number(t.first_year), Number(t.renewal)];
   const bad: string[] = []; let checked = 0;
-  for (const pg of PRICED_PAGES) {
+  const pages = [...PRICED_PAGES.map((p) => `https://websites.datasparktech.com/${p}.html`), ...DOMAIN_PAGES.map((p) => `https://domain.datasparktech.com/${p}.html`)];
+  for (const url of pages) {
+    const pg = url.replace(/^https:\/\//, "");
     let html = "";
-    try { const r = await fetch(`https://websites.datasparktech.com/${pg}.html?pc=${Date.now()}`, { headers: { "User-Agent": "dataspark-price-check" } }); if (!r.ok) { bad.push(`${pg}.html did not load (${r.status})`); continue; } html = await r.text(); } catch (e) { bad.push(`${pg}.html did not load (${(e as Error).message})`); continue; }
+    try { const r = await fetch(`${url}?pc=${Date.now()}`, { headers: { "User-Agent": "dataspark-price-check" } }); if (!r.ok) { bad.push(`${pg} did not load (${r.status})`); continue; } html = await r.text(); } catch (e) { bad.push(`${pg} did not load (${(e as Error).message})`); continue; }
     for (const tag of html.match(/<[a-z]+\b[^>]*\bdata-price="[^"]*"[^>]*>/g) || []) {
       const attr = (n: string) => (tag.match(new RegExp(`\\b${n}="([^"]*)"`)) || [])[1];
       const shown = Number(attr("data-price"));
-      const item = attr("data-pick") || attr("data-key") || (attr("name") === "svc_item" ? attr("value") : "") || attr("data-kind");
+      const item = attr("data-item") || attr("data-pick") || attr("data-key") || (attr("name") === "svc_item" ? attr("value") : "") || attr("data-kind");
+      if (item?.startsWith("tld:")) { // domain price table: first year and renewal
+        const t = item.slice(4), want = dom[t];
+        checked++;
+        if (!want) bad.push(`${pg} still lists .${t}, which is no longer for sale`);
+        else if (Math.abs(shown - want[0]) >= 0.005 || Math.abs(Number(attr("data-renew")) - want[1]) >= 0.005) bad.push(`${pg} shows .${t} at $${shown} / $${attr("data-renew")}, the price list says $${want[0]} / $${want[1]}`);
+        continue;
+      }
       if (!item || !(item in price)) continue;
       checked++;
-      if (Math.abs(shown - price[item]) >= 0.005) bad.push(`${pg}.html shows $${shown} for ${item}, the price list says $${price[item]}`);
+      if (Math.abs(shown - price[item]) >= 0.005) bad.push(`${pg} shows $${shown} for ${item}, the price list says $${price[item]}`);
     }
     // "pay yearly" boxes: data-yearly holds the yearly price of the plan named in data-plan-year
     for (const tag of html.match(/<input\b[^>]*\bdata-yearly="[^"]*"[^>]*>/g) || []) {
       const y = Number((tag.match(/data-yearly="([^"]*)"/) || [])[1]), item = (tag.match(/data-plan-year="([^"]*)"/) || [])[1];
       if (!item || !(item in price)) continue;
       checked++;
-      if (Math.abs(y - price[item]) >= 0.005) bad.push(`${pg}.html shows $${y}/year for ${item}, the price list says $${price[item]}`);
+      if (Math.abs(y - price[item]) >= 0.005) bad.push(`${pg} shows $${y}/year for ${item}, the price list says $${price[item]}`);
     }
   }
   if (bad.length) {

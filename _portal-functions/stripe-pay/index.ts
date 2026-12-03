@@ -22,6 +22,7 @@ const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
 // ---------- catalog ----------
 // Prices come from the one price list in the database (public.catalog, edited in Admin > Prices).
 // Loaded on every request (cached 30 s). Existing subscriptions keep the price they signed up at.
+// Hosting tiers (host_starter/business/pro), servers and SSL are on the list too (kind "hosting"); yearly hosting = 10 x monthly.
 const ONE_TIME: Record<string, { name: string; price: number }> = {};
 const ADDONS: Record<string, { name: string; price: number; max: number }> = {};
 const PLANS: Record<string, { name: string; price: number; min?: number; site?: boolean; interval?: "month" | "year" }> = {};
@@ -35,6 +36,13 @@ async function loadCatalog() {
   SERVICE_ITEMS.length = 0; INACTIVE.clear();
   for (const r of data as any[]) {
     const price = Number(r.price);
+    if (r.kind === "hosting") { // hosting tiers, servers, SSL, bundle mailbox
+      const tier = r.id.startsWith("host_") ? r.id.slice(5) : "";
+      if (tier && HOSTING[tier]) HOSTING[tier].month = price;
+      else if (PRODUCTS[r.id]) { if (r.every === "year") PRODUCTS[r.id].year = price; else PRODUCTS[r.id].month = price; }
+      if (!r.active) INACTIVE.add(r.id);
+      continue;
+    }
     if (r.kind === "one_time") ONE_TIME[r.id] = { name: r.name, price };
     else if (r.kind === "addon") ADDONS[r.id] = { name: r.name, price, max: r.max_qty || 1 };
     else PLANS[r.id] = { name: r.name, price, ...(r.min_months ? { min: r.min_months } : {}), ...(r.site_plan ? { site: true } : {}), ...(r.every === "year" ? { interval: "year" as const } : {}) };
@@ -150,6 +158,9 @@ Deno.serve(async (req) => {
     if (b.object === "event" && typeof b.id === "string" && b.id.startsWith("evt_")) {
       const ev = await stripe("GET", `/events/${b.id}`); // authoritative copy
       await handleEvent(ev);
+      const o = ev.data?.object || {};
+      const ref = ev.type === "checkout.session.completed" || ev.type === "checkout.session.async_payment_succeeded" ? o.id : ev.type === "invoice.paid" && o.subscription ? o.id : null;
+      if (ref) await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/billing`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}` }, body: JSON.stringify({ action: "issue", ref }) }).catch(() => {});
       return json({ ok: true });
     }
 
@@ -217,6 +228,7 @@ Deno.serve(async (req) => {
     if (action === "hosting_checkout" && b.product) {
       const key = String(b.product), p = PRODUCTS[key];
       if (!p) return json({ error: "Pick a plan" }, 400);
+      if (INACTIVE.has(key)) return json({ error: "This plan isn't available right now. Email connect@datasparktech.com and we'll help." }, 410);
       const interval = p.year ? "year" : b.interval === "year" ? "year" : "month";
       const email = clip(b.email, 200).toLowerCase(), name = clip(b.name, 100), business = clip(b.business, 160), domain = clip(b.domain, 120).toLowerCase();
       if (!name || !okEmail(email)) return json({ error: "Add your name and a valid email." }, 400);
@@ -225,6 +237,7 @@ Deno.serve(async (req) => {
       if (p.type === "ssl" && (await hasFreeSsl(email, domain))) return json({ error: "Good news: SSL is already included free with your DataSpark website or hosting plan, and it renews automatically. There's nothing to buy. Questions? Email connect@datasparktech.com." }, 409);
       if (p.type === "dedicated" && (await dedicatedStock(p.rp)) === 0) return json({ error: "That server is sold out right now. Pick another, or email connect@datasparktech.com and we'll tell you when it's back." }, 409);
       const price = productPrice(p, interval);
+      if (await priceMismatch(key, b.shown_price, price, "the hosting page")) return json({ error: "This price was just updated. Please refresh the page to see the current price. You have not been charged.", price_changed: true }, 409);
       const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || null;
       const { data: acct, error } = await db.from("hosting_accounts").insert({ signup_ip: ip, email, name, business, type: p.type, tier: key, plan_name: p.name, billing_interval: interval, price, wholesale: p.wholesale, provider: "resellerspanel", domain: domain || null, wants_move: !!b.move, move_details: clip(b.move_details, 1000) || null }).select().single();
       if (error) throw error;
@@ -248,8 +261,10 @@ Deno.serve(async (req) => {
       if (tier === "free" && type === "wordpress") return json({ error: "The free plan is for static sites. WordPress starts on Starter." }, 400);
       if (!name || !okEmail(email)) return json({ error: "Add your name and a valid email." }, 400);
       if (!b.agree) return json({ error: "Please accept the hosting terms." }, 400);
+      if (tier !== "free" && INACTIVE.has("host_" + tier)) return json({ error: "This plan isn't available right now. Email connect@datasparktech.com and we'll help." }, 410);
       const move = !!b.move && tier !== "free", moveDetails = clip(b.move_details, 1000);
       const price = hostPrice(tier, interval);
+      if (tier !== "free" && await priceMismatch("host_" + tier, b.shown_price, price, "the hosting page")) return json({ error: "This price was just updated. Please refresh the page to see the current price. You have not been charged.", price_changed: true }, 409);
       const { data: acct, error } = await db.from("hosting_accounts").insert({ signup_ip: (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || null, email, name, business, type, tier, plan_name: `${type === "wordpress" ? "WordPress" : "Website"} Hosting ${HOSTING[tier].name}`, wholesale: type === "wordpress" ? ({ starter: 33, business: 42, pro: 84 } as any)[tier] : 0, provider: type === "wordpress" ? "resellerspanel" : "cloudflare", billing_interval: tier === "free" ? null : interval, price, domain: domain || null, wants_move: move, move_details: moveDetails || null }).select().single();
       if (error) throw error;
       if (tier === "free") {
@@ -436,7 +451,10 @@ async function fulfillSession(s: any) {
   let clientId: string | null = m.client_id || null, siteId: string | null = null;
   if (!clientId && m.business) { const { data: c } = await db.from("clients").select("id").ilike("business_name", m.business).limit(1).maybeSingle(); clientId = c?.id || null; }
   if (clientId) { const { data: st } = await db.from("sites").select("id").eq("client_id", clientId).order("created_at").limit(1).maybeSingle(); siteId = st?.id || null; }
-  await recordPayment({ client_id: clientId, site_id: siteId, event_type: "checkout.session.completed", paypal_id: s.id, amount, status: s.payment_status, method: "card", paid_on: new Date().toISOString().slice(0, 10), note: m.desc || null, raw: s });
+  // Subscriptions: the money is recorded once, by the first Stripe invoice (invoice.paid). This row only marks the checkout as handled.
+  const sub = s.mode === "subscription";
+  await recordPayment({ client_id: clientId, site_id: siteId, event_type: "checkout.session.completed", paypal_id: s.id, amount: sub ? 0 : amount, status: s.payment_status, method: "card", paid_on: new Date().toISOString().slice(0, 10), note: (m.desc || "") + (sub ? " (amount counted with its first invoice)" : "") || null, raw: s });
+  if (sub && s.invoice && clientId) await db.from("payments").update({ client_id: clientId, site_id: siteId }).eq("source", "stripe").eq("paypal_id", typeof s.invoice === "string" ? s.invoice : s.invoice.id).is("client_id", null);
   if (m.invoice_id) {
     const { data: inv } = await db.from("invoices").select("id,client_id,total,status,number").eq("id", m.invoice_id).maybeSingle();
     if (inv && inv.status === "due" && amount >= Number(inv.total) - 0.01) {
