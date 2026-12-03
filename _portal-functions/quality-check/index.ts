@@ -1,7 +1,7 @@
 // Runs Google PageSpeed Insights (mobile) on our homepage, the demo sites and live client sites.
 // Feeds the homepage "proof" stats and each client's Site health page. Scheduled every 3 hours;
 // each target is re-checked at most once every ~20 hours, a few at a time.
-import { admin, json } from "./mini.ts";
+import { admin, json, isCron, signedIn, denied } from "./mini.ts";
 
 const KEY = Deno.env.get("PSI_KEY") || "AIzaSyAb5H1gIRpo4oR7h1oKF7LLskrtRudGGTw";
 const BASE = "https://websites.datasparktech.com";
@@ -50,7 +50,10 @@ async function check(t: any) {
 
 Deno.serve(async (req) => {
   const db = admin();
+  if (req.method === "OPTIONS") return new Response("ok", { headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" } });
   const body = await req.json().catch(() => ({}));
+  // full runs are timer-only; a single-site re-check needs a signed-in portal user
+  if (!(await isCron(req)) && !(body.site_id && await signedIn(req))) return denied();
   const since = new Date(Date.now() - 20 * 3600e3).toISOString();
   const { data: recent } = await db.from("site_quality").select("url").gte("checked_at", since);
   const fresh = new Set((recent || []).map((r: any) => r.url));

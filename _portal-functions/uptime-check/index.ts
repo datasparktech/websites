@@ -1,5 +1,5 @@
 // Checks every live client website and records whether it is up. Scheduled every 30 minutes.
-import { admin, json } from "./mini.ts";
+import { admin, json, isCron, denied } from "./mini.ts";
 
 // Our own services, shown on the public status page.
 const CORE: { name: string; url: string; body?: unknown }[] = [
@@ -26,7 +26,8 @@ async function checkCore(db: any) {
   }));
 }
 
-Deno.serve(async () => {
+Deno.serve(async (req) => {
+  if (!(await isCron(req))) return denied();
   const db = admin();
   await checkCore(db).catch(() => {});
   const cutoff = new Date(Date.now() - 10 * 60 * 1000).toISOString(); // ignore repeat triggers within 10 min

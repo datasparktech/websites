@@ -1,7 +1,7 @@
 // Weekly business report, emailed to connect@datasparktech.com every Monday morning (cron), plus "needs attention" alerts:
 // expiring domains without auto-renew, overdue invoices, failed payments, orders waiting for a manual finish, open tickets.
 // POST {} sends the email (at most once per 6 days unless force:true). POST {preview:true} returns the HTML without sending.
-import { admin, cors, json } from "./mini.ts";
+import { admin, cors, json, isCron, denied } from "./mini.ts";
 
 const db = admin();
 const money = (n: number) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -62,6 +62,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   let b: any = {}; try { b = await req.json(); } catch { /* cron */ }
   if ((b.preview || b.force) && req.headers.get("x-ds-key") !== Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) return json({ error: "Not allowed" }, 403);
+  if (!b.preview && !b.force && !(await isCron(req))) return denied();
   const r = await build();
   if (b.preview) return json({ ok: true, ...r });
   if (!b.force) {

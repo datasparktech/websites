@@ -3,7 +3,7 @@
 //  3) site.config.json prefilled from the lead's intake answers   4) Cloudflare Pages project, built on every push
 //  5) site saved with staging_url (the client is NOT notified until you click "Send preview to client")
 // Secrets: GITHUB_TOKEN, CLOUDFLARE_API_TOKEN (Pages: Edit). Optional: CLOUDFLARE_ACCOUNT_ID.
-import { admin, cors, json } from "./mini.ts";
+import { admin, cors, json, isCron, denied } from "./mini.ts";
 
 const ACCT = Deno.env.get("CLOUDFLARE_ACCOUNT_ID") || "545c891bed4be11b4a9f23fceb7d822b";
 const OWNER = Deno.env.get("GITHUB_OWNER") || "datasparktech";
@@ -199,7 +199,7 @@ Deno.serve(async (req) => {
     const b = await req.json().catch(() => ({}));
     if (!Deno.env.get("GITHUB_TOKEN")) return json({ error: "GITHUB_TOKEN secret is not set" }, 400);
     if (!CF_TOKEN()) return json({ error: "CLOUDFLARE_API_TOKEN secret is not set. Add it in Supabase → Edge Functions → Secrets." }, 400);
-    if (b.action === "auto") return await auto(db);
+    if (b.action === "auto") return (await isCron(req)) ? await auto(db) : denied();
     const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     const { data: u } = await db.auth.getUser(jwt);
     if (!u?.user) return json({ error: "Not signed in" }, 401);

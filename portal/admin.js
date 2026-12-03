@@ -65,7 +65,7 @@
   }
   // sends any queued client emails right away (the same job also runs every 5 minutes)
   async function kickEmails() {
-    try { var r = await fetch(DS.url + '/functions/v1/send-emails', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); return await r.json(); } catch (e) { return { ok: false, error: String(e) }; }
+    try { var s = (await sb.auth.getSession()).data.session; var r = await fetch(DS.url + '/functions/v1/send-emails', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token }, body: '{}' }); return await r.json(); } catch (e) { return { ok: false, error: String(e) }; }
   }
   var opt = function (vals, cur, labels) { return vals.map(function (v, i) { return h('option', { value: v, text: labels ? labels[i] : String(v).replace(/_/g, ' '), selected: v === cur }); }); };
   var inp = function (name, value, type, attrs) { return h('input', Object.assign({ name: name, value: value === null || value === undefined ? '' : value, type: type || 'text' }, attrs || {})); };
@@ -203,7 +203,7 @@
         // ================= BUSINESS NUMBERS =================
         business: async function (main) {
           var days = V.business._days || 30;
-          var st = await q(sb.rpc('admin_growth_stats', { p_days: days }));
+          var st = (await q(sb.rpc('admin_growth_stats', { p_days: days }))) || {};
           var pct = function (a, b) { if (!b) return a ? 'new' : ''; var d = Math.round((a - b) / b * 100); return (d > 0 ? '+' : '') + d + '% vs previous ' + days + ' days'; };
           var stat = function (label, val, sub, cls) { return h('div', { class: 'stat' + (cls ? ' ' + cls : '') }, h('b', { text: val }), h('span', { text: label }), sub ? h('small', { text: sub }) : null); };
           var mrr = Number(st.mrr_sites || 0) + Number(st.mrr_hosting || 0);
@@ -601,7 +601,7 @@
             q(sb.from('outreach').select('*').order('step')),
             q(sb.from('agent_log').select('*, leads(business)').order('created_at', { ascending: false }).limit(25))
           ]);
-          var S = R[0], leads = R[1], out = R[2], logs = R[3];
+          var S = R[0] || {}, leads = R[1], out = R[2], logs = R[3];
           var by = {}; out.forEach(function (o) { (by[o.lead_id] = by[o.lead_id] || []).push(o); });
           var reload = function () { V.sales(main); };
           var act = async function (body, msg, btn) { if (btn) { btn.disabled = true; btn.textContent = 'Working...'; } try { var j = await callFn('sales-agent', body); if (msg) DS.toast(msg); return j; } catch (e) { DS.err(e); if (btn) { btn.disabled = false; } throw e; } };

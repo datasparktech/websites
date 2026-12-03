@@ -407,7 +407,7 @@
             var delta = function (k) { if (!prev || last[k] == null || prev[k] == null) return ''; var d = last[k] - prev[k]; return d ? (d > 0 ? ' (+' + d + ')' : ' (' + d + ')') : ''; };
             var recheck = h('button', { class: 'btn ghost sm', text: 'Re-check now', onclick: async function () {
               recheck.disabled = true; recheck.textContent = 'Checking (about 30s)...';
-              try { var r = await fetch(DS.url + '/functions/v1/quality-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ site_id: s.id }) }); var j = await r.json(); DS.toast(j.note || (j.checked ? 'Updated' : 'Could not check right now'), !j.checked && !j.note); VIEWS.health(main); }
+              try { var ss = (await sb.auth.getSession()).data.session; var r = await fetch(DS.url + '/functions/v1/quality-check', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ss.access_token }, body: JSON.stringify({ site_id: s.id }) }); var j = await r.json(); DS.toast(j.note || (j.checked ? 'Updated' : 'Could not check right now'), !j.checked && !j.note); VIEWS.health(main); }
               catch (e) { DS.err(e); recheck.disabled = false; recheck.textContent = 'Re-check now'; }
             } });
             main.replaceChildren(head('Site health', 'Your website’s speed and Google-readiness, measured by Google PageSpeed Insights (mobile).', sel || null),

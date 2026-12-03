@@ -9,7 +9,7 @@
 //         A domain DataSpark buys for a client (admin_register) is billed at least $30/yr.
 // Payment: Stripe Checkout session created on the server (price always recomputed here), confirmed with Stripe before registering.
 // If registration fails after payment, the payment is refunded automatically. Older PayPal orders can still be refunded.
-import { admin, cors, json } from "./mini.ts";
+import { admin, cors, json, isCron, denied } from "./mini.ts";
 import { stripe, cents, customerFor, stripeReady } from "./stripe.ts";
 
 const db = admin();
@@ -584,6 +584,7 @@ Deno.serve(async (req) => {
 
     // daily auto-renew: charge saved cards 14 days before expiry, then renew (at most every 12 hours)
     if (action === "auto_renew_cron") {
+      if (!(await isCron(req))) return denied();
       const since = new Date(Date.now() - 12 * 3600e3).toISOString();
       const { count } = await db.from("agent_log").select("id", { count: "exact", head: true }).eq("action", "domain_autorenew_cron").gte("created_at", since);
       if ((count || 0) > 0) return json({ ok: true, skipped: true });
@@ -615,6 +616,7 @@ Deno.serve(async (req) => {
 
     // nightly expiry sync (read-only, at most every 6 hours)
     if (action === "cron_sync") {
+      if (!(await isCron(req))) return denied();
       const since = new Date(Date.now() - 6 * 3600e3).toISOString();
       const { count } = await db.from("agent_log").select("id", { count: "exact", head: true }).eq("action", "domain_cron_sync").gte("created_at", since);
       if ((count || 0) > 0) return json({ ok: true, skipped: true });

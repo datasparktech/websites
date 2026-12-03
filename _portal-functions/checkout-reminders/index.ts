@@ -3,7 +3,7 @@
 // reminder with a link back (the same checkout if still open, otherwise the page they left from).
 // Never reminds: unsubscribed addresses, anyone who paid since, the same email twice within 7 days, invoices,
 // renewals, upgrades or card-setup sessions. Logged in public.checkout_reminders.
-import { admin, cors, json } from "./mini.ts";
+import { admin, cors, json, isCron, denied } from "./mini.ts";
 import { stripe, stripeReady } from "./stripe.ts";
 
 const db = admin();
@@ -99,6 +99,7 @@ async function run(dry: boolean) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
+  if (!(await isCron(req))) return denied();
   let b: any = {}; try { b = await req.json(); } catch { /* */ }
   if (!stripeReady()) return json({ error: "Stripe not configured" }, 500);
   try { const results = await run(b.dry === true); return json({ ok: true, checked: results.length, results: results.map((x) => ({ ...x, email: x.email.replace(/^(.).*(@.*)$/, "$1***$2") })) }); }

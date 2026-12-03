@@ -4,7 +4,7 @@
 // Admin actions (signed-in admin with two-step verification): import, research, draft, save, approve, cancel,
 // replied, settings.  Public actions: tick (cron; sends only already-approved emails) and unsub (opt-out link).
 // Secrets: ANTHROPIC_API_KEY, RESEND_API_KEY (already set for client emails).
-import { admin, cors, json } from "./mini.ts";
+import { admin, cors, json, isCron, denied } from "./mini.ts";
 
 const MODEL = "claude-sonnet-5-5";
 const FROM_ADDR = "connect@datasparktech.com";
@@ -262,7 +262,7 @@ Deno.serve(async (req) => {
   const action = body.action || "tick";
 
   try {
-    if (action === "tick") return json(await tick());
+    if (action === "tick") return (await isCron(req)) ? json(await tick()) : denied();
     if (action === "unsub") { const ok = await unsubscribe(body.e || "", body.t || ""); return json({ ok }, ok ? 200 : 400); }
 
     const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");

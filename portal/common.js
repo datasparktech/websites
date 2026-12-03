@@ -117,7 +117,10 @@ window.DS = (function () {
       var view = h('div', {}, h('p', { class: 'muted', text: 'Loading...' }));
       main.replaceChildren(view);
       try { history.replaceState(null, '', '#' + id); } catch (e) {}
-      Promise.resolve(onNav(id, view)).catch(err);
+      Promise.resolve().then(function () { return onNav(id, view); }).catch(function (e) {
+        err(e);
+        view.replaceChildren(h('div', { class: 'card' }, h('h2', { text: 'This page could not load' }), h('p', { class: 'muted', text: (e && e.message) || String(e) }), h('button', { class: 'btn sm', text: 'Try again', onclick: function () { select(id); } })));
+      });
     }
     function count(id, n) { var c = buttons[id] && buttons[id].querySelector('.count'); if (c) { c.textContent = n; c.hidden = !n; } }
     root.replaceChildren(

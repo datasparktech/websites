@@ -76,6 +76,25 @@ async function ticket(db: any, b: any, email: string | null, phone: string | nul
   return json({ ok: true, ref, urgent });
 }
 
+// Short "we got it" email for website form leads (tickets have their own; previews have their own).
+const ACK: Record<string, [string, string]> = {
+  contact: ["We got your message", "Thanks for reaching out to DataSpark. A real person will reply within 1 business day (Monday to Friday, 9am to 5pm Central)."],
+  call: ["We got your call request", "Thanks for asking for a call. We'll email you within 1 business day to confirm a time that works."],
+  audit: ["We got your audit request", "Thanks for asking for a website audit. We'll run it by hand and email you the results within 1 business day."],
+  free_site: ["We got your application", "Thanks for applying for a free website. We review every application and reply within 2 business days."],
+  chat: ["We got your question", "Thanks for your question. A real person will email you an answer within 1 business day."],
+};
+async function ack(db: any, email: string, name: string, source: string) {
+  const a = ACK[source], key = Deno.env.get("RESEND_API_KEY");
+  if (!a || !key || !email) return;
+  const { count } = await db.from("email_optouts").select("email", { count: "exact", head: true }).eq("email", email.toLowerCase());
+  if (count) return;
+  await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify({
+    from: "The DataSpark Team <connect@datasparktech.com>", to: [email], reply_to: "connect@datasparktech.com", subject: a[0],
+    html: `<p>Hi ${esc(name || "there")},</p><p>${a[1]}</p><p>You can reply to this email to add details.</p><p>The DataSpark Team<br>DataSpark Tech LLC &middot; <a href="https://websites.datasparktech.com">websites.datasparktech.com</a></p>`,
+  }) }).catch(() => {});
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
@@ -134,6 +153,7 @@ Deno.serve(async (req) => {
     industry: s(b.industry, 80), city: s(b.city, 80), message: s(b.message, 5000), details,
   }).select("id").single();
   if (error) return json({ error: "Could not save. Please email connect@datasparktech.com." }, 500);
+  if (email) await ack(db, email, s(b.name, 120) || "", source);
   if (source === "referral") {
     const refEmail = s(b.referrer_email, 200);
     let refClient = null;

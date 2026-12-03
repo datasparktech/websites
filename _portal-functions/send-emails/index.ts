@@ -1,6 +1,6 @@
 // Sends queued client emails through Resend. Runs every 5 minutes (pg_cron) and is safe to call any time:
 // rows are claimed atomically, so nothing is sent twice. Needs the RESEND_API_KEY secret.
-import { admin, json } from "./mini.ts";
+import { admin, json, isCron, signedIn, denied } from "./mini.ts";
 
 const PORTAL = "https://websites.datasparktech.com/portal/";
 const FROM = "DataSpark Tech LLC <connect@datasparktech.com>";
@@ -178,7 +178,9 @@ ${m.client ? `<p style="font-size:12px;color:#8a869b;line-height:1.6;margin:16px
 }
 const text = (m: Mail) => [m.title, "", ...m.lines.map((l) => l.replace(/<[^>]+>/g, "")), ...(m.facts || []).map(([k, v]) => `${k}: ${v.replace(/<[^>]+>/g, "")}`), "", m.button ? `${m.button[0]}: ${m.button[1]}` : "", "", m.client ? (m.unsub ? `Unsubscribe: ${m.unsub}` : "") : (m.brand && m.brand !== "DataSpark Tech" ? m.brand : "DataSpark Tech LLC · connect@datasparktech.com" + (m.unsub ? `\nUnsubscribe: ${m.unsub}` : ""))].join("\n");
 
-Deno.serve(async () => {
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" } });
+  if (!(await isCron(req)) && !(await signedIn(req))) return denied();
   const key = Deno.env.get("RESEND_API_KEY");
   const db = admin();
   if (!key) {

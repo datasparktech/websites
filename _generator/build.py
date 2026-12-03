@@ -191,7 +191,7 @@ PROJECTS = [
 
 def proj_card(p, i):
     url, dom, name, cat, c1, c2, desc, _, shot = p
-    return f'''<a class="proj reveal" href="{url}" rel="noopener" target="_blank">
+    return f'''<a class="proj reveal" href="{url}" rel="noopener" target="_blank" rel="noopener">
   {browser(dom, name, c1, c2, shot)}
   <div class="proj-body"><span class="cat">{cat}</span><h3>{name}</h3><p>{desc}</p><span class="go">Visit live site {ARROW}</span></div>
 </a>'''
@@ -555,7 +555,7 @@ cases = ''.join(f'''<article class="case reveal">
   {browser(p[1], p[2], p[4], p[5], p[8])}
   <div><span class="kicker">{p[3]}</span><h3>{p[2]}</h3><p style="color:var(--ink-soft);font-size:18px">{p[6]}</p>
   <div class="tags">{"".join(f"<span>{t}</span>" for t in p[7])}</div>
-  <a class="btn btn-primary" href="{p[0]}" rel="noopener" target="_blank">Visit {p[1]} {ARROW}</a></div>
+  <a class="btn btn-primary" href="{p[0]}" rel="noopener" target="_blank" rel="noopener">Visit {p[1]} {ARROW}</a></div>
 </article>''' for p in PROJECTS)
 
 PAGES['work.html'] = ('Our Work | Website Design Portfolio | DataSpark Tech',
@@ -889,7 +889,7 @@ PREVIEW_FORM = f'''<form id="preview-form" class="wizard" data-endpoint="{FORM_E
   sel('When do you want to launch?','timeline',['As soon as possible','Within 2 weeks','Within a month','In 1&ndash;3 months','Just exploring']) +
   sel('How did you hear about us?','referral',['Google search','Facebook or Instagram','Referral from a friend or client','Saw a website we built','We contacted you','Other']) +
   area('Anything else we should know?','notes',rows=3) +
-  f'<label class="agree full"><input type="checkbox" name="agree" value="Yes" data-label="Agreed to terms" required><span>I agree to the <a href="terms.html" target="_blank">Terms &amp; Conditions</a> and <a href="terms-of-use.html" target="_blank">Terms of Use</a>, and understand the preview is free with no obligation. <em>*</em></span></label>')}
+  f'<label class="agree full"><input type="checkbox" name="agree" value="Yes" data-label="Agreed to terms" required><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="terms-of-use.html" target="_blank" rel="noopener">Terms of Use</a>, and understand the preview is free with no obligation. <em>*</em></span></label>')}
 <div class="wiz-nav"><button type="button" class="btn btn-line" data-prev hidden>Back</button><span class="wiz-save">Your answers save automatically on this device.</span><button type="button" class="btn btn-primary" data-next>Continue {ARROW}</button><button type="submit" class="btn btn-primary" data-submit hidden>Send my preview request {ARROW}</button></div>
 <div class="form-msg" role="status" aria-live="polite"></div>
 </form>
@@ -902,7 +902,7 @@ CONTACT_FORM = f'''<form id="contact-form" class="form" data-endpoint="{FORM_END
 {fld('Email','email','email',req=True,auto='email')}{fld('Phone','phone','tel',auto='tel')}
 {sel('What is this about?','topic',['A question about pricing or plans','Help with my existing website','Partnership or referral','Billing or my account','Something else'],req=True,full=True)}
 {area('Message','message',req=True,rows=5)}
-<label class="agree full"><input type="checkbox" name="agree" value="Yes" data-label="Agreed to terms" required><span>I agree to the <a href="terms-of-use.html" target="_blank">Terms of Use</a>. <em>*</em></span></label>
+<label class="agree full"><input type="checkbox" name="agree" value="Yes" data-label="Agreed to terms" required><span>I agree to the <a href="terms-of-use.html" target="_blank" rel="noopener">Terms of Use</a>. <em>*</em></span></label>
 </div>
 <button class="btn btn-primary btn-block" type="submit">Send message {ARROW}</button>
 <div class="form-msg" role="status" aria-live="polite"></div>
@@ -971,7 +971,7 @@ PAY_BODY = f'''<section class="dark page-hero pay-hero">
       <div class="fgrid">
         {fld('Business name','pay_business',req=True,auto='organization')}
         {fld('Email for your receipt','pay_email','email',req=True,auto='email')}
-        <label class="agree full"><input type="checkbox" id="pay-agree" required><span>I approved my website preview and agree to the <a href="terms.html" target="_blank">Terms &amp; Conditions</a> and my Client Service Agreement, including the no-refund policy and, for monthly plans, the 12-month minimum term and automatic monthly charges. I understand my website goes live on my domain, and ownership transfers to me, only after payment clears, and that disputing an authorized payment instead of contacting DataSpark Tech LLC first is a breach of the Terms. <em>*</em></span></label><p class="consent-note">For your protection and ours, we keep a record of this acceptance (date, time, terms version and the details above) with your payment.</p>
+        <label class="agree full"><input type="checkbox" id="pay-agree" required><span>I approved my website preview and agree to the <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a> and my Client Service Agreement, including the no-refund policy and, for monthly plans, the 12-month minimum term and automatic monthly charges. I understand my website goes live on my domain, and ownership transfers to me, only after payment clears, and that disputing an authorized payment instead of contacting DataSpark Tech LLC first is a breach of the Terms. <em>*</em></span></label><p class="consent-note">For your protection and ours, we keep a record of this acceptance (date, time, terms version and the details above) with your payment.</p>
       </div>
     </div>
 
@@ -1073,7 +1073,7 @@ FLASH_BODY = f'''<section class="dark page-hero pay-hero sale-hero">
       <div class="fgrid">
         {fld('Business name','pay_business',req=True,auto='organization')}
         {fld('Email for your receipt','pay_email','email',req=True,auto='email')}
-        <label class="agree full"><input type="checkbox" id="pay-agree" required><span>I agree to the <a href="terms.html" target="_blank">Terms &amp; Conditions</a>. I understand the $99 covers the website build (fully refundable if I withdraw before approving my preview), that I pay for my own domain, and that after launch hosting and support continue on the Care plan at $39/month with a 12-month minimum, as described in the Terms. <em>*</em></span></label><p class="consent-note">We keep a record of this acceptance (date, time, terms version and the details above) with your payment.</p>
+        <label class="agree full"><input type="checkbox" id="pay-agree" required><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a>. I understand the $99 covers the website build (fully refundable if I withdraw before approving my preview), that I pay for my own domain, and that after launch hosting and support continue on the Care plan at $39/month with a 12-month minimum, as described in the Terms. <em>*</em></span></label><p class="consent-note">We keep a record of this acceptance (date, time, terms version and the details above) with your payment.</p>
       </div>
     </div>
     <div class="paygrid one" data-stagger>
