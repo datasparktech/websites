@@ -1,0 +1,3 @@
+-- Saved email templates (Admin: Email window > Template / Edit templates). Seeded with 4 sales drafts on 2026-12-03.
+-- sites.preview_intro_sent_at: set when the preview goes out with a template email; the trigger then skips the automatic preview_ready email.
+-- (applied via migration "email_templates"; see the database for the seeded rows)

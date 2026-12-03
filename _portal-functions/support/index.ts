@@ -164,7 +164,15 @@ async function handleLeadEmail(b: any, who: { id: string; email: string }) {
 }
 
 // One-off email to a client from the admin portal (invoice reminder, portal invite, handover, or a free-form note).
-const CLIENT_KINDS: Record<string, string> = { note: "Email", invoice_reminder: "Invoice reminder", portal_invite: "Portal invite", handover: "Handover" };
+const CLIENT_KINDS: Record<string, string> = { note: "Email", invoice_reminder: "Invoice reminder", portal_invite: "Portal invite", handover: "Handover", outreach: "Sales email" };
+// Sales emails (templates in Admin): postal address + one-click unsubscribe, same opt-out list and link as the sales assistant.
+const b64u = (s: string) => btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+async function unsubToken(email: string) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode("unsub:" + email.toLowerCase()));
+  return [...new Uint8Array(sig)].slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+const LEFTOVER = /\{(first_name|business|city|preview_link)\}|\[(Your name|Phone|First name|Business name|Preview link|Mailing address|City|trade)\]/i;
 async function handleClientEmail(b: any, who: { id: string; email: string }) {
   const { data: c } = await db.from("clients").select("id,business_name,email,white_label,brand_name").eq("id", String(b.client_id || "")).maybeSingle();
   if (!c) return json({ error: "Client not found" }, 404);
@@ -177,17 +185,43 @@ async function handleClientEmail(b: any, who: { id: string; email: string }) {
   const kind = CLIENT_KINDS[b.kind] ? String(b.kind) : "note";
   const key = Deno.env.get("RESEND_API_KEY");
   if (!key) return json({ error: "Email isn't set up (RESEND_API_KEY)." }, 500);
+  const left = (subject + "\n" + body).match(LEFTOVER);
+  if (left) return json({ error: `Fill in ${left[0]} before sending.` }, 400);
   const brand = c.white_label && c.brand_name ? String(c.brand_name).replace(/[<>"]/g, "").slice(0, 60) : null;
+  // optional: send the preview with this email (replaces the automatic "preview ready" email)
+  let site: any = null;
+  if (b.preview_site_id) {
+    site = (await db.from("sites").select("id,client_id,staging_url,status,preview_url").eq("id", String(b.preview_site_id)).eq("client_id", c.id).maybeSingle()).data;
+    if (!site?.staging_url) return json({ error: "This site has no preview link yet." }, 400);
+  }
+  let footer = "This is an email about your account with DataSpark Tech. Just reply to reach us.", textFooter = "", headers: Record<string, string> | undefined;
+  if (kind === "outreach") {
+    const { data: opt } = await db.from("email_optouts").select("email").eq("email", to).maybeSingle();
+    if (opt) return json({ error: "This address unsubscribed. It can't get sales emails." }, 409);
+    const { data: st } = await db.from("agent_settings").select("postal_address").eq("id", 1).maybeSingle();
+    const postal = String(st?.postal_address || "").trim();
+    if (!postal) return json({ error: "Add your postal address in Sales assistant > Settings first. US law requires one in sales emails." }, 400);
+    const t = await unsubToken(to);
+    const link = `https://websites.datasparktech.com/unsubscribe.html?e=${b64u(to)}&t=${t}`;
+    footer = `DataSpark Tech LLC &middot; ${esc(postal)}<br>Not interested? <a href="${link}" style="color:#6b6585">Unsubscribe</a> and we won't email you again.`;
+    textFooter = `\n\n--\nDataSpark Tech LLC - ${postal}\nNot interested? Unsubscribe here and we won't email again: ${link}`;
+    headers = { "List-Unsubscribe": `<${Deno.env.get("SUPABASE_URL")}/functions/v1/sales-agent?unsub=${b64u(to)}&t=${t}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
+  }
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({ from: `${brand || "DataSpark Tech"} <connect@datasparktech.com>`, to: [to], reply_to: "connect@datasparktech.com", subject,
-      html: plainEmail(toHtml(body), brand, "This is an email about your account with DataSpark Tech. Just reply to reach us."),
-      text: `${body}\n\n${brand || "DataSpark Tech\nwebsites.datasparktech.com - connect@datasparktech.com"}`, tags: [{ name: "kind", value: "client_" + kind }] }),
+      html: brand && kind === "outreach" ? plainEmail(toHtml(body) + `<p style="margin:18px 0 0;font-size:12px;color:#6b6585">${footer}</p>`, brand) : plainEmail(toHtml(body), brand, footer),
+      text: `${body}\n\n${brand || "DataSpark Tech\nwebsites.datasparktech.com - connect@datasparktech.com"}${textFooter}`, tags: [{ name: "kind", value: "client_" + kind }], ...(headers ? { headers } : {}) }),
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) return json({ error: `Email didn't send: ${j.message || r.status}` }, 502);
   // Logged on the client (shows in the Timeline). Handover text can contain passwords, so its body is never stored.
   await db.from("activity").insert({ client_id: c.id, actor: who.id, action: "email_sent", detail: { kind, label: CLIENT_KINDS[kind], subject, to, by: who.email, id: j.id || null, ...(kind === "handover" ? {} : { body: body.slice(0, 2000) }) } });
+  if (site) {
+    await db.from("sites").update({ preview_url: site.staging_url, preview_intro_sent_at: new Date().toISOString() }).eq("id", site.id);
+    await db.from("leads").update({ stage: "preview_sent" }).eq("client_id", c.id).in("stage", ["new", "contacted", "preview_building"]);
+    await db.from("activity").insert({ client_id: c.id, site_id: site.id, actor: who.id, action: "preview_sent", detail: { url: site.staging_url, with_email: subject } });
+  }
   if (kind === "invoice_reminder" && b.invoice_id) {
     const { data: inv } = await db.from("invoices").select("id,reminder_count").eq("id", String(b.invoice_id)).eq("client_id", c.id).maybeSingle();
     if (inv) await db.from("invoices").update({ last_reminded_at: new Date().toISOString(), reminder_count: (inv.reminder_count || 0) + 1 }).eq("id", inv.id);

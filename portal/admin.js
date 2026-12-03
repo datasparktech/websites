@@ -1680,9 +1680,8 @@
               s.repo ? h('button', { class: 'btn sm', text: '\u2728 Custom build with Claude', title: 'Chat with Claude to redesign this preview: custom layouts, pages and copy', onclick: function () { studio(s, c, reload); } }) : null,
               s.repo ? h('button', { class: 'btn ghost sm', text: 'Design style', onclick: function () { styleForm(s, reload); } }) : null,
               s.repo ? h('button', { class: 'btn ghost sm', text: 'Launch SEO', title: 'Set the real domain, allow Google to index it and add the Search Console tag', onclick: function () { seoForm(s, reload); } }) : null,
-              s.staging_url && s.status === 'preview' && s.preview_url !== s.staging_url ? h('button', { class: 'btn sm', text: 'Send preview to client', onclick: async function () {
-                if (!window.confirm('Send this preview to ' + c.business_name + '? They get an email and an "Approve & sign" card in their portal.')) return;
-                try { await q(sb.from('sites').update({ preview_url: s.staging_url }).eq('id', s.id)); await q(sb.from('leads').update({ stage: 'preview_sent' }).eq('client_id', c.id).in('stage', ['new', 'contacted', 'preview_building'])); DS.toast('Preview sent'); reload(); } catch (e) { DS.err(e); }
+              s.staging_url && s.status === 'preview' && s.preview_url !== s.staging_url ? h('button', { class: 'btn sm', text: 'Send preview to client', onclick: function () {
+                emailClient(c, { previewSite: s, title: 'Send preview to ' + c.business_name, sent: reload });
               } }) : null,
               s.status === 'suspended' ? h('button', { class: 'btn ok sm', text: 'Restore site', onclick: function () { siteAction('unsuspend', s, null, reload); } })
                 : h('button', { class: 'btn bad sm', text: 'Suspend site', onclick: function () { suspendForm(s, reload); } })));
@@ -2304,24 +2303,105 @@
       }
 
       // Email a client from the portal (sent from connect@datasparktech.com, logged on the client's Timeline). No mail app needed.
+      // Saved email templates (Admin > Email templates). Placeholders: {first_name} {business} {city} {preview_link}
+      async function loadTemplates() { return (await q(sb.from('email_templates').select('*').eq('active', true).order('sort').order('name'))) || []; }
+      function fillTemplate(t, ctx) {
+        var r = function (x) { return String(x || '').replace(/\{(first_name|business|city|preview_link)\}/g, function (m, k) { return ctx[k] ? ctx[k] : m; }); };
+        return { subject: r(t.subject), body: r(t.body) };
+      }
       function emailClient(c, o) {
         o = o || {};
         if (!c || !c.email) return DS.toast('This client has no email address. Add one in Edit client.', true);
+        if (o.kind && o.kind !== 'note') o.noTemplates = true; // invoice, portal invite and handover emails keep their own text
         var subj = h('input', { value: o.subject || '', maxlength: 200 });
-        var ta = h('textarea', { style: 'min-height:' + (o.tall ? 300 : 200) + 'px' }); ta.value = o.body || ('Hi ' + (String(c.contact_name || '').trim().split(/\s+/)[0] || 'there') + ',\n\n');
-        var send = h('button', { class: 'btn', text: 'Send email', onclick: async function () {
+        var ta = h('textarea', { style: 'min-height:' + (o.tall || o.previewSite ? 320 : 200) + 'px' }); ta.value = o.body || ('Hi ' + (String(c.contact_name || '').trim().split(/\s+/)[0] || 'there') + ',\n\n');
+        var kind = o.kind || 'note', templates = [], ctx = { first_name: String(c.contact_name || '').trim().split(/\s+/)[0] || 'there', business: c.business_name };
+        var tsel = h('select', {}, h('option', { value: '', text: 'Write my own' }));
+        var tnote = h('p', { class: 'small muted', style: 'margin:4px 0 0' });
+        var warn = h('p', { class: 'small', style: 'color:#b42318;margin:6px 0 0' });
+        function checkLeft() { var m = (subj.value + '\n' + ta.value).match(/\{(first_name|business|city|preview_link)\}|\[(Your name|Phone|First name|Business name|Preview link|Mailing address|City|trade)\]/i); warn.textContent = m ? 'Replace ' + m[0] + ' before sending.' : ''; return !m; }
+        function apply(id) {
+          var t = templates.filter(function (x) { return x.id === id; })[0];
+          if (!t) { kind = o.kind || 'note'; tnote.textContent = ''; checkLeft(); return; }
+          var f = fillTemplate(t, ctx); subj.value = f.subject; ta.value = f.body;
+          kind = t.category === 'outreach' ? 'outreach' : (o.kind || 'note');
+          tnote.textContent = kind === 'outreach' ? 'Sales email: your postal address and an unsubscribe link are added at the bottom automatically.' : '';
+          checkLeft();
+        }
+        tsel.addEventListener('change', function () { apply(tsel.value); });
+        subj.addEventListener('input', checkLeft); ta.addEventListener('input', checkLeft);
+        var send = h('button', { class: 'btn', text: o.previewSite ? 'Send email with preview' : 'Send email', onclick: async function () {
+          if (!checkLeft()) return DS.toast(warn.textContent, true);
           if (o.confirm && !window.confirm(o.confirm)) return;
           send.disabled = true; send.textContent = 'Sending…';
-          try { var j = await callFn('support', { action: 'client_email', client_id: c.id, kind: o.kind || 'note', invoice_id: o.invoice_id || null, subject: subj.value, body: ta.value }); m.remove(); DS.toast('Email sent to ' + j.to); o.sent && o.sent(); }
-          catch (e) { DS.err(e); send.disabled = false; send.textContent = 'Send email'; }
+          try {
+            var j = await callFn('support', { action: 'client_email', client_id: c.id, kind: kind, invoice_id: o.invoice_id || null, preview_site_id: o.previewSite ? o.previewSite.id : null, subject: subj.value, body: ta.value });
+            m.remove(); DS.toast((o.previewSite ? 'Preview sent to ' : 'Email sent to ') + j.to); o.sent && o.sent();
+          } catch (e) { DS.err(e); send.disabled = false; send.textContent = o.previewSite ? 'Send email with preview' : 'Send email'; }
         } });
+        var manage = h('button', { class: 'btn ghost sm', type: 'button', text: 'Edit templates', onclick: function () { templatesManager(function () { refresh(); }); } });
         var m = DS.modal(o.title || ('Email ' + c.business_name), h('div', {},
           h('p', { class: 'small muted', text: 'To ' + c.email + ' · from ' + (c.white_label && c.brand_name ? c.brand_name : 'DataSpark Tech') + ' <connect@datasparktech.com> · replies come to connect@datasparktech.com' }),
-          o.note ? h('p', { class: 'small note', text: o.note }) : null, F('Subject', subj), F('Message', ta)),
+          o.note ? h('p', { class: 'small note', text: o.note }) : null,
+          o.previewSite ? h('p', { class: 'small note', text: 'The preview link goes out with this email and replaces the automatic "preview ready" email. The client also gets the Approve & sign card in their portal.' }) : null,
+          o.noTemplates ? null : h('div', { class: 'row', style: 'gap:8px;align-items:flex-end' }, h('div', { style: 'flex:1' }, F('Template', tsel)), manage),
+          o.noTemplates ? null : tnote,
+          F('Subject', subj), F('Message', ta), warn),
           [h('button', { class: 'btn ghost', text: 'Copy text', onclick: function () { copy(ta.value); } }), send]);
-        if (o.wide) m.querySelector('.modal').style.maxWidth = '720px';
-        setTimeout(function () { if (!o.body) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }, 50);
+        if (o.wide || o.previewSite) m.querySelector('.modal').style.maxWidth = '720px';
+        async function refresh() {
+          try {
+            var res = await Promise.all([loadTemplates(), q(sb.from('sites').select('id,staging_url,preview_url,content').eq('client_id', c.id))]);
+            templates = res[0];
+            var ss = res[1] || [], site = o.previewSite ? ss.filter(function (x) { return x.id === o.previewSite.id; })[0] || o.previewSite : ss.filter(function (x) { return x.staging_url || x.preview_url; })[0];
+            if (site) { ctx.preview_link = site.staging_url || site.preview_url || ''; var a = site.content && site.content.business && site.content.business.address; if (a && a.city) ctx.city = a.city; }
+            var keep = tsel.value; tsel.innerHTML = ''; tsel.appendChild(h('option', { value: '', text: 'Write my own' }));
+            [['outreach', 'Sales emails'], ['client', 'Client emails']].forEach(function (g) {
+              var list = templates.filter(function (t) { return t.category === g[0]; }); if (!list.length) return;
+              tsel.appendChild(h('optgroup', { label: g[1] }, list.map(function (t) { return h('option', { value: t.id, text: t.name }); })));
+            });
+            if (keep) tsel.value = keep;
+            else if (o.previewSite) { var first = templates.filter(function (t) { return t.category === 'outreach'; })[0]; if (first) { tsel.value = first.id; apply(first.id); } }
+          } catch (e) { console.warn(e); }
+        }
+        if (!o.noTemplates) refresh();
+        setTimeout(function () { if (!o.body && !o.previewSite) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }, 50);
         return m;
+      }
+      function templatesManager(changed) {
+        var list = h('div', { class: 'stack' });
+        var m = DS.modal('Email templates', h('div', {},
+          h('p', { class: 'small muted', text: 'Saved emails you can pick in any Email window. Placeholders are filled in for each client: {first_name}, {business}, {city}, {preview_link}. Sales emails get your postal address and an unsubscribe link added automatically.' }),
+          list), h('button', { class: 'btn', text: '+ New template', onclick: function () { edit({}); } }));
+        m.querySelector('.modal').style.maxWidth = '760px';
+        async function draw() {
+          list.innerHTML = '';
+          var rows = (await q(sb.from('email_templates').select('*').order('sort').order('name'))) || [];
+          if (!rows.length) list.appendChild(h('p', { class: 'muted', text: 'No templates yet.' }));
+          rows.forEach(function (t) {
+            list.appendChild(h('div', { class: 'card', style: 'padding:12px 14px;margin:0 0 8px' + (t.active ? '' : ';opacity:.55') },
+              h('div', { class: 'row', style: 'justify-content:space-between;gap:8px' },
+                h('div', {}, h('b', { text: t.name }), ' ', h('span', { class: 'badge' + (t.category === 'outreach' ? ' warn' : ''), text: t.category === 'outreach' ? 'sales' : 'client' }), t.active ? null : h('span', { class: 'badge muted', style: 'margin-left:4px', text: 'hidden' }),
+                  h('div', { class: 'small muted', text: t.subject })),
+                h('div', { class: 'row', style: 'gap:6px' },
+                  h('button', { class: 'btn ghost sm', text: 'Edit', onclick: function () { edit(t); } }),
+                  h('button', { class: 'btn ghost sm', text: t.active ? 'Hide' : 'Show', onclick: async function () { try { await q(sb.from('email_templates').update({ active: !t.active }).eq('id', t.id)); draw(); changed && changed(); } catch (e) { DS.err(e); } } })))));
+          });
+        }
+        function edit(t) {
+          var name = h('input', { value: t.name || '', maxlength: 80 }), subject = h('input', { value: t.subject || '', maxlength: 200 });
+          var cat = h('select', {}, h('option', { value: 'outreach', text: 'Sales email (adds address + unsubscribe link)', selected: t.category !== 'client' }), h('option', { value: 'client', text: 'Client email', selected: t.category === 'client' }));
+          var body = h('textarea', { style: 'min-height:320px' }); body.value = t.body || 'Hi {first_name},\n\n\n\nThanks,\nThe DataSpark Tech team';
+          var sort = h('input', { type: 'number', value: t.sort == null ? 100 : t.sort, style: 'max-width:110px' });
+          var em = DS.modal(t.id ? 'Edit template' : 'New template', h('div', {}, h('div', { class: 'grid g2' }, F('Name (only you see it)', name), F('Type', cat)), F('Subject', subject), F('Message', body, '{first_name} {business} {city} {preview_link}'), F('Order in the list', sort)),
+            h('button', { class: 'btn', text: 'Save template', onclick: async function () {
+              if (!name.value.trim() || !subject.value.trim() || !body.value.trim()) return DS.toast('Add a name, subject and message.', true);
+              var row = { name: name.value.trim(), category: cat.value, subject: subject.value.trim(), body: body.value.trim(), sort: Number(sort.value) || 100, updated_at: new Date().toISOString(), updated_by: session.user.id };
+              try { if (t.id) await q(sb.from('email_templates').update(row).eq('id', t.id)); else await q(sb.from('email_templates').insert(row)); em.remove(); DS.toast('Template saved'); draw(); changed && changed(); } catch (e) { DS.err(e); }
+            } }));
+          em.querySelector('.modal').style.maxWidth = '720px';
+        }
+        draw();
       }
 
       function inviteForm(c) {
