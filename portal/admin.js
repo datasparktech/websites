@@ -102,9 +102,9 @@
       var hash0 = (location.hash || '').slice(1).split('/');
       var nav = DS.shell(root, prof, [
         { group: 'Work' }, { id: 'today', label: 'Today' }, { id: 'support', label: 'Support inbox' }, { id: 'approvals', label: 'Approvals' }, { id: 'edits', label: 'Content edits' }, { id: 'tasks', label: 'Tasks' }, { id: 'calendar', label: 'Calendar' },
-        { group: 'Sales' }, { id: 'dash', label: 'Dashboard' }, { id: 'business', label: 'Business numbers' }, { id: 'leads', label: 'Leads' }, { id: 'sales', label: 'Sales assistant' }, { id: 'quotes', label: 'Quotes' }, { id: 'referrals', label: 'Referrals' }, { id: 'partners', label: 'Partners' },
+        { group: 'Sales' }, { id: 'dash', label: 'Dashboard' }, { id: 'business', label: 'Business numbers' }, { id: 'leads', label: 'Leads' }, { id: 'sales', label: 'Sales assistant' }, { id: 'quotes', label: 'Quotes' }, { id: 'offers', label: 'Special offers' }, { id: 'referrals', label: 'Referrals' }, { id: 'partners', label: 'Partners' },
         { group: 'Clients' }, { id: 'clients', label: 'Clients' }, { id: 'domains', label: 'Domains' }, { id: 'hosting', label: 'Hosting' }, { id: 'reviews', label: 'Reviews' }, { id: 'showcase', label: 'Showcase' }, { id: 'phones', label: 'Phone lines' }, { id: 'blog', label: 'Blog' },
-        { group: 'Money' }, { id: 'invoices', label: 'Invoices' }, { id: 'payments', label: 'Payments' }, { id: 'expenses', label: 'Expenses' }, { id: 'time', label: 'Time' }, { id: 'reports', label: 'Reports' }, { id: 'accounting', label: 'Sales tax & books' },
+        { group: 'Money' }, { id: 'invoices', label: 'Invoices' }, { id: 'payments', label: 'Payments' }, { id: 'expenses', label: 'Expenses' }, { id: 'time', label: 'Time' }, { id: 'reports', label: 'Reports' }, { id: 'prices', label: 'Prices' }, { id: 'accounting', label: 'Sales tax & books' },
         { group: 'System' }, { id: 'audit', label: 'Audit log' }, { id: 'setup', label: 'Setup & rules' }
       ], function (id, main) {
         if (hash0[0] === 'client' && hash0[1]) { var c = hash0; hash0 = []; return openClient(c[1], c[2]); }
@@ -741,6 +741,39 @@
               list, function (x) { quoteForm(x.client_id, x, function () { V.quotes(main); }); })));
         },
 
+        // ================= SPECIAL OFFERS (special price or discount with its own Stripe link) =================
+        offers: async function (main) {
+          main.replaceChildren(head('Special offers', 'A special price or discount for one client. Each offer gets its own secure link that opens Stripe checkout at that price, and the order is set up automatically when they pay.',
+            h('button', { class: 'btn', text: '+ New offer', onclick: function () { offerForm(null, function () { V.offers(main); }); } })), offersBox(null, function () { V.offers(main); }));
+        },
+
+        // ================= PRICES (the one price list) =================
+        prices: async function (main) {
+          var rows = await q(sb.from('catalog').select('*').order('sort'));
+          var KIND = { one_time: 'One-time', plan: 'Subscription', addon: 'Add-on' };
+          var where = function (r) { return [r.portal ? 'portal shop' : null, r.page ? r.page.replace(/-/g, ' ') + ' page' : null, ['starter', 'flash', 'care', 'pro', 'template', 'care_year', 'pro_year', 'extra_page', 'logo', 'gbp', 'rush'].indexOf(r.id) >= 0 ? 'pay page' : null].filter(Boolean).join(', '); };
+          var status = h('div', { class: 'note small' }, 'Checkout and the client portal shop use these prices immediately. The websites rebuild from this list every 3 hours, or right away with the button. If a page still shows an old price, checkout stops and asks the customer to refresh, so nobody is charged a price they didn\u2019t see. Clients already subscribed keep the price they signed up at.');
+          var rebuild = h('button', { class: 'btn', text: 'Rebuild websites now', onclick: async function (ev) {
+            var b = ev.target; b.disabled = true; b.textContent = 'Starting...';
+            try { var j = await callFn('portal-shop', { action: 'rebuild_sites' }); DS.toast(j.message || 'Rebuild started'); b.textContent = 'Rebuild started'; } catch (e) { DS.err(e); b.disabled = false; b.textContent = 'Rebuild websites now'; }
+          } });
+          var check = h('button', { class: 'btn ghost', text: 'Check live pages', onclick: async function (ev) {
+            var b = ev.target; b.disabled = true; b.textContent = 'Checking...';
+            try { var j = await callFn('portal-shop', { action: 'price_check' }); b.disabled = false; b.textContent = 'Check live pages';
+              DS.modal('Live page check', h('div', {}, h('p', { text: j.checked + ' prices checked on the websites.' }), j.problems.length ? h('ul', {}, j.problems.map(function (p) { return h('li', { class: 'small', text: p }); })) : h('p', { class: 'small', text: 'Every page matches the price list.' }), j.problems.length ? h('p', { class: 'small muted', text: 'A rebuild was started automatically.' }) : null), []);
+            } catch (e) { DS.err(e); b.disabled = false; b.textContent = 'Check live pages'; }
+          } });
+          main.replaceChildren(head('Prices', 'The one price list for everything sold on the websites, the pay page and the client portal.', h('div', { class: 'row' }, check, rebuild)), status,
+            h('div', { class: 'card', style: 'overflow-x:auto' }, table([
+              ['Item', function (r) { return h('div', {}, h('b', { text: r.title || r.name }), h('div', { class: 'small muted', text: r.id + ' · ' + where(r) })); }],
+              ['Type', function (r) { return KIND[r.kind] || r.kind; }],
+              ['Price', function (r) { return h('b', { text: DS.money(r.price) + (r.every ? '/' + r.every : '') }); }, 'right'],
+              ['Status', function (r) { return r.active ? DS.badge('active') : h('span', { class: 'badge bad', text: 'not for sale' }); }],
+              ['Changed', function (r) { return h('span', { class: 'small muted', text: DS.when(r.updated_at) }); }]
+            ], rows, function (r) { priceForm(r, function () { V.prices(main); }); })),
+            h('p', { class: 'small muted', text: 'Hosting plans, servers, SSL and domains are priced in the domain store and are not on this list yet.' }));
+        },
+
         // ================= TIME =================
         time: async function (main) {
           var list = await q(sb.from('time_entries').select('*, clients(business_name)').order('work_date', { ascending: false }).limit(500));
@@ -1339,6 +1372,7 @@
               h('button', { class: 'btn ghost sm', text: '+ Task', onclick: function () { taskForm(c.id, null, function () { reload('tasks'); }); } }),
               h('button', { class: 'btn ghost sm', text: '+ Note', onclick: function () { noteForm(c, function () { reload('notes'); }); } }),
               h('button', { class: 'btn ghost sm', text: '+ Quote', onclick: function () { quoteForm(c.id, null, function () { reload('quotes'); }); } }),
+              h('button', { class: 'btn ghost sm', text: '+ Special offer', title: 'A special price or discount with its own Stripe payment link', onclick: function () { offerForm(c.id, function () { reload('quotes'); }); } }),
               h('button', { class: 'btn ghost sm', text: '+ Time', onclick: function () { timeForm(c.id, null, function () { reload('time'); }); } }),
               h('button', { class: 'btn sm', text: 'Handover', onclick: function () { handover(c, sites, creds, doms); } }),
               h('button', { class: 'btn ghost sm', text: 'Edit client', onclick: function () { clientForm(c); } }))),
@@ -1485,7 +1519,8 @@
           activity: function () { body.replaceChildren(h('div', { class: 'card' }, actList(act))); },
           quotes: function () {
             body.replaceChildren(h('div', { class: 'card' }, h('div', { class: 'toolbar' }, h('h2', { style: 'margin:0', text: 'Quotes' }), h('button', { class: 'btn sm', text: '+ Quote', onclick: function () { quoteForm(c.id, null, reload); } })),
-              table([['Quote', function (x) { return h('b', { text: x.number }); }], ['Title', function (x) { return x.title; }], ['Total', function (x) { return DS.money(x.total); }, 'right'], ['Status', function (x) { return DS.badge(x.status); }], ['Valid until', function (x) { return DS.date(x.valid_until); }]], quotes, function (x) { quoteForm(c.id, x, reload); })));
+              table([['Quote', function (x) { return h('b', { text: x.number }); }], ['Title', function (x) { return x.title; }], ['Total', function (x) { return DS.money(x.total); }, 'right'], ['Status', function (x) { return DS.badge(x.status); }], ['Valid until', function (x) { return DS.date(x.valid_until); }]], quotes, function (x) { quoteForm(c.id, x, reload); })),
+              offersBox(c.id, reload));
           },
           time: function () {
             var plan = sites.some(function (s) { return s.plan !== 'starter' && s.subscription_status === 'active'; });
@@ -1869,6 +1904,109 @@
         if (x.id && !locked) actions.unshift(h('button', { class: 'btn bad', text: 'Delete', onclick: async function () { if (!window.confirm('Delete this quote?')) return; try { await q(sb.from('quotes').delete().eq('id', x.id)); m.remove(); (done || refresh)(); } catch (e) { DS.err(e); } } }));
         var m = DS.modal(x.id ? 'Quote ' + x.number : 'New quote', form, actions);
         m.querySelector('.modal').style.maxWidth = '780px';
+      }
+
+      // ---------- the price list: edit one item ----------
+      function priceForm(r, done) {
+        var price = inp('price', r.price, 'number', { min: '0', step: '0.01', required: true });
+        var title = inp('title', r.title || r.name, 'text', { required: true });
+        var blurb = h('textarea', { name: 'blurb', rows: 2 }); blurb.value = r.blurb || '';
+        var active = h('input', { type: 'checkbox', checked: !!r.active });
+        var form = h('form', {}, F('Name shown to customers', title), F('Price (before tax)' + (r.every ? ', per ' + r.every : ''), price),
+          r.portal ? F('Short description (portal shop)', blurb) : null,
+          h('label', { class: 'f' }, active, ' For sale (untick to stop selling it everywhere)'),
+          h('p', { class: 'small muted', text: 'Stripe checkout shows: ' + r.name + '. Clients already subscribed keep their current price.' }));
+        var save = async function () {
+          if (!form.reportValidity()) return;
+          var np = Math.round(Number(price.value) * 100) / 100, changed = np !== Number(r.price);
+          if (changed && !window.confirm('Change ' + (r.title || r.name) + ' from ' + DS.money(r.price) + ' to ' + DS.money(np) + '?\n\nNew checkouts use the new price right away. The websites update within 3 hours (or press Rebuild websites now). Current subscribers keep their price.')) return;
+          try {
+            await q(sb.from('catalog').update({ price: np, title: title.value.trim(), blurb: r.portal ? blurb.value.trim() || null : r.blurb, active: active.checked }).eq('id', r.id));
+            m.remove(); DS.toast(changed ? 'Price saved. Press Rebuild websites now to update the pages right away.' : 'Saved'); done();
+          } catch (e) { DS.err(e); }
+        };
+        var m = DS.modal(r.title || r.name, form, [h('button', { class: 'btn', text: 'Save', onclick: save })]);
+      }
+
+      // ---------- special offers ----------
+      var OFFER_URL = 'https://websites.datasparktech.com/offer.html?o=';
+      function offersBox(clientId, done) {
+        var box = h('div', { class: 'card' }, h('p', { class: 'small muted', text: 'Loading offers...' }));
+        (async function () {
+          var qy = sb.from('offers').select('*, clients(business_name)').order('created_at', { ascending: false }).limit(300);
+          if (clientId) qy = qy.eq('client_id', clientId);
+          var list = await q(qy);
+          box.replaceChildren(clientId ? h('div', { class: 'toolbar' }, h('h2', { style: 'margin:0', text: 'Special offers' }), h('button', { class: 'btn sm', text: '+ Special offer', onclick: function () { offerForm(clientId, done); } })) : null,
+            list.length ? h('div', { style: 'overflow-x:auto' }, table([
+              ['Offer', function (x) { return h('div', {}, h('b', { text: x.title }), clientId ? null : h('div', { class: 'small muted', text: (x.clients || {}).business_name || '' })); }],
+              ['Price', function (x) { var per = x.every ? '/' + x.every : ''; return h('div', {}, h('b', { text: DS.money(x.price) + per }), x.list_price && Number(x.list_price) > Number(x.price) ? h('div', { class: 'small muted', text: 'was ' + DS.money(x.list_price) + per + (x.special_months ? ' · ' + x.special_months + ' mo' : '') }) : null); }, 'right'],
+              ['Status', function (x) { return DS.badge(x.status === 'sent' ? 'pending' : x.status === 'paid' ? 'paid' : x.status === 'draft' ? 'draft' : 'cancelled'); }],
+              ['Valid until', function (x) { return DS.date(x.valid_until); }],
+              ['', function (x) { return ['draft', 'sent'].indexOf(x.status) >= 0 ? h('button', { class: 'btn ghost sm', text: 'Copy link', onclick: function () { copy(OFFER_URL + x.token, 'Offer link copied'); } }) : null; }]
+            ], list, function (x) { offerView(x, done); })) : h('p', { class: 'empty', text: 'No special offers yet. Create one to send a client a special price with its own payment link.' }));
+        })().catch(DS.err);
+        return box;
+      }
+      function offerView(x, done) {
+        var link = OFFER_URL + x.token, open = ['draft', 'sent'].indexOf(x.status) >= 0, per = x.every ? '/' + x.every : '';
+        var body = h('div', {},
+          h('p', {}, h('b', { text: DS.money(x.price) + per }), ' + tax', x.list_price && Number(x.list_price) > Number(x.price) ? ' (regular ' + DS.money(x.list_price) + per + ')' : '', x.special_months ? ', special price for ' + x.special_months + ' month' + (x.special_months > 1 ? 's' : '') + ', then the regular price' : ''),
+          x.description ? h('p', { class: 'small', style: 'white-space:pre-line', text: x.description }) : null,
+          h('p', { class: 'small muted', text: 'Status: ' + x.status + (x.sent_at ? ' · emailed ' + DS.when(x.sent_at) : '') + (x.paid_at ? ' · paid ' + DS.when(x.paid_at) : '') + ' · valid until ' + DS.date(x.valid_until) }),
+          open ? F('Payment link', h('input', { value: link, readonly: true, onclick: function (e) { e.target.select(); } })) : null);
+        var acts = [];
+        if (open) {
+          acts.push(h('button', { class: 'btn bad', text: 'Cancel offer', onclick: async function () { if (!window.confirm('Cancel this offer? The link stops working.')) return; try { await callFn('portal-shop', { action: 'offer_cancel', id: x.id }); m.remove(); DS.toast('Offer cancelled'); done(); } catch (e) { DS.err(e); } } }));
+          acts.push(h('button', { class: 'btn ghost', text: 'Copy link', onclick: function () { copy(link, 'Offer link copied'); } }));
+          acts.push(h('button', { class: 'btn', text: x.sent_at ? 'Email again' : 'Email to client', onclick: async function (ev) { ev.target.disabled = true; try { await callFn('portal-shop', { action: 'offer_send', id: x.id }); m.remove(); DS.toast('Emailed to the client'); done(); } catch (e) { DS.err(e); ev.target.disabled = false; } } }));
+        }
+        var m = DS.modal(x.title, body, acts);
+      }
+      async function offerForm(clientId, done) {
+        var items = await q(sb.from('catalog').select('id,title,name,price,every,active').eq('active', true).order('sort'));
+        var csel = clientId ? h('input', { type: 'hidden', name: 'client_id', value: clientId }) : await clientSelect();
+        var item = h('select', { name: 'item' }, h('option', { value: '', text: 'Custom (not on the price list)' }), items.map(function (r) { return h('option', { value: r.id, text: (r.title || r.name) + ' · ' + DS.money(r.price) + (r.every ? '/' + r.every : '') }); }));
+        var title = inp('title', '', 'text', { required: true, placeholder: 'Website Care, founding-client price' });
+        var price = inp('price', '', 'number', { min: '1', step: '0.01', required: true });
+        var listp = inp('list_price', '', 'number', { min: '0', step: '0.01', placeholder: 'optional' });
+        var every = h('select', { name: 'every' }, opt(['', 'month', 'year'], '', ['One-time payment', 'Every month', 'Every year']));
+        var months = inp('special_months', '', 'number', { min: '1', max: '36', step: '1', placeholder: 'leave empty to keep this price' });
+        var valid = inp('valid_until', new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10), 'date');
+        var desc = h('textarea', { name: 'description', rows: 3, placeholder: 'What’s included, shown on the offer page and in the email' });
+        var summary = h('div', { class: 'note small' });
+        var listWrap = F('Regular price (shown crossed out)', listp), monthsWrap = F('Special price for how many months?', months, 'then it goes back to the regular price');
+        function cur() { return items.filter(function (r) { return r.id === item.value; })[0]; }
+        function sync(fromItem) {
+          var r = cur();
+          if (fromItem && r) { title.value = title.value || (r.title || r.name); every.value = r.every || ''; price.value = price.value || r.price; }
+          every.disabled = !!r; listWrap.hidden = !!r; monthsWrap.hidden = !every.value;
+          var lp = r ? Number(r.price) : Number(listp.value || 0), p = Number(price.value || 0), per = every.value ? '/' + every.value : '';
+          if (!p) { summary.textContent = 'Enter the special price.'; return; }
+          var t = Math.round(p * 0.066 * 100) / 100;
+          summary.textContent = 'The client pays ' + DS.money(p + t) + per + ' (' + DS.money(p) + ' + ' + DS.money(t) + ' Texas sales tax)' +
+            (lp > p ? ', ' + Math.round((1 - p / lp) * 100) + '% off the regular ' + DS.money(lp) + per : '') +
+            (every.value && months.value && lp > p ? ', for ' + months.value + ' month' + (months.value > 1 ? 's' : '') + ', then ' + DS.money(lp + Math.round(lp * 0.066 * 100) / 100) + per : every.value ? ', every ' + every.value + ' until they cancel' : '') + '.';
+        }
+        [item, price, listp, every, months].forEach(function (el) { el.addEventListener('input', function () { sync(el === item); }); el.addEventListener('change', function () { sync(el === item); }); });
+        var form = h('form', {}, clientId ? csel : F('Client', csel), F('Service', item), F('Title', title), h('div', { class: 'grid g2' }, F('Special price (before tax)', price), listWrap),
+          h('div', { class: 'grid g2' }, F('Billing', every), monthsWrap), F('Valid until', valid), F('Details (optional)', desc), summary);
+        sync(false);
+        async function create(send) {
+          if (!form.reportValidity()) return;
+          var r = cur(); if (r && Number(price.value) > Number(r.price) && !window.confirm('The special price is higher than the regular price. Continue?')) return;
+          var d = DS.formData(form);
+          try {
+            var j = await callFn('portal-shop', { action: 'offer_create', client_id: clientId || d.client_id, item: item.value || null, title: title.value.trim(), price: Number(price.value), list_price: r ? null : (Number(listp.value) || null),
+              every: r ? undefined : (every.value || null), special_months: every.value && months.value ? Number(months.value) : null, valid_until: valid.value, description: desc.value.trim() });
+            if (send) await callFn('portal-shop', { action: 'offer_send', id: j.offer.id });
+            m.remove(); done && done();
+            var linkIn = h('input', { value: j.link, readonly: true, onclick: function (e) { e.target.select(); } });
+            DS.modal(send ? 'Offer emailed' : 'Offer link ready', h('div', {}, h('p', { text: send ? 'The client got an email with a button to pay. You can also share this link:' : 'Send this link to the client. It opens Stripe checkout at the special price:' }), linkIn),
+              [h('button', { class: 'btn', text: 'Copy link', onclick: function () { copy(j.link, 'Offer link copied'); } })]);
+          } catch (e) { DS.err(e); }
+        }
+        var m = DS.modal('New special offer', form, [h('button', { class: 'btn ghost', text: 'Create link', onclick: function () { create(false); } }), h('button', { class: 'btn', text: 'Create & email client', onclick: function () { create(true); } })]);
+        m.querySelector('.modal').style.maxWidth = '640px';
       }
 
       function timeTable(list, done, showClient) {

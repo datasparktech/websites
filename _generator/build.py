@@ -1,11 +1,41 @@
 #!/usr/bin/env python3
 """Generates the DataSpark Tech LLC website-services pages at the repo root.
 Shared header/footer live here once; each page body is defined below."""
-import os, shutil, html, hashlib
+import os, shutil, html, hashlib, re
 
 # Run from anywhere: `python3 _generator/build.py` regenerates the HTML pages at the repo root.
 # Edit assets/ (CSS, JS, images) directly at the repo root; this script only writes the pages.
+
 SRC = os.path.dirname(os.path.abspath(__file__))
+
+# ---- the one price list (public.catalog, edited in Admin > Prices). Checkout and the portal shop read the same table.
+# The build reads it live and keeps a snapshot (catalog.json) so it still builds if the database can't be reached.
+import json as _json, urllib.request as _ureq
+CATALOG_FILE = os.path.join(SRC, 'catalog.json')
+def _load_catalog():
+    key = 'sb_publishable_lBhvNR5RXAWnSq1cJAeiFQ_TJJDtO-u'
+    url = 'https://toptsrkvtjckqjeiplfa.supabase.co/rest/v1/catalog?select=id,kind,title,price,every,active&order=sort'
+    try:
+        rows = _json.load(_ureq.urlopen(_ureq.Request(url, headers={'apikey': key, 'Authorization': 'Bearer ' + key}), timeout=15))
+        if not rows: raise ValueError('empty price list')
+        rows = sorted(rows, key=lambda r: r['id'])
+        old = open(CATALOG_FILE).read() if os.path.exists(CATALOG_FILE) else ''
+        new = _json.dumps(rows, indent=1) + '\n'
+        if new != old: open(CATALOG_FILE, 'w').write(new)
+        print(f'Prices: {len(rows)} items from the price list')
+    except Exception as e:
+        rows = _json.load(open(CATALOG_FILE))
+        print('Prices: using saved catalog.json (' + type(e).__name__ + ')')
+    return {r['id']: r for r in rows}
+CATALOG = _load_catalog()
+def P(item):
+    """Current price of a catalog item, as a number (whole dollars stay ints so pages read $39, not $39.00)."""
+    v = float(CATALOG[item]['price'])
+    return int(v) if v == int(v) else v
+def PS(item):
+    """Price as shown in copy: $39 or $39.50"""
+    v = P(item)
+    return f'${v:,}' if isinstance(v, int) else f'${v:,.2f}'
 OUT = os.path.dirname(SRC)
 DOMAIN = 'https://websites.datasparktech.com'
 def ver(path):
@@ -199,20 +229,20 @@ def proj_card(p, i):
 PLANS = f'''<div class="plans" data-stagger>
   <div class="plan reveal">
     <h3>Starter</h3><div class="for">Pay once. Own it.</div>
-    <div class="price">$350<small>one-time</small></div><div class="price-note">Free hosting included</div>
+    <div class="price">{PS('starter')}<small>one-time</small></div><div class="price-note">Free hosting included</div>
     <ul><li>Up to 5 custom pages</li><li>Mobile-first, fast design</li><li>Click-to-call, quote form &amp; map</li><li>Local SEO foundations</li><li>2 rounds of revisions</li><li>Later edits $40/hr</li></ul>
     <a href="preview.html?plan=starter" class="btn btn-line btn-block">Start with a free preview</a>
   </div>
   <div class="plan hot reveal">
     <span class="tag">Most popular</span>
     <h3>Care</h3><div class="for">$0 down. We handle everything.</div>
-    <div class="price">$39<small>/month</small></div><div class="price-note">12-month minimum, then month-to-month</div>
+    <div class="price">{PS('care')}<small>/month</small></div><div class="price-note">12-month minimum, then month-to-month</div>
     <ul><li>Everything in Starter</li><li>Managed hosting &amp; SSL</li><li>30 min of edits every month</li><li>Uptime monitoring</li><li>Yearly design refresh</li><li>Priority support</li></ul>
     <a href="preview.html?plan=care" class="btn btn-primary btn-block">Start with a free preview</a>
   </div>
   <div class="plan reveal">
     <h3>Pro</h3><div class="for">For payments &amp; bookings.</div>
-    <div class="price">$59<small>/month</small></div><div class="price-note">12-month minimum, then month-to-month</div>
+    <div class="price">{PS('pro')}<small>/month</small></div><div class="price-note">12-month minimum, then month-to-month</div>
     <ul><li>Everything in Care</li><li>Online payments &amp; deposits (Stripe)</li><li>Online booking calendar</li><li>AI chat assistant included</li><li>Pro-grade hosting</li><li>Payouts go straight to you</li></ul>
     <a href="preview.html?plan=pro" class="btn btn-line btn-block">Start with a free preview</a>
   </div>
@@ -940,10 +970,12 @@ PLAN_CARE = 'P-8EX61997VU772680CNMFGBNQ'
 PLAN_PRO = 'P-8U941535L5075350SNMFGCNQ'
 TAX = 0.066
 def money(x): return f'${x:,.2f}'
+
 LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
 
-YEARLY = {'care': 390, 'pro': 590}  # yearly prices (2 months free); server: stripe-pay PLANS care_year / pro_year
+YEARLY = {'care': P('care_year'), 'pro': P('pro_year')}  # yearly prices (2 months free), from the price list
 def plan_card(pid, name, price, period, desc, feats, kind, hot=False):
+    price = P(kind)  # always the price list's price
     tax = round(price * TAX, 2); total = round(price + tax, 2)
     per = '/month' if period == 'month' else ' one-time'
     return f'''<article class="paycard{' hot' if hot else ''}" data-kind="{kind}" data-price="{price}" data-plan="{pid}" data-name="{html.escape(name)}">
@@ -952,7 +984,7 @@ def plan_card(pid, name, price, period, desc, feats, kind, hot=False):
   <div class="pc-price"><b>{money(price)}</b><span>{per}</span></div>
   <table class="pc-break"><tr><td>{name}</td><td>{money(price)}</td></tr><tr><td>Texas sales tax (6.6%)</td><td>{money(tax)}</td></tr><tr class="tot"><td>Total {'per month' if period=='month' else 'today'}</td><td>{money(total)}</td></tr></table>
   <ul class="pc-feats">{''.join(f'<li>{f}</li>' for f in feats)}</ul>
-  {f'<label class="pc-yearly"><input type="checkbox" data-yearly="{YEARLY[kind]}"><span>Pay yearly: <b>{money(YEARLY[kind])}/year</b> + tax (2 months free)</span></label>' if kind in YEARLY else ''}
+  {f'<label class="pc-yearly"><input type="checkbox" data-yearly="{YEARLY[kind]}" data-plan-year="{kind}_year"><span>Pay yearly: <b>{money(YEARLY[kind])}/year</b> + tax (2 months free)</span></label>' if kind in YEARLY else ''}
   <div class="pp-slot" id="pp-{kind}"><div class="pp-wait">Loading secure checkout…</div></div>
 </article>'''
 
@@ -987,10 +1019,10 @@ PAY_BODY = f'''<section class="dark page-hero pay-hero">
       <article class="paycard reveal" data-kind="addons">
         <div class="pc-head"><img src="assets/img/badge.svg" alt="" class="pc-logo"><div><h3>Add-ons</h3><p>Optional extras from your agreement.</p></div></div>
         <div class="addon-list">
-          <label class="ao"><input type="number" min="0" max="20" value="0" data-addon="Extra Page" data-key="extra_page" data-price="50"><span>Extra page</span><b>$50 each</b></label>
-          <label class="ao"><input type="checkbox" data-addon="Simple Text Logo" data-key="logo" data-price="75"><span>Simple text logo</span><b>$75</b></label>
-          <label class="ao"><input type="checkbox" data-addon="Google Business Profile Setup" data-key="gbp" data-price="75"><span>Google Business Profile setup</span><b>$75</b></label>
-          <label class="ao"><input type="checkbox" data-addon="Rush Delivery (48-hour preview)" data-key="rush" data-price="100"><span>Rush 48-hour delivery</span><b>$100</b></label>
+          <label class="ao"><input type="number" min="0" max="20" value="0" data-addon="Extra Page" data-key="extra_page" data-price="{P('extra_page')}"><span>Extra page</span><b>{PS('extra_page')} each</b></label>
+          <label class="ao"><input type="checkbox" data-addon="Simple Text Logo" data-key="logo" data-price="{P('logo')}"><span>Simple text logo</span><b>{PS('logo')}</b></label>
+          <label class="ao"><input type="checkbox" data-addon="Google Business Profile Setup" data-key="gbp" data-price="{P('gbp')}"><span>Google Business Profile setup</span><b>{PS('gbp')}</b></label>
+          <label class="ao"><input type="checkbox" data-addon="Rush Delivery (48-hour preview)" data-key="rush" data-price="{P('rush')}"><span>Rush 48-hour delivery</span><b>{PS('rush')}</b></label>
         </div>
         <table class="pc-break" id="addon-break"><tr><td>Subtotal</td><td id="ao-sub">$0.00</td></tr><tr><td>Texas sales tax (6.6%)</td><td id="ao-tax">$0.00</td></tr><tr class="tot"><td>Total</td><td id="ao-tot">$0.00</td></tr></table>
         <div class="pp-slot" id="pp-addons"><div class="pp-wait">Choose at least one add-on</div></div>
@@ -1029,6 +1061,26 @@ PAGES['payment-thanks.html'] = ('Payment Received | DataSpark Tech LLC', 'Thank 
 fetch('https://toptsrkvtjckqjeiplfa.supabase.co/functions/v1/stripe-pay',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{action:'session_status',session_id:id}})}}).then(function(r){{return r.json()}}).then(function(j){{
 if(!j.ok)return;var t=j.paid?'Payment of $'+Number(j.total).toFixed(2)+' received'+(j.desc?' for '+j.desc:'')+'. A receipt is on its way to '+(j.email||'your inbox')+'.':'Your payment is processing. We will email you as soon as it clears.';
 el.textContent=t+' If you chose a monthly plan, the same amount is charged to your card each month automatically, and you can update your card any time from Billing in your client portal.';}}).catch(function(){{}});}})();</script>''')
+# Special offer link (offer.html?o=<token>): one client, one special price; Admin > Offers creates and emails it.
+PAGES['offer.html'] = ('Your Special Offer | DataSpark Tech LLC', 'A special price prepared for you by DataSpark Tech LLC.',
+ page_hero('Special offer', 'Your special <span class="grad-text">offer.</span>', 'A price we prepared just for your business. Review it below and pay securely with Stripe.') + f'''
+<section class="sec tint pay-sec"><div class="wrap narrow">
+  <article class="paycard hot" id="offer-card" style="max-width:560px;margin:0 auto">
+    <div class="pc-head"><img src="assets/img/badge.svg" alt="" class="pc-logo"><div><h3 id="of-title">Loading your offer…</h3><p id="of-biz"></p></div></div>
+    <div id="of-body" hidden>
+      <div class="pc-price"><b id="of-price"></b><span id="of-per"></span></div>
+      <p id="of-terms" class="price-note"></p>
+      <table class="pc-break"><tr><td id="of-line"></td><td id="of-sub"></td></tr><tr><td>Texas sales tax (6.6%)</td><td id="of-tax"></td></tr><tr class="tot"><td id="of-totlab">Total today</td><td id="of-tot"></td></tr></table>
+      <p id="of-desc" style="white-space:pre-line"></p>
+      <label class="agree"><input type="checkbox" id="of-agree"><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a>, including the no-refund policy{{monthly}}.</span></label>
+      <button type="button" class="btn btn-primary" id="of-pay" style="width:100%;margin-top:14px">Pay securely</button>
+      <p class="pay-methods">Card, Apple Pay or Google Pay · secured by Stripe</p>
+    </div>
+    <div class="form-msg" id="of-msg" role="status" aria-live="polite"></div>
+  </article>
+  <p class="center" style="margin-top:22px">Questions? Email <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
+</div></section>
+<script src="assets/js/offer.js?v={ver('assets/js/offer.js')}" defer></script>'''.replace('{monthly}', ', and for monthly services, automatic charges each month until you cancel'))
 exec(open(os.path.join(SRC, 'growth.py')).read())
 exec(open(os.path.join(SRC, 'free.py')).read())
 exec(open(os.path.join(SRC, 'status.py')).read())
@@ -1077,10 +1129,10 @@ FLASH_BODY = f'''<section class="dark page-hero pay-hero sale-hero">
       </div>
     </div>
     <div class="paygrid one" data-stagger>
-      <article class="paycard hot reveal" data-kind="flash">
+      <article class="paycard hot reveal" data-kind="flash" data-price="{P('flash')}">
         <span class="tag">Flash sale</span>
-        <div class="pc-head"><img src="assets/img/badge.svg" alt="" class="pc-logo"><div><h3>Premium Website</h3><p>Full custom build. Normally $350.</p></div></div>
-        <div class="pc-price"><b><s class="was">$350</s> $99</b><span> one-time</span></div>
+        <div class="pc-head"><img src="assets/img/badge.svg" alt="" class="pc-logo"><div><h3>Premium Website</h3><p>Full custom build. Normally {PS('starter')}.</p></div></div>
+        <div class="pc-price"><b><s class="was">{PS('starter')}</s> {PS('flash')}</b><span> one-time</span></div>
         <table class="pc-break"><tr><td>Premium website build</td><td>{money(99)}</td></tr><tr><td>Texas sales tax (6.6%)</td><td>{money(round(99*TAX,2))}</td></tr><tr class="tot"><td>Total today</td><td>{money(round(99+99*TAX,2))}</td></tr><tr><td>After launch: Care plan</td><td>$39/month</td></tr></table>
         <div class="pp-slot" id="pp-flash"><div class="pp-wait">Complete your details above to pay</div></div>
       </article>
@@ -1094,11 +1146,11 @@ FLASH_BODY = f'''<section class="dark page-hero pay-hero sale-hero">
     <div class="form-msg" id="pay-msg" role="status" aria-live="polite"></div>
   </div>
 </section>
-<script>window.DS_PAY={{tax:{TAX},flashPrice:99,terms:"{TERMS_VERSION}",from:"flash"}};
+<script>window.DS_PAY={{tax:{TAX},flashPrice:{P('flash')},terms:"{TERMS_VERSION}",from:"flash"}};
 (function(){{var end=Date.parse("{SALE_END}"),c=document.querySelector(".sale-count");function t(){{var r=end-Date.now();if(r<=0){{document.querySelectorAll(".sale-live,.sale-count").forEach(function(e){{e.hidden=true}});document.querySelector(".sale-ended").hidden=false;return;}}var u={{d:Math.floor(r/864e5),h:Math.floor(r/36e5)%24,m:Math.floor(r/6e4)%60,s:Math.floor(r/1e3)%60}};Object.keys(u).forEach(function(k){{c.querySelector("[data-u="+k+"]").textContent=u[k]}});setTimeout(t,1000);}}t();}})();</script>
 <script src="assets/js/pay.js?v={ver('assets/js/pay.js')}" defer></script>'''
 PAGES['flash-sale.html'] = ('Flash Sale: Premium Website for $99 | DataSpark Tech', 'Get a premium custom website for your local business for $99 (normally $350) through December 31. Free preview first, then $39/month hosting and support.', FLASH_BODY)
-NOINDEX = {'pay.html', 'payment-thanks.html', '404.html', 'post.html', 'unsubscribe.html'}
+NOINDEX = {'pay.html', 'payment-thanks.html', 'offer.html', '404.html', 'post.html', 'unsubscribe.html'}
 exec(open(os.path.join(SRC, 'seo.py')).read())
 
 # ------------------------------------------------------------------ write

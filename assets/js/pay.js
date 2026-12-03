@@ -51,7 +51,15 @@
   function payload(kind) {
     var yr = $('#pp-' + kind) && $('#pp-' + kind).closest('.paycard') && $('#pp-' + kind).closest('.paycard').querySelector('[data-yearly]');
     var d = details(), p = { action: 'pay_checkout', item: yr && yr.checked ? kind + '_year' : kind, biz: d.biz, email: d.email, agree: true, consent: consent(), from: cfg.from || 'pay' };
-    if (kind === 'addons') p.addons = addonState().items;
+    // the price the customer is looking at; the server refuses the checkout if the price list has changed since
+    var card = $('#pp-' + kind) && $('#pp-' + kind).closest('.paycard');
+    if (yr && yr.checked) p.shown_price = parseFloat(yr.dataset.yearly);
+    else if (kind === 'flash') p.shown_price = cfg.flashPrice;
+    else if (card && card.dataset.price) p.shown_price = parseFloat(card.dataset.price);
+    if (kind === 'addons') {
+      p.addons = addonState().items; p.shown_addons = {};
+      document.querySelectorAll('[data-addon]').forEach(function (el) { p.shown_addons[el.dataset.key] = parseFloat(el.dataset.price); });
+    }
     if (kind === 'invoice') { p.inv_amount = $('input[name=inv_amount]').value; p.inv_ref = ($('input[name=inv_ref]').value || '').trim(); p.inv_type = $('select[name=inv_type]').value; }
     return p;
   }
@@ -77,8 +85,8 @@
       say(''); var old = b.textContent; b.disabled = true; b.textContent = 'Opening secure checkout…';
       fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload(kind)) })
         .then(function (r) { return r.json(); })
-        .then(function (j) { if (!j.url) throw new Error(j.error || 'Checkout could not be started.'); location.href = j.url; })
-        .catch(function (e) { b.disabled = false; b.textContent = old; say(e.message + ' No money was taken. Email connect@datasparktech.com if this keeps happening.', true); });
+        .then(function (j) { if (j.price_changed) { var x = new Error(j.error); x.changed = true; throw x; } if (!j.url) throw new Error(j.error || 'Checkout could not be started.'); location.href = j.url; })
+        .catch(function (e) { b.disabled = false; b.textContent = old; say(e.changed ? e.message : e.message + ' No money was taken. Email connect@datasparktech.com if this keeps happening.', true); });
     });
   }
 

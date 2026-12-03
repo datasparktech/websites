@@ -820,7 +820,7 @@
               if (it.id === 'assistant') ['goal', 'faqs', 'services', 'hours', 'never', 'handoff', 'handoff_contact', 'tone', 'languages', 'name', 'greeting', 'other'].forEach(function (k) { if (d[k]) intake[k] = d[k]; });
               go.disabled = true; go.textContent = included ? 'Adding...' : 'Opening checkout...';
               try {
-                var j = await fn('portal-shop', { action: 'checkout', client_id: client.id, item: it.id, intake: intake, note: d.note || '', agree: !!d.agree });
+                var j = await fn('portal-shop', { action: 'checkout', client_id: client.id, item: it.id, intake: intake, note: d.note || '', agree: !!d.agree, shown_price: it.price });
                 if (j.url) { location.href = j.url; return; }
                 m.remove(); DS.toast('Added! We’ll set it up and email you within 1 business day.'); VIEWS.services(main);
               } catch (e) { DS.err(e); go.disabled = false; go.textContent = included ? 'Add it (included with Pro)' : 'Continue to secure checkout'; }

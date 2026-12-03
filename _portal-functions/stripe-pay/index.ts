@@ -20,65 +20,44 @@ const okEmail = (e: string) => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(e);
 const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
 
 // ---------- catalog ----------
-const ONE_TIME: Record<string, { name: string; price: number }> = {
-  starter: { name: "Starter Website (one-time)", price: 350 },
-  flash: { name: "Premium Website - Flash Sale (one-time build)", price: 99 },
-  store_build: { name: "Online Store Build (one-time)", price: 699 },
-  branding: { name: "Branding Kit (logo, colors, fonts)", price: 249 },
-  migration: { name: "Website & Email Move (one-time)", price: 99 },
-  brand_starter: { name: "Logo & Brand Starter Kit", price: 99 },
-  starter_bundle: { name: "New Business Starter Bundle (website, domain, email, logo, Google profile, cards)", price: 299 },
-  ada_audit: { name: "Website Accessibility (ADA) Audit & Fixes", price: 149 },
-  workspace_setup: { name: "Google Workspace Setup", price: 49 },
-  m365_setup: { name: "Microsoft 365 Setup", price: 49 },
-};
-const ADDONS: Record<string, { name: string; price: number; max: number }> = {
-  extra_page: { name: "Extra Page", price: 50, max: 20 },
-  logo: { name: "Simple Text Logo", price: 75, max: 1 },
-  gbp: { name: "Google Business Profile Setup", price: 75, max: 1 },
-  rush: { name: "Rush Delivery (48-hour preview)", price: 100, max: 1 },
-};
-const PLANS: Record<string, { name: string; price: number; min?: number; site?: boolean; interval?: "month" | "year" }> = {
-  care: { name: "Care Plan", price: 39, min: 12, site: true },
-  pro: { name: "Pro Plan", price: 59, min: 12, site: true },
-  template: { name: "Template Plan", price: 19, min: 12, site: true },
-  store_monthly: { name: "Online Store Plan", price: 79, min: 12 },
-  booking: { name: "Online Booking Add-on", price: 15 },
-  seo: { name: "Local SEO (monthly)", price: 149 },
-  gbp_mgmt: { name: "Google Business Profile Management", price: 49 },
-  care_any: { name: "Website Care (any site)", price: 29 },
-  gbp_care: { name: "Google Profile Care", price: 29 },
-  reputation: { name: "Reviews & Reputation", price: 39 },
-  social: { name: "Social Media Posts", price: 99 },
-  content: { name: "Blog & Content (2 articles a month)", price: 99 },
-  receptionist: { name: "AI Phone Receptionist", price: 79 },
-  listings: { name: "Business Listings Sync", price: 29 },
-  ads_mgmt: { name: "Google & Facebook Ads Management", price: 199 },
-  ada_monitor: { name: "Accessibility Monitoring", price: 19 },
-  // Yearly billing for website plans: 2 months free. A year covers the 12-month minimum term.
-  care_year: { name: "Care Plan (yearly)", price: 390, site: true, interval: "year" },
-  pro_year: { name: "Pro Plan (yearly)", price: 590, site: true, interval: "year" },
-};
+// Prices come from the one price list in the database (public.catalog, edited in Admin > Prices).
+// Loaded on every request (cached 30 s). Existing subscriptions keep the price they signed up at.
+const ONE_TIME: Record<string, { name: string; price: number }> = {};
+const ADDONS: Record<string, { name: string; price: number; max: number }> = {};
+const PLANS: Record<string, { name: string; price: number; min?: number; site?: boolean; interval?: "month" | "year" }> = {};
+const INACTIVE = new Set<string>();
+let catalogAt = 0;
+async function loadCatalog() {
+  if (Date.now() - catalogAt < 30000) return;
+  const { data, error } = await db.from("catalog").select("*");
+  if (error || !data?.length) throw new Error("Prices are unavailable right now. Please try again in a minute. No money was taken.");
+  for (const o of [ONE_TIME, ADDONS, PLANS, CHECKLIST]) for (const k of Object.keys(o)) delete (o as any)[k];
+  SERVICE_ITEMS.length = 0; INACTIVE.clear();
+  for (const r of data as any[]) {
+    const price = Number(r.price);
+    if (r.kind === "one_time") ONE_TIME[r.id] = { name: r.name, price };
+    else if (r.kind === "addon") ADDONS[r.id] = { name: r.name, price, max: r.max_qty || 1 };
+    else PLANS[r.id] = { name: r.name, price, ...(r.min_months ? { min: r.min_months } : {}), ...(r.site_plan ? { site: true } : {}), ...(r.every === "year" ? { interval: "year" as const } : {}) };
+    if (r.service_order) SERVICE_ITEMS.push(r.id);
+    if (Array.isArray(r.checklist) && r.checklist.length) CHECKLIST[r.id] = r.checklist;
+    if (!r.active) INACTIVE.add(r.id);
+  }
+  catalogAt = Date.now();
+}
+// The page sends the price the customer saw; if it differs from the price list, stop and tell the team.
+async function priceMismatch(item: string, shown: unknown, actual: number, page: string) {
+  if (shown === undefined || shown === null || shown === "") return false;
+  if (Math.abs(Number(shown) - actual) < 0.005) return false;
+  await adminMail(`Price mismatch blocked a checkout: ${item}`, `<p>A customer saw <b>$${esc(shown)}</b> for <b>${esc(item)}</b> on ${esc(page)}, but the price list says <b>$${actual}</b>. The checkout was stopped and they were asked to refresh; nobody was charged.</p><p>Rebuild the websites from Admin &gt; Prices (or wait for the 3-hourly rebuild) so the page shows the current price.</p>`, `mismatch-${item}-${new Date().toISOString().slice(0, 10)}`);
+  return true;
+}
 // What the team does after each new service order (added to the onboarding ticket).
-const CHECKLIST: Record<string, string[]> = {
-  starter_bundle: ["Email the welcome + intake form (services, areas, photos, logo ideas)", "Register the .com in the client's business name (1 year included)", "Set up 1 business email mailbox and DNS (SPF/DKIM/DMARC)", "Logo starter: 1 concept + 1 revision", "Build the 5-page website preview and send it for approval", "Create or claim the Google Business Profile and start verification", "Order 250 QR business cards once the logo is approved", "After launch: Care plan $39/mo starts (12-month minimum)"],
-  receptionist: ["Collect: business hours, services/prices, FAQs, booking link, forwarding cell number, area code", "Buy a local Twilio number in Admin > Phone lines (needs Twilio keys)", "Create the AI agent from the client's site content and connect it to the number", "Turn on missed-call text-back and call summaries by email", "Make 2 test calls, then send the client their new number"],
-  reputation: ["Get the Google review link and a customer list (or connect their POS export)", "Turn on review requests in the portal Review booster", "Draft replies to new reviews within 2 business days (client approves)", "Add the reviews widget to their website", "Monthly rating report in the client's report email"],
-  social: ["Get access to their Facebook Page, Instagram and Google profile (as a manager, never their password)", "Agree on tone, topics and a monthly theme", "Draft 12 posts for the month and send for approval", "Schedule approved posts; monthly summary"],
-  content: ["Agree on 6 topics (services, local searches, FAQs)", "Write 2 articles a month (~800 words each), client approves", "Publish on their site with titles, descriptions and internal links", "Monthly note on what was published"],
-  listings: ["Collect the exact business name, address, phone, hours, categories, photos", "Claim/update Yelp, Bing Places, Apple Business Connect, Facebook, Nextdoor, Yellow Pages, BBB and other major directories", "Fix duplicates and mismatches", "Monthly check that details still match"],
-  ads_mgmt: ["Kickoff call: goals, budget (ad spend is paid by the client to Google/Meta), service area", "Client creates or grants access to Google Ads / Meta Ads accounts (billing on their card)", "Set up conversion tracking (calls, forms)", "Launch the first campaigns, then weekly tuning", "Monthly report: spend, clicks, calls, cost per lead"],
-  ada_audit: ["Run an automated WCAG 2.1 AA scan plus a manual keyboard and screen-reader check", "Fix issues on DataSpark-hosted sites (alt text, contrast, labels, headings, focus)", "Send the audit report and accessibility statement", "Note: this is a best-effort audit, not a legal guarantee"],
-  ada_monitor: ["Monthly accessibility scan of the site", "Fix new issues on DataSpark-hosted sites; report others to the client"],
-  workspace_setup: ["Client signs up for Google Workspace and pays Google directly (we can walk them through it)", "Verify the domain and set MX, SPF, DKIM and DMARC records", "Create up to 5 users and aliases", "Test sending and receiving; share login steps"],
-  m365_setup: ["Client signs up for Microsoft 365 and pays Microsoft directly", "Verify the domain and set MX, SPF, DKIM, DMARC and autodiscover records", "Create up to 5 users and aliases", "Test sending and receiving; share login steps"],
-};
+const CHECKLIST: Record<string, string[]> = {}; // filled from the price list (catalog.checklist)
 
 // Service pages on websites.datasparktech.com that can start a checkout (used for the cancel/back link).
 const SERVICE_PAGES = ["online-store", "online-booking", "local-seo", "google-business-profile-management", "branding", "website-care", "website-migration",
   "new-business-starter", "ai-receptionist", "reviews-reputation", "social-media-management", "blog-content", "business-listings", "ads-management", "website-accessibility", "google-workspace-microsoft-365"];
-const SERVICE_ITEMS = ["store_build", "branding", "migration", "store_monthly", "booking", "seo", "gbp_mgmt", "care_any", "gbp_care", "brand_starter",
-  "starter_bundle", "ada_audit", "workspace_setup", "m365_setup", "reputation", "social", "content", "receptionist", "listings", "ads_mgmt", "ada_monitor"];
+const SERVICE_ITEMS: string[] = []; // filled from the price list (service_order = true)
 export const HOSTING: Record<string, { name: string; month: number }> = {
   free: { name: "Free", month: 0 },
   starter: { name: "Starter", month: 5 },
@@ -166,6 +145,7 @@ Deno.serve(async (req) => {
   let b: any; try { b = JSON.parse(raw); } catch { return json({ error: "Bad JSON" }, 400); }
 
   try {
+    await loadCatalog();
     // ---------- Stripe webhook ----------
     if (b.object === "event" && typeof b.id === "string" && b.id.startsWith("evt_")) {
       const ev = await stripe("GET", `/events/${b.id}`); // authoritative copy
@@ -194,6 +174,10 @@ Deno.serve(async (req) => {
         metadata: meta, allow_promotion_codes: SERVICE_ITEMS.includes(item), billing_address_collection: "auto",
       };
       let items: any[] = [], mode = "payment", desc = "";
+      if (INACTIVE.has(item)) return json({ error: "This service isn't available right now. Email connect@datasparktech.com and we'll help." }, 410);
+      const listed = ONE_TIME[item]?.price ?? PLANS[item]?.price;
+      if (listed !== undefined && await priceMismatch(item, b.shown_price, listed, clip(b.consent?.page || b.from || "the website", 200)))
+        return json({ error: "This price was just updated. Please refresh the page to see the current price. You have not been charged.", price_changed: true }, 409);
       if (ONE_TIME[item]) {
         const p = ONE_TIME[item]; desc = p.name;
         items = [lineItem(p.name, p.price), lineItem("Texas sales tax (6.6%)", r2(p.price * TAX))];
@@ -201,6 +185,7 @@ Deno.serve(async (req) => {
         let sub = 0; const picked: string[] = [];
         for (const [k, a] of Object.entries(ADDONS)) {
           const q = Math.min(a.max, Math.max(0, Math.floor(Number(b.addons?.[k]) || 0)));
+          if (q > 0 && b.shown_addons && await priceMismatch(k, b.shown_addons[k], a.price, "the pay page")) return json({ error: "A price was just updated. Please refresh the page to see current prices. You have not been charged.", price_changed: true }, 409);
           if (q > 0) { items.push(lineItem(a.name, a.price, q)); sub += a.price * q; picked.push(`${a.name}${q > 1 ? " x" + q : ""}`); }
         }
         if (!items.length) return json({ error: "Choose at least one add-on." }, 400);
@@ -547,6 +532,8 @@ async function handleEvent(ev: any) {
   }
 
   if (type === "customer.subscription.deleted" || (type === "customer.subscription.updated" && ["unpaid", "canceled"].includes(o.status))) {
+    // services bought in the client portal shop: show them as cancelled in the client's orders
+    await db.from("service_orders").update({ status: "cancelled" }).eq("stripe_subscription_id", o.id).in("status", ["paid", "active"]);
     const { data: h } = await db.from("hosting_accounts").select("*").eq("stripe_subscription_id", o.id).maybeSingle();
     if (h) {
       await db.from("hosting_accounts").update({ status: "cancelled", updated_at: new Date().toISOString() }).eq("id", h.id);

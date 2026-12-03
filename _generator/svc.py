@@ -1,5 +1,6 @@
 # Extra services with self-serve Stripe checkout (stripe-pay "pay_checkout"). Executed by build.py after status.py.
-# Prices here are for display; the server (stripe-pay ONE_TIME / PLANS) is the source of truth.
+# Prices on plan cards, buttons and order options come from the price list (CATALOG, see build.py); the number passed
+# to svc_plan is only a fallback. If the written copy disagrees with the price list, the build prints a warning.
 
 ICON.update({
  'mail': '<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><path d="m22 6-10 7L2 6"/>',
@@ -12,16 +13,23 @@ ICON.update({
 })
 
 def svc_plan(item, name, price, per, note, feats, hot=False, cta='Order now'):
+    if item in CATALOG:
+        if P(item) != price: print(f'  PRICE CHECK: {item} card says ${price}, price list says {PS(item)} (the card shows the price list; review the page text)')
+        price = P(item)
+    shown = PS(item) if item in CATALOG else f'${price:,}'
     return f'''<div class="plan{' hot' if hot else ''} reveal">
     {'<span class="tag">Best value</span>' if hot else ''}
     <h3>{name}</h3>
-    <div class="price">${price:,}<small>{per}</small></div><div class="price-note">{note}</div>
+    <div class="price">{shown}<small>{per}</small></div><div class="price-note">{note}</div>
     <ul>{''.join(f'<li>{f}</li>' for f in feats)}</ul>
-    <button type="button" class="btn {'btn-primary' if hot else 'btn-line'} btn-block" data-pick="{item}" data-label="{name} (${price:,}{per})">{cta}</button>
+    <button type="button" class="btn {'btn-primary' if hot else 'btn-line'} btn-block" data-pick="{item}" data-price="{price}" data-label="{name} ({shown}{per})">{cta}</button>
   </div>'''
 
 def svc_order(slug, items):
-    opts = ''.join(f'<label class="svc-opt"><input type="radio" name="svc_item" value="{i}"{" checked" if n == 0 else ""}><span>{l}</span></label>' for n, (i, l) in enumerate(items))
+    # keep the order options' prices in step with the price list
+    items = [(i, re.sub(r'\$[\d,]+(?:\.\d\d)?', PS(i), l, count=1) if i in CATALOG else l) for i, l in items]
+    dp = lambda i: ' data-price="%s"' % P(i) if i in CATALOG else ''
+    opts = ''.join(f'<label class="svc-opt"><input type="radio" name="svc_item" value="{i}"{dp(i)}{" checked" if n == 0 else ""}><span>{l}</span></label>' for n, (i, l) in enumerate(items))
     return f'''<section class="sec" id="order" style="padding-top:0">
   <div class="wrap narrow">
     <form class="form svc-buy" data-from="{slug}" novalidate>

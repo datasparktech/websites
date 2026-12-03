@@ -2,8 +2,10 @@
 // then lands back in the portal. Orders live in public.service_orders (with any setup answers, e.g. Sparky).
 // Actions: catalog (public), checkout (owner), confirm (owner, after returning from Stripe), sync (timer: confirms
 // paid orders whose customer never came back to the portal).
-// Prices must match stripe-pay (ONE_TIME / PLANS). Stripe sessions carry metadata.kind = "portal" so stripe-pay leaves
-// them alone; this function records the payment, opens the onboarding ticket and emails the team.
+// Prices come from the one price list (public.catalog, Admin > Prices), the same list stripe-pay uses.
+// Special offers (public.offers): one client, one special price, a link that opens checkout at that price.
+// Stripe sessions carry metadata.kind = "portal" so stripe-pay leaves them alone; this function records the payment,
+// opens the onboarding ticket and emails the team.
 import { admin, cors, json, isCron, denied } from "./mini.ts";
 import { stripe, cents, customerFor } from "./stripe.ts";
 
@@ -15,45 +17,22 @@ const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const money = (n: number) => "$" + n.toFixed(2);
 
-type Item = { name: string; price: number; every?: "month" | "year"; min?: number; group: string; blurb: string; page: string; checklist: string[] };
-export const CATALOG: Record<string, Item> = {
-  assistant: { group: "Grow", name: "AI Chat Assistant (Sparky)", price: 19, every: "month", blurb: "Answers your website visitors 24/7 and sends you their details. Free with the Pro plan.", page: "",
-    checklist: ["Read the setup answers below", "Admin > client > Chat assistant: create it with their goal, FAQs, services/prices, hours, tone, languages, name and greeting", "Set where leads go and the never-say list", "Test it on their site, then tell the client it is live"] },
-  reputation: { group: "Grow", name: "Reviews & Reputation", price: 39, every: "month", blurb: "More 5-star reviews, with replies drafted for you.", page: "reviews-reputation",
-    checklist: ["Get the Google review link and a customer list", "Turn on review requests in the Review booster", "Draft replies to new reviews within 2 business days (client approves)"] },
-  social: { group: "Grow", name: "Social Media Posts", price: 99, every: "month", blurb: "12 posts a month, done for you.", page: "social-media-management",
-    checklist: ["Get manager access to their Facebook Page, Instagram and Google profile (never their password)", "Agree on tone and a monthly theme", "Draft 12 posts and send for approval"] },
-  content: { group: "Grow", name: "Blog & Content", price: 99, every: "month", blurb: "2 articles a month on your website.", page: "blog-content",
-    checklist: ["Agree on 6 topics", "Write 2 articles a month (~800 words), client approves", "Publish with titles, descriptions and internal links"] },
-  seo: { group: "Grow", name: "Local SEO", price: 149, every: "month", blurb: "Show up in local Google searches.", page: "local-seo",
-    checklist: ["Keyword and competitor check for their area", "On-page fixes and service-area pages", "Monthly ranking report"] },
-  gbp_care: { group: "Grow", name: "Google Profile Care", price: 29, every: "month", blurb: "Posts, photos and a monthly Google Maps report.", page: "google-business-profile-management",
-    checklist: ["Get manager access to the Google Business Profile", "Post weekly updates", "Monthly Google Maps report"] },
-  gbp_mgmt: { group: "Grow", name: "Google Business Profile Management", price: 49, every: "month", blurb: "Posts, photos and review replies on your Google profile.", page: "google-business-profile-management",
-    checklist: ["Get manager access to the Google Business Profile", "Optimize categories, services and photos", "Reply to reviews and Q&A"] },
-  listings: { group: "Grow", name: "Business Listings Sync", price: 29, every: "month", blurb: "Your details kept correct on Yelp, Apple Maps, Bing and more.", page: "business-listings",
-    checklist: ["Collect exact name, address, phone, hours, categories, photos", "Claim/update the major directories", "Fix duplicates and mismatches"] },
-  ads_mgmt: { group: "Grow", name: "Google & Facebook Ads Management", price: 199, every: "month", blurb: "Google and Facebook ads, run for you. Ad spend is paid to Google or Meta.", page: "ads-management",
-    checklist: ["Kickoff call: goals, budget, service area", "Client grants access to Google Ads / Meta Ads (billing on their card)", "Set up conversion tracking and launch"] },
-  booking: { group: "Website", name: "Online Booking Add-on", price: 15, every: "month", blurb: "Let customers book appointments 24/7.", page: "online-booking",
-    checklist: ["Get their services, durations and availability", "Set up the booking calendar and add it to the site"] },
-  ada_monitor: { group: "Website", name: "Accessibility Monitoring", price: 19, every: "month", blurb: "A monthly accessibility check of your website.", page: "website-accessibility",
-    checklist: ["Monthly accessibility scan", "Fix new issues on DataSpark-hosted sites; report others"] },
-  ada_audit: { group: "Website", name: "Accessibility (ADA) Audit & Fixes", price: 149, blurb: "A WCAG accessibility audit, with fixes on sites we host.", page: "website-accessibility",
-    checklist: ["Automated WCAG 2.1 AA scan plus manual keyboard and screen-reader check", "Fix issues on DataSpark-hosted sites", "Send the report and accessibility statement"] },
-  store_build: { group: "Website", name: "Online Store Build", price: 699, blurb: "Sell online with your own store.", page: "online-store",
-    checklist: ["Collect products, prices, photos, shipping and tax rules", "Build the store and connect payments", "Train the client"] },
-  migration: { group: "Website", name: "Website & Email Move", price: 99, blurb: "Move your site and email to us without downtime.", page: "website-migration",
-    checklist: ["Get current host/registrar access", "Copy site and email, test, then switch DNS"] },
-  brand_starter: { group: "Brand", name: "Logo & Brand Starter Kit", price: 99, blurb: "A logo plus your brand colors and fonts.", page: "branding",
-    checklist: ["Get business name, style ideas and colors they like", "Send the logo concept and revisions as described on the branding page", "Deliver logo files and color/font sheet"] },
-  branding: { group: "Brand", name: "Branding Kit", price: 249, blurb: "A full branding kit: logo, colors and fonts.", page: "branding",
-    checklist: ["Brand questionnaire (style, colors, examples they like)", "Logo concepts and revisions as described on the branding page", "Deliver logo files, colors and fonts"] },
-  workspace_setup: { group: "Email", name: "Google Workspace Setup", price: 49, blurb: "Google email set up on your domain. Google bills you directly.", page: "google-workspace-microsoft-365",
-    checklist: ["Client signs up for Google Workspace", "Verify the domain; set MX, SPF, DKIM, DMARC", "Create up to 5 users; test"] },
-  m365_setup: { group: "Email", name: "Microsoft 365 Setup", price: 49, blurb: "Microsoft 365 email set up on your domain. Microsoft bills you directly.", page: "google-workspace-microsoft-365",
-    checklist: ["Client signs up for Microsoft 365", "Verify the domain; set MX, SPF, DKIM, DMARC, autodiscover", "Create up to 5 users; test"] },
-};
+type Item = { name: string; title: string; price: number; every?: "month" | "year"; group: string; blurb: string; page: string; checklist: string[] };
+let CATALOG: Record<string, Item> = {};
+let ALL: Record<string, Item> = {};
+let catalogAt = 0;
+async function loadCatalog() {
+  if (Date.now() - catalogAt < 30000) return;
+  const { data, error } = await db.from("catalog").select("*").order("sort");
+  if (error || !data?.length) throw new Error("Prices are unavailable right now. Please try again in a minute.");
+  const all: Record<string, Item> = {}, shop: Record<string, Item> = {};
+  for (const r of data as any[]) {
+    const it: Item = { name: r.name, title: r.title || r.name, price: Number(r.price), every: r.every || undefined, group: r.grp || "", blurb: r.blurb || "", page: r.page || "", checklist: Array.isArray(r.checklist) ? r.checklist : [] };
+    all[r.id] = it;
+    if (r.portal && r.active) shop[r.id] = it;
+  }
+  ALL = all; CATALOG = shop; catalogAt = Date.now();
+}
 const LABELS: Record<string, string> = { goal: "Main goal", faqs: "Top customer questions and answers", services: "Services and prices to mention", hours: "Hours and service area",
   never: "Never say or promise", handoff: "When someone wants help", handoff_contact: "Contact for hand-offs", tone: "Tone", languages: "Languages", name: "Assistant name", greeting: "Greeting", other: "Anything else" };
 
@@ -96,7 +75,7 @@ function answersText(o: any) {
 
 // Paid (or included) order: onboarding ticket for the team, a note to the client, payment record for the books.
 async function finish(o: any, s: any | null) {
-  const it = CATALOG[o.item];
+  const it = ALL[o.item];
   const { data: c } = await db.from("clients").select("id,business_name,email").eq("id", o.client_id).single() as any;
   const paid = s ? (s.amount_total || 0) / 100 : 0;
   const ref = "DS-" + Math.random().toString(36).slice(2, 8).toUpperCase();
@@ -105,6 +84,7 @@ async function finish(o: any, s: any | null) {
     message: `New order from the client portal: ${o.name} (${how}). Contact the customer within 1 business day to start.` +
       (it?.checklist?.length ? "\n\nChecklist:\n" + it.checklist.map((x) => "- " + x).join("\n") : "") + answersText(o) + `\n\nPortal order ${String(o.id).slice(0, 8)}${s ? ", Stripe " + s.id : ""}` });
   await db.from("service_orders").update({ ticket_ref: ref, amount_paid: paid, stripe_subscription_id: s?.subscription || null }).eq("id", o.id);
+  if (o.offer_id) await db.from("offers").update({ status: "paid", paid_at: new Date().toISOString(), order_id: o.id }).eq("id", o.offer_id);
   if (s) {
     if (s.mode === "payment") {
       await db.from("payments").upsert({ source: "stripe", client_id: c.id, site_id: o.site_id, event_type: "checkout.session.completed", paypal_id: s.id, amount: paid, status: "paid", method: "card",
@@ -131,13 +111,57 @@ async function confirmOrder(o: any) {
   return "paid";
 }
 
+// ---------- websites follow the price list ----------
+// Rebuild the public websites now (GitHub Action "Rebuild site"; it also runs every 3 hours).
+async function rebuildSites() {
+  const token = Deno.env.get("GITHUB_TOKEN");
+  if (!token) throw new Error("GITHUB_TOKEN is not set");
+  const r = await fetch("https://api.github.com/repos/datasparktech/websites/actions/workflows/rebuild.yml/dispatches", { method: "POST",
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "User-Agent": "dataspark-portal", "Content-Type": "application/json" }, body: JSON.stringify({ ref: "main" }) });
+  if (r.status !== 204) throw new Error(`GitHub said ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  return true;
+}
+// Pages that show prices and start a checkout. Every priced element carries data-price plus the item it belongs to.
+const PRICED_PAGES = ["pay", "flash-sale", "online-store", "online-booking", "local-seo", "google-business-profile-management", "branding", "website-care", "website-migration",
+  "new-business-starter", "ai-receptionist", "reviews-reputation", "social-media-management", "blog-content", "business-listings", "ads-management", "website-accessibility", "google-workspace-microsoft-365"];
+async function priceCheck() {
+  const { data: rows } = await db.from("catalog").select("id,price,title");
+  const price: Record<string, number> = {}; for (const r of rows || []) price[r.id] = Number(r.price);
+  const bad: string[] = []; let checked = 0;
+  for (const pg of PRICED_PAGES) {
+    let html = "";
+    try { const r = await fetch(`https://websites.datasparktech.com/${pg}.html?pc=${Date.now()}`, { headers: { "User-Agent": "dataspark-price-check" } }); if (!r.ok) { bad.push(`${pg}.html did not load (${r.status})`); continue; } html = await r.text(); } catch (e) { bad.push(`${pg}.html did not load (${(e as Error).message})`); continue; }
+    for (const tag of html.match(/<[a-z]+\b[^>]*\bdata-price="[^"]*"[^>]*>/g) || []) {
+      const attr = (n: string) => (tag.match(new RegExp(`\\b${n}="([^"]*)"`)) || [])[1];
+      const shown = Number(attr("data-price"));
+      const item = attr("data-pick") || attr("data-key") || (attr("name") === "svc_item" ? attr("value") : "") || attr("data-kind");
+      if (!item || !(item in price)) continue;
+      checked++;
+      if (Math.abs(shown - price[item]) >= 0.005) bad.push(`${pg}.html shows $${shown} for ${item}, the price list says $${price[item]}`);
+    }
+    // "pay yearly" boxes: data-yearly holds the yearly price of the plan named in data-plan-year
+    for (const tag of html.match(/<input\b[^>]*\bdata-yearly="[^"]*"[^>]*>/g) || []) {
+      const y = Number((tag.match(/data-yearly="([^"]*)"/) || [])[1]), item = (tag.match(/data-plan-year="([^"]*)"/) || [])[1];
+      if (!item || !(item in price)) continue;
+      checked++;
+      if (Math.abs(y - price[item]) >= 0.005) bad.push(`${pg}.html shows $${y}/year for ${item}, the price list says $${price[item]}`);
+    }
+  }
+  if (bad.length) {
+    let rebuilt = false; try { rebuilt = await rebuildSites(); } catch { /* reported below */ }
+    await mail(["connect@datasparktech.com"], `Website prices don't match the price list (${bad.length})`, `<p>The nightly price check found pages showing a different price than Admin &gt; Prices:</p><ul>${bad.map((b) => `<li>${esc(b)}</li>`).join("")}</ul><p>${rebuilt ? "A website rebuild was started automatically; the pages should be right within a few minutes." : "The automatic rebuild could not be started. Press <b>Rebuild websites now</b> in Admin &gt; Prices."} Customers can't be overcharged in the meantime: checkout stops and asks them to refresh whenever a page's price differs from the price list.</p>`, `price-check-${new Date().toISOString().slice(0, 10)}`);
+  }
+  return { checked, problems: bad };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   let b: any = {}; try { b = await req.json(); } catch { /* */ }
   const action = String(b.action || "");
   try {
-    if (action === "catalog") return json({ ok: true, tax: TAX, items: Object.entries(CATALOG).map(([id, x]) => ({ id, name: x.name, price: x.price, every: x.every || null, group: x.group, blurb: x.blurb, page: x.page || null })) });
+    await loadCatalog();
+    if (action === "catalog") return json({ ok: true, tax: TAX, items: Object.entries(CATALOG).map(([id, x]) => ({ id, name: x.title, price: x.price, every: x.every || null, group: x.group, blurb: x.blurb, page: x.page || null })) });
 
     if (action === "sync") {
       if (!(await isCron(req))) return denied();
@@ -148,14 +172,118 @@ Deno.serve(async (req) => {
       return json({ ok: true, checked: (list || []).length, paid });
     }
 
+    if ((action === "price_check" || action === "rebuild_sites") && req.headers.get("x-cron-secret") && (await isCron(req)))
+      return json({ ok: true, ...(action === "price_check" ? await priceCheck() : { rebuilt: await rebuildSites() }) });
+
+    // ---------- special offers: public link actions (the token is the key) ----------
+    if (action === "offer_get" || action === "offer_checkout" || action === "offer_status") {
+      const { data: of } = await db.from("offers").select("*, clients(business_name,email)").eq("token", clip(b.token, 64)).maybeSingle();
+      if (!of || of.status === "draft" || of.status === "cancelled") return json({ error: "This offer link isn't valid. Please contact us." }, 404);
+      if (action === "offer_status") {
+        if (of.status === "sent" && of.stripe_session_id) {
+          const { data: os } = await db.from("service_orders").select("*").eq("offer_id", of.id).eq("status", "pending");
+          for (const o of os || []) await confirmOrder(o);
+          const { data: again } = await db.from("offers").select("status").eq("id", of.id).single();
+          return json({ ok: true, status: again?.status });
+        }
+        return json({ ok: true, status: of.status });
+      }
+      const expired = of.valid_until && of.valid_until < new Date().toISOString().slice(0, 10);
+      if (expired && of.status === "sent") { await db.from("offers").update({ status: "expired" }).eq("id", of.id); of.status = "expired"; }
+      const view = { title: of.title, description: of.description, business: of.clients?.business_name, price: Number(of.price), list_price: of.list_price ? Number(of.list_price) : null, every: of.every, special_months: of.special_months, valid_until: of.valid_until, status: of.status, tax: TAX };
+      if (action === "offer_get") return json({ ok: true, offer: view });
+      if (of.status !== "sent") return json({ error: of.status === "paid" ? "This offer is already paid. Thank you!" : "This offer has expired. Please contact us for a new one." }, 409);
+      if (!b.agree) return json({ error: "Please accept the terms." }, 400);
+      // An earlier checkout for this offer that was opened but not finished: settle it first, so nobody pays twice.
+      const { data: older } = await db.from("service_orders").select("*").eq("offer_id", of.id).eq("status", "pending");
+      for (const o of older || []) {
+        if ((await confirmOrder(o)) === "paid") return json({ error: "This offer is already paid. Thank you!" }, 409);
+        try { await stripe("POST", `/checkout/sessions/${o.stripe_session_id}/expire`); } catch { /* already expired */ }
+        await db.from("service_orders").update({ status: "cancelled" }).eq("id", o.id).eq("status", "pending");
+      }
+      const price = Number(of.price), list = of.list_price ? Number(of.list_price) : price, every = of.every || undefined;
+      const { data: sites } = await db.from("sites").select("id").eq("client_id", of.client_id).order("created_at").limit(1);
+      const { data: o, error: oe } = await db.from("service_orders").insert({ client_id: of.client_id, site_id: sites?.[0]?.id || null, item: of.item || "custom", name: of.title, price, recurring: every || null,
+        intake: {}, note: of.description || null, status: "pending", offer_id: of.id }).select("*").single();
+      if (oe) throw oe;
+      const meta: Record<string, string> = { kind: "portal", item: of.item || "custom", order_id: o.id, offer_id: of.id, client_id: of.client_id, business: clip(of.clients?.business_name, 160),
+        desc: `${of.title} (special offer $${price}${every ? "/" + every : ""} + tax)`.slice(0, 450), consent_terms: "Website Services Terms and Conditions", consent_at: new Date().toISOString(), consent_page: "special offer link" };
+      // Special price for N months, then the regular price: charge the regular price with a coupon for the difference (tax included).
+      const promo = every && of.special_months && list > price;
+      const linePrice = promo ? list : price;
+      const sess: Record<string, unknown> = {
+        mode: every ? "subscription" : "payment", customer: await clientCustomer(of.client_id), metadata: meta,
+        line_items: [lineItem(of.title, linePrice, every), lineItem("Texas sales tax (6.6%)", r2(linePrice * TAX), every)],
+        success_url: `https://websites.datasparktech.com/offer.html?o=${of.token}&paid=1`, cancel_url: `https://websites.datasparktech.com/offer.html?o=${of.token}`,
+      };
+      if (promo) {
+        const cid = `offer-${String(of.id).slice(0, 8)}`;
+        try { await stripe("GET", `/coupons/${cid}`); } catch { await stripe("POST", "/coupons", { id: cid, amount_off: cents(r2((list - price) * (1 + TAX))), currency: "usd", duration: "repeating", duration_in_months: of.special_months, name: `Special price for ${of.special_months} months` }, `coupon-${of.id}`); }
+        sess.discounts = [{ coupon: cid }];
+      }
+      if (every) sess.subscription_data = { metadata: meta, description: `${of.title} for ${of.clients?.business_name}.${promo ? ` Special price for ${of.special_months} months, then $${list}/${every} + tax.` : ""} Cancel any time.` };
+      else { sess.payment_intent_data = { description: `DataSpark Tech LLC - ${of.title}`, metadata: meta, statement_descriptor_suffix: "DATASPARK" }; sess.invoice_creation = { enabled: true }; }
+      const s2 = await stripe("POST", "/checkout/sessions", sess, `offer-order-${o.id}`);
+      await db.from("service_orders").update({ stripe_session_id: s2.id }).eq("id", o.id);
+      await db.from("offers").update({ stripe_session_id: s2.id }).eq("id", of.id);
+      return json({ ok: true, url: s2.url });
+    }
+
     const w = await who(req);
     if (!w) return json({ error: "Please sign in again." }, 401);
+
+    if (action === "rebuild_sites" || action === "price_check") {
+      if (!w.isAdmin) return json({ error: "Admins only (with two-step verification)" }, 403);
+      if (action === "price_check") return json({ ok: true, ...(await priceCheck()) });
+      await rebuildSites();
+      await db.from("activity").insert({ action: "websites_rebuild", detail: { by: w.email } }).then(() => {}, () => {});
+      return json({ ok: true, message: "Rebuild started. The websites show the new prices in about 2 to 3 minutes." });
+    }
+
+    // ---------- special offers: admin ----------
+    if (action === "offer_create" || action === "offer_send" || action === "offer_cancel") {
+      if (!w.isAdmin) return json({ error: "Admins only (with two-step verification)" }, 403);
+      if (action === "offer_create") {
+        const clientId = String(b.client_id || ""), item = b.item ? String(b.item) : null;
+        const { data: c } = await db.from("clients").select("id").eq("id", clientId).maybeSingle();
+        if (!c) return json({ error: "Pick a client" }, 400);
+        if (item && !ALL[item]) return json({ error: "Unknown service" }, 400);
+        const price = r2(Number(b.price) || 0);
+        if (!(price > 0 && price <= 50000)) return json({ error: "Enter the special price" }, 400);
+        const every = ["month", "year"].includes(b.every) ? b.every : (item ? ALL[item].every || null : null);
+        const title = clip(b.title, 160) || (item ? ALL[item].title : "");
+        if (!title) return json({ error: "Give the offer a title" }, 400);
+        const months = every && b.special_months ? Math.min(36, Math.max(1, Math.floor(Number(b.special_months)))) : null;
+        const valid = /^\d{4}-\d{2}-\d{2}$/.test(String(b.valid_until || "")) ? b.valid_until : new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
+        const { data: of, error } = await db.from("offers").insert({ client_id: clientId, item, title, description: clip(b.description, 2000) || null, list_price: item ? ALL[item].price : (Number(b.list_price) || null),
+          price, every, special_months: months, valid_until: valid, created_by: w.id, status: "sent" }).select("*").single(); // the link works right away
+        if (error) throw error;
+        return json({ ok: true, offer: of, link: `https://websites.datasparktech.com/offer.html?o=${of.token}` });
+      }
+      const { data: of } = await db.from("offers").select("*, clients(business_name,email,contact_name)").eq("id", String(b.id || "")).maybeSingle();
+      if (!of) return json({ error: "Offer not found" }, 404);
+      if (action === "offer_cancel") { await db.from("offers").update({ status: "cancelled" }).eq("id", of.id).in("status", ["draft", "sent"]); return json({ ok: true }); }
+      if (!["draft", "sent"].includes(of.status)) return json({ error: `This offer is ${of.status}.` }, 409);
+      const link = `https://websites.datasparktech.com/offer.html?o=${of.token}`;
+      const per = of.every ? `/${of.every}` : "";
+      const terms = of.special_months && of.list_price ? ` for the first ${of.special_months} months (then $${Number(of.list_price)}${per})` : "";
+      await mail([of.clients.email], `Your special offer: ${of.title}`,
+        `<p>Hi ${esc(String(of.clients.contact_name || "").split(" ")[0] || "there")},</p><p>As promised, here is your special price for <b>${esc(of.title)}</b>: <b>$${Number(of.price)}${per}</b>${esc(terms)}, plus Texas sales tax${of.list_price && Number(of.list_price) > Number(of.price) ? ` (regular price $${Number(of.list_price)}${per})` : ""}.</p>${of.description ? `<p>${esc(of.description).replace(/\n/g, "<br>")}</p>` : ""}<p><a href="${link}" style="display:inline-block;background:#5B2EC9;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:999px">See the offer and pay securely</a></p><p>This offer is valid until ${esc(of.valid_until)}. Questions? Just reply to this email.</p><p>The DataSpark Team</p>`,
+        `offer-send-${of.id}-${new Date().toISOString().slice(0, 13)}`);
+      await db.from("offers").update({ status: "sent", sent_at: new Date().toISOString() }).eq("id", of.id);
+      await db.from("activity").insert({ client_id: of.client_id, action: "offer_sent", detail: { offer: of.id, title: of.title, price: of.price } }).then(() => {}, () => {});
+      return json({ ok: true, link });
+    }
 
     if (action === "checkout") {
       const clientId = String(b.client_id || ""), item = String(b.item || ""), it = CATALOG[item];
       if (!clientId || !(await canBuy(w, clientId))) return json({ error: "Only the account owner can add paid services. Ask them, or open a request." }, 403);
       if (!it) return json({ error: "That service isn't available here. Open a request and we'll help." }, 400);
       if (!b.agree) return json({ error: "Please accept the terms." }, 400);
+      if (b.shown_price !== undefined && Math.abs(Number(b.shown_price) - it.price) >= 0.005) {
+        await mail(["connect@datasparktech.com"], `Price mismatch blocked a checkout: ${item}`, `<p>A client saw <b>$${esc(b.shown_price)}</b> for <b>${esc(it.title)}</b> in the portal shop, but the price list says <b>$${it.price}</b>. The checkout was stopped; nobody was charged.</p>`, `mismatch-portal-${item}-${new Date().toISOString().slice(0, 10)}`);
+        return json({ error: "This price was just updated. Please refresh to see the current price. You have not been charged.", price_changed: true }, 409);
+      }
       let intake = b.intake && typeof b.intake === "object" && !Array.isArray(b.intake) ? b.intake : {};
       intake = Object.fromEntries(Object.entries(intake).slice(0, 30).map(([k, v]) => [clip(k, 40), clip(v, 3000)]).filter(([, v]) => v));
       if (item === "assistant" && !String(intake.goal || "").trim()) return json({ error: "Please pick Sparky's main goal." }, 400);
@@ -164,13 +292,13 @@ Deno.serve(async (req) => {
       const included = item === "assistant" && (sites || []).some((x: any) => x.plan === "pro");
       if (it.every && !included) {
         const { count } = await db.from("service_orders").select("id", { count: "exact", head: true }).eq("client_id", clientId).eq("item", item).in("status", ["paid", "included", "active"]);
-        if (count) return json({ error: `You already have ${it.name}. Open a request if you'd like to change it.` }, 409);
+        if (count) return json({ error: `You already have ${it.title}. Open a request if you'd like to change it.` }, 409);
       }
-      const { data: o, error: oe } = await db.from("service_orders").insert({ client_id: clientId, site_id: sites?.[0]?.id || null, item, name: it.name, price: included ? 0 : it.price,
+      const { data: o, error: oe } = await db.from("service_orders").insert({ client_id: clientId, site_id: sites?.[0]?.id || null, item, name: it.title, price: included ? 0 : it.price,
         recurring: included ? null : it.every || null, intake, note: clip(b.note, 2000) || null, status: included ? "included" : "pending", created_by: w.id }).select("*").single();
       if (oe) throw oe;
       if (included) { await finish(o, null); return json({ ok: true, included: true }); }
-      const desc = it.every ? `${it.name} ($${it.price}/${it.every} + tax)` : it.name;
+      const desc = it.every ? `${it.title} ($${it.price}/${it.every} + tax)` : it.title;
       const meta: Record<string, string> = { kind: "portal", item, order_id: o.id, client_id: clientId, business: clip(c.business_name, 160), desc: desc.slice(0, 450),
         consent_terms: "Website Services Terms and Conditions", consent_at: new Date().toISOString(), consent_page: "client portal" };
       const sess: Record<string, unknown> = {

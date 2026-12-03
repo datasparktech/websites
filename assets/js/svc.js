@@ -18,14 +18,15 @@
     buy.addEventListener('submit', function (e) {
       e.preventDefault();
       if (!buy.reportValidity()) return;
-      var item = (buy.querySelector('input[name=svc_item]:checked') || {}).value;
+      var picked = buy.querySelector('input[name=svc_item]:checked') || {}, item = picked.value;
+      var shown = picked.dataset && picked.dataset.price ? parseFloat(picked.dataset.price) : undefined;
       var at = consentAt || new Date(), btn = buy.querySelector('button[type=submit]'), old = btn.innerHTML;
       btn.disabled = true; btn.textContent = 'Opening secure checkout...'; say(buy, '');
-      fetch(PAY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'pay_checkout', item: item, biz: buy.biz.value.trim(), email: buy.email.value.trim(), agree: true, from: buy.dataset.from,
+      fetch(PAY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'pay_checkout', item: item, biz: buy.biz.value.trim(), email: buy.email.value.trim(), agree: true, from: buy.dataset.from, shown_price: shown,
         consent: { ref: 'DS-' + at.toISOString().replace(/\D/g, '').slice(0, 14), terms: 'DataSpark Terms & Conditions', at: at.toISOString(), page: location.href.split('?')[0] } }) })
         .then(function (r) { return r.json(); })
-        .then(function (j) { if (!j.url) throw new Error(j.error || 'Checkout could not be started.'); location.href = j.url; })
-        .catch(function (err) { btn.disabled = false; btn.innerHTML = old; say(buy, err.message + ' No money was taken. Email connect@datasparktech.com if this keeps happening.', true); });
+        .then(function (j) { if (j.price_changed) { var e = new Error(j.error); e.changed = true; throw e; } if (!j.url) throw new Error(j.error || 'Checkout could not be started.'); location.href = j.url; })
+        .catch(function (err) { btn.disabled = false; btn.innerHTML = old; say(buy, err.changed ? err.message : err.message + ' No money was taken. Email connect@datasparktech.com if this keeps happening.', true); });
     });
     if (/[?&]cancelled=1/.test(location.search)) say(buy, 'Checkout was cancelled. No money was taken.', false);
   }
