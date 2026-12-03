@@ -116,8 +116,9 @@ async function confirmOrder(o: any) {
 async function rebuildSites() {
   const token = Deno.env.get("GITHUB_TOKEN");
   if (!token) throw new Error("GITHUB_TOKEN is not set");
-  const r = await fetch("https://api.github.com/repos/datasparktech/websites/actions/workflows/rebuild.yml/dispatches", { method: "POST",
-    headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "User-Agent": "dataspark-portal", "Content-Type": "application/json" }, body: JSON.stringify({ ref: "main" }) });
+  // repository_dispatch (needs only the token's Contents permission); rebuild.yml listens for type "rebuild"
+  const r = await fetch("https://api.github.com/repos/datasparktech/websites/dispatches", { method: "POST",
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "User-Agent": "dataspark-portal", "Content-Type": "application/json" }, body: JSON.stringify({ event_type: "rebuild" }) });
   if (r.status !== 204) throw new Error(`GitHub said ${r.status}: ${(await r.text()).slice(0, 200)}`);
   return true;
 }
