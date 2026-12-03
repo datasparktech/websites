@@ -151,7 +151,7 @@ async function build(db: any, b: any, actor: string | null): Promise<Built> {
 // ---------- automatic drafts ----------
 // Called by cron. Picks ONE new website lead (preview form, instant preview, free website), builds its preview,
 // and puts it in Approvals. Nothing is sent to the prospect until the owner clicks "Send preview".
-// Safe to call without auth: it only acts on eligible leads, once per lead, max AUTO_PER_DAY a day.
+// Timer-only (x-cron-secret). It only acts on eligible leads, once per lead, max AUTO_PER_DAY a day.
 const AUTO_PER_DAY = 6;
 async function auto(db: any) {
   const since = new Date(Date.now() - 864e5).toISOString();

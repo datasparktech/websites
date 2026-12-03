@@ -2,7 +2,7 @@
 // prospect's sequence in the admin portal; approved emails go out through Resend on weekdays in business hours.
 //
 // Admin actions (signed-in admin with two-step verification): import, research, draft, save, approve, cancel,
-// replied, settings.  Public actions: tick (cron; sends only already-approved emails) and unsub (opt-out link).
+// replied, settings.  Timer-only: tick (x-cron-secret; sends only already-approved emails). Public: unsub (opt-out link).
 // Secrets: ANTHROPIC_API_KEY, RESEND_API_KEY (already set for client emails).
 import { admin, cors, json, isCron, denied } from "./mini.ts";
 

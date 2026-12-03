@@ -1,2 +1,2 @@
-// Retired diagnostic endpoint (Dynadot API access confirmed working on 2026-12-02).
-Deno.serve(() => new Response(JSON.stringify({ ok: true, retired: true }), { headers: { "Content-Type": "application/json" } }));
+// Retired diagnostic endpoint. Safe to delete in Supabase → Edge Functions.
+Deno.serve(() => new Response(JSON.stringify({ error: "Gone" }), { status: 410, headers: { "Content-Type": "application/json" } }));
