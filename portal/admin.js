@@ -1602,7 +1602,7 @@
         } }));
         if (l.id && l.email) actions.push(h('button', { class: 'btn ghost', text: '⚡ Build preview', title: 'Create the repo, prefill the site from their answers and publish a preview link', onclick: function () { m.remove(); launchPreview({ lead_id: l.id }, function () { counts(); nav.select('leads'); }); } }));
         if (l.client_id) actions.push(h('button', { class: 'btn ghost', text: 'Open client', onclick: function () { m.remove(); openClient(l.client_id); } }));
-        if (l.email) actions.push(h('a', { class: 'btn ghost', href: 'mailto:' + l.email + '?subject=' + encodeURIComponent('Your free website preview - DataSpark Tech'), text: 'Email' }));
+        if (l.id && l.email) actions.push(h('button', { class: 'btn ghost', text: 'Send email', onclick: function () { leadEmailForm(l, function () { done && done(); }); } }));
         actions.push(h('button', { class: 'btn', text: 'Save', onclick: async function () {
           var d = nullify(DS.formData(form));
           if (!d.email && !d.phone) return DS.toast('Add an email or phone', true);
@@ -1610,6 +1610,26 @@
         } }));
         var m = DS.modal(l.id ? (l.business || l.name || 'Lead') : 'New lead', form, actions);
         m.querySelector('.modal').style.maxWidth = '760px';
+      }
+
+      // Email a lead from the portal (sent from connect@datasparktech.com, logged on the lead; no mail app needed).
+      async function leadEmailForm(l, done) {
+        var first = String(l.name || '').trim().split(/\s+/)[0] || 'there';
+        var subj = h('input', { value: 'Your free website preview - DataSpark Tech', maxlength: 200 });
+        var body = h('textarea', { style: 'min-height:200px' }); body.value = 'Hi ' + first + ',\n\nThanks for reaching out to DataSpark Tech' + (l.business ? ' about ' + l.business : '') + '. \n\n';
+        var hist = h('div', { class: 'small muted', text: 'Loading past emails…' });
+        callFn('support', { action: 'lead_emails', lead_id: l.id }).then(function (j) {
+          hist.replaceChildren(j.emails.length ? h('div', {}, h('b', { text: 'Sent before' }), j.emails.map(function (e) { return h('div', { style: 'margin-top:6px' }, DS.when(e.created_at) + ' · ' + ((e.detail || {}).subject || '') + ' · by ' + ((e.detail || {}).by || '')); })) : 'No emails sent to this lead from the portal yet.');
+        }).catch(function () { hist.textContent = ''; });
+        var send = h('button', { class: 'btn', text: 'Send email', onclick: async function () {
+          send.disabled = true; send.textContent = 'Sending…';
+          try { var j = await callFn('support', { action: 'lead_email', lead_id: l.id, subject: subj.value, body: body.value }); m.remove(); DS.toast('Email sent to ' + j.to); counts(); done && done(); }
+          catch (e) { DS.err(e); send.disabled = false; send.textContent = 'Send email'; }
+        } });
+        var m = DS.modal('Email ' + (l.business || l.name || l.email), h('div', {},
+          h('p', { class: 'small muted', text: 'To ' + l.email + ' · from DataSpark Tech <connect@datasparktech.com> · replies come to connect@datasparktech.com' }),
+          F('Subject', subj), F('Message', body), hist), [send]);
+        setTimeout(function () { body.focus(); body.setSelectionRange(body.value.length, body.value.length); }, 50);
       }
 
       async function quoteForm(clientId, x, done) {

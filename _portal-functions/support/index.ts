@@ -122,6 +122,46 @@ async function handleRequest(b: any, who: { id: string; email: string }) {
   return json({ error: "Internal notes and email logs are for tickets. Use a task for notes on a client request." }, 400);
 }
 
+// One-off emails to a lead (someone who contacted us), sent from the admin portal and logged on the lead.
+function plainEmail(bodyHtml: string) {
+  return `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f4f2fa">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f2fa;padding:28px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e6e1f3">
+<tr><td style="padding:22px 28px;border-bottom:1px solid #eeeaf7"><img src="${LOGO}" width="210" alt="DataSpark Tech" style="display:block;border:0;height:auto"></td></tr>
+<tr><td style="padding:22px 28px 6px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1d1a2b">${bodyHtml}
+<p style="margin:0 0 4px">DataSpark Tech</p><p style="margin:0 0 18px;color:#6b6585;font-size:13px"><a href="https://websites.datasparktech.com" style="color:#5B2EC9">websites.datasparktech.com</a> &middot; <a href="mailto:connect@datasparktech.com" style="color:#5B2EC9">connect@datasparktech.com</a></p></td></tr>
+<tr><td style="padding:14px 28px;background:#faf9fd;border-top:1px solid #eeeaf7;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;color:#6b6585">You're receiving this because you contacted DataSpark Tech. Just reply to this email to reach us.</td></tr>
+</table></td></tr></table></body></html>`;
+}
+async function handleLeadEmail(b: any, who: { id: string; email: string }) {
+  const { data: l } = await db.from("leads").select("id,name,business,email,stage").eq("id", String(b.lead_id || "")).maybeSingle();
+  if (!l) return json({ error: "Lead not found" }, 404);
+  if (b.action === "lead_emails") {
+    const { data } = await db.from("agent_log").select("created_at,detail").eq("lead_id", l.id).eq("action", "lead_email").order("created_at", { ascending: false }).limit(20);
+    return json({ ok: true, emails: data || [] });
+  }
+  const to = String(l.email || "").trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(to)) return json({ error: "This lead has no valid email address. Add one and save first." }, 400);
+  const { data: opt } = await db.from("email_optouts").select("email").eq("email", to).maybeSingle();
+  if (opt) return json({ error: "This address unsubscribed, so it can't be emailed." }, 409);
+  const subject = String(b.subject || "").trim().slice(0, 200), body = String(b.body || "").trim().slice(0, 10000);
+  if (subject.length < 2 || body.length < 2) return json({ error: "Add a subject and a message." }, 400);
+  const key = Deno.env.get("RESEND_API_KEY");
+  if (!key) return json({ error: "Email isn't set up (RESEND_API_KEY)." }, 500);
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: "DataSpark Tech <connect@datasparktech.com>", to: [to], reply_to: "connect@datasparktech.com", subject, html: plainEmail(toHtml(body)), text: `${body}\n\nDataSpark Tech\nwebsites.datasparktech.com - connect@datasparktech.com`, tags: [{ name: "kind", value: "lead_email" }] }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    await db.from("agent_log").insert({ lead_id: l.id, action: "lead_email_failed", detail: { to, subject, error: j.message || r.status, by: who.email } });
+    return json({ error: `Email didn't send: ${j.message || r.status}` }, 502);
+  }
+  await db.from("agent_log").insert({ lead_id: l.id, action: "lead_email", detail: { to, subject, body: body.slice(0, 2000), id: j.id || null, by: who.email } });
+  if (l.stage === "new") await db.from("leads").update({ stage: "contacted" }).eq("id", l.id);
+  return json({ ok: true, id: j.id, to });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
@@ -131,6 +171,7 @@ Deno.serve(async (req) => {
   // Client portal requests share this desk (same Sparky drafts and saved replies). A reply is posted to the
   // request thread the client sees in their portal and also emailed to them (request_reply email, queued by a trigger).
   if (b.request_id) return handleRequest(b, who);
+  if (b.action === "lead_email" || b.action === "lead_emails") return handleLeadEmail(b, who);
 
   const id = Number(b.ticket_id);
   const { data: t } = await db.from("support_tickets").select("*").eq("id", id).maybeSingle();
