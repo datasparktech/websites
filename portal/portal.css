@@ -254,3 +254,26 @@ tr.hit td{background:#F3EEFF;transition:background .6s}
 .bar-t i{display:block;height:100%;background:var(--grad);border-radius:999px}
 .bar-row b{text-align:right}
 @media(max-width:860px){.side button{flex:0 0 auto}}
+/* Preview Studio (admin): chat with Claude to custom-build a preview */
+.studio{display:flex;flex-direction:column;gap:12px}
+.st-thread{max-height:46vh;min-height:140px;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:12px;border:1px solid #e6e3f0;border-radius:14px;background:#faf9fd}
+.st-msg{padding:10px 13px;border-radius:12px;line-height:1.5;font-size:14px;white-space:pre-wrap;max-width:92%}
+.st-msg.you{background:#ece6fb;margin-left:auto;border-bottom-right-radius:4px}
+.st-msg.ai{background:#fff;border:1px solid #e6e3f0;border-bottom-left-radius:4px;margin-top:6px}
+.st-msg.ai.bad{border-color:#f3b5ae;background:#fff6f5}
+.st-msg.ai.working{color:#5b6475}
+.st-meta{font-size:12px;color:#6b7280;margin-bottom:3px}
+.st-missing{margin-top:8px;padding:8px 10px;background:#fff8e6;border-radius:8px;font-size:13px;white-space:normal}
+.st-missing ul{margin:4px 0 0;padding-left:18px}
+.st-empty{margin:auto;text-align:center;max-width:340px}
+.st-status.ok{color:#067647}.st-status.bad{color:#b42318}
+.st-chips{display:flex;flex-wrap:wrap;gap:6px}
+.st-chips .chip{border:1px solid #d9d3ec;background:#fff;border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;cursor:pointer;color:#3b2a75}
+.st-chips .chip:hover,.st-chips .chip:focus-visible{border-color:#5b2ec9;background:#f4f0fd;outline:none}
+.st-src summary{cursor:pointer;font-size:14px;font-weight:600}
+.st-src[open]{padding-bottom:4px}
+.studio textarea{width:100%;resize:vertical;min-height:76px}
+.st-dots{display:inline-block;width:8px;height:8px;border-radius:50%;background:#5b2ec9;animation:stp 1s infinite alternate}
+@keyframes stp{from{opacity:.25}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.st-dots{animation:none}}
+.st-src input[type=checkbox]{display:inline-block;width:auto;margin:0}

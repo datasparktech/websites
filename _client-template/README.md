@@ -69,3 +69,7 @@ What gets built: a home page, one SEO page per service (`/services/<slug>.html`)
 - [ ] Domain connected with HTTPS working
 - [ ] Sitemap submitted in Google Search Console
 - [ ] Website link added to the client's Google Business Profile
+
+## Custom layouts (`custom` in site.config.json)
+
+Written by Preview Studio in the DataSpark admin, or by hand. All optional: `custom.css`, `custom.hero`, `custom.home`, `custom.order`, `custom.sections` `[{id, after, html}]`, `custom.pages` `[{slug, title, description, html, nav}]`. Tokens: `{{name}}`, `{{phone}}`, `{{phone_link}}`, `{{cta_link}}`, `{{cta_text}}`, `{{contact_form}}`. Scripts, iframes, inline handlers and `javascript:` links are stripped. Full table in the client-template repo README.

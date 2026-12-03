@@ -44,6 +44,23 @@ const STYLE_NAMES = ['aurora', 'motion', 'luxe', 'fresh', 'rapid', 'climate', 'g
 const STYLE = STYLE_NAMES.includes(s.style) ? s.style : 'motion';
 // Rich motion layer (scroll reveals, 3D tilt, 3D hero, progress bar). On for templates; set site.motion = 'rich' to enable, 'off' to disable.
 const RICH = s.motion === 'rich' || (!!cfg.template && s.motion !== 'off');
+// Custom layer (Preview Studio): extra CSS, extra home sections, a custom hero or a whole custom home, extra pages.
+//   custom.css       string appended to styles.css
+//   custom.hero      HTML that replaces the style's hero
+//   custom.home      HTML that replaces everything on the home page above the contact section
+//   custom.order     built-in home sections in a new order: hero, services, pro, about, gallery, reviews, areas, faq
+//   custom.sections  [{ id, after: "top"|"hero"|"services"|"about"|"gallery"|"reviews"|"areas"|"faq"|"contact", html }]
+//   custom.pages     [{ slug, title, description, html, nav }] -> dist/<slug>.html
+// Tokens usable inside custom HTML: {{phone}}, {{phone_link}}, {{cta_link}}, {{cta_text}}, {{contact_form}}, {{name}}
+const custom = cfg.custom && typeof cfg.custom === 'object' ? cfg.custom : {};
+custom.sections = Array.isArray(custom.sections) ? custom.sections : [];
+custom.pages = (Array.isArray(custom.pages) ? custom.pages : []).filter((p) => p && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(p.slug || '') && !['index', 'thanks', '404', 'services', 'styles', 'site'].includes(p.slug));
+// Belt and braces: the studio already sanitizes, but never let scripts or inline handlers through.
+const clean = (h) => String(h || '')
+  .replace(/<\s*(script|iframe|object|embed|noscript|template)\b[^>]*>[\s\S]*?<\/\s*\1\s*>/gi, '')
+  .replace(/<\/?\s*(script|iframe|object|embed|base|meta|link|noscript|template)\b[^>]*>/gi, '')
+  .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+  .replace(/(href|src|action|formaction)\s*=\s*(["']?)\s*javascript:[^"'\s>]*\2/gi, '$1="#"');
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const tel = (p) => 'tel:+1' + String(p || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
@@ -149,6 +166,7 @@ const header = (rel) => `
       <a href="${rel}index.html#services">Services</a>
       ${HIDE.has('about') ? '' : `<a href="${rel}index.html#about">About</a>`}
       ${reviews.length && !HIDE.has('reviews') ? `<a href="${rel}index.html#reviews">Reviews</a>` : ''}
+      ${custom.pages.filter((p) => p.nav !== false).map((p) => `<a href="${rel}${esc(p.slug)}.html">${esc(p.navLabel || p.title)}</a>`).join('')}
       <a href="${rel}index.html#contact">Contact</a>
     </nav>
     <a class="btn btn-main call" href="${tel(b.phone)}">${esc(b.phone)}</a>
@@ -263,6 +281,10 @@ const proof = () => {
   if (cfg.serviceAreas.length > 2) items.push(`<li><b data-count="${cfg.serviceAreas.length}">${cfg.serviceAreas.length}</b><span>areas served</span></li>`);
   return items.length ? `<ul class="proof">${items.join('')}</ul>` : '';
 };
+const fill = (h, rel) => clean(h)
+  .replace(/\{\{phone\}\}/g, esc(b.phone)).replace(/\{\{phone_link\}\}/g, tel(b.phone))
+  .replace(/\{\{cta_link\}\}/g, esc(ctaHref(rel))).replace(/\{\{cta_text\}\}/g, esc(primaryLabel()))
+  .replace(/\{\{name\}\}/g, esc(b.name)).replace(/\{\{contact_form\}\}/g, () => contactForm(rel));
 const ctas = (rel) => `<div class="ctas"><a class="btn btn-main" href="${esc(ctaHref(rel))}">${esc(primaryLabel())}</a><a class="btn btn-alt" href="#contact">${s.primaryCta === 'call' ? esc(s.ctaText) : 'Ask a question'}</a></div>`;
 
 const HERO = {
@@ -462,11 +484,9 @@ const home = () => {
   const rel = '';
   const title = seo.title || `${b.name} | ${cfg.services[0] ? cfg.services.slice(0, 2).map((x) => x.name).join(' & ') + (cityState ? ' in ' + cityState : '') : cityState}`;
   const graph = [businessLd(), { '@type': 'WebSite', '@id': domain + '/#website', url: domain ? domain + '/' : undefined, name: b.name, publisher: { '@id': orgId } }, faqLd()].filter(Boolean);
-  return head({ title, description: seo.description || b.description, canonical: '/', rel, graph }) + header(rel) + `
-<main id="main">
-${HERO[STYLE](rel)}
-
-<section id="services" class="band services">
+  const P = {
+    hero: () => `${HERO[STYLE](rel)}`,
+    services: () => `<section id="services" class="band services">
   <div class="wrap">
     <div class="sec-head"><h2>${esc(seo.servicesHeading || (city ? `What we do in ${city}` : 'What we do'))}</h2>${cfg.serviceAreas.length ? `<p>Serving ${esc(cfg.serviceAreas.slice(0, 4).join(', '))}${cfg.serviceAreas.length > 4 ? ' and nearby' : ''}.</p>` : ''}</div>
     <div class="svc">
@@ -481,9 +501,9 @@ ${HERO[STYLE](rel)}
       </a>`).join('')}
     </div>
   </div>
-</section>
-${proBlock()}
-${HIDE.has('about') ? '' : `<section id="about" class="band about">
+</section>`,
+    pro: () => `${proBlock()}`,
+    about: () => `${HIDE.has('about') ? '' : `<section id="about" class="band about">
   <div class="wrap split">
     <div>
       <h2>${esc(cfg.about.heading)}</h2>
@@ -492,11 +512,9 @@ ${HIDE.has('about') ? '' : `<section id="about" class="band about">
     </div>
     ${cfg.about.image ? `<img class="about-img" data-parallax src="${esc(cfg.about.image)}" alt="${esc(cfg.about.imageAlt || `The ${b.name} team`)}" width="900" height="1100" loading="lazy" decoding="async">` : `<div class="about-card">${yearsIn > 1 ? `<p class="about-num"><b>${yearsIn}</b> years</p><p>serving ${esc(city || 'our neighbors')}</p>` : `<p class="about-num"><b>${esc(city || 'Local')}</b></p><p>owned and operated</p>`}</div>`}
   </div>
-</section>`}
-
-${cfg.gallery.length && !HIDE.has('gallery') ? `<section class="band gallery-band"><div class="wrap"><h2>Recent work</h2><div class="gallery">${cfg.gallery.map((g, i) => `<figure class="${i === 0 ? 'wide' : ''}"><img src="${esc(g.src)}" alt="${esc(g.alt)}" width="800" height="600" loading="lazy" decoding="async"></figure>`).join('')}</div></div></section>` : ''}
-
-${reviews.length && !HIDE.has('reviews') ? `<section id="reviews" class="band reviews">
+</section>`}`,
+    gallery: () => `${cfg.gallery.length && !HIDE.has('gallery') ? `<section class="band gallery-band"><div class="wrap"><h2>Recent work</h2><div class="gallery">${cfg.gallery.map((g, i) => `<figure class="${i === 0 ? 'wide' : ''}"><img src="${esc(g.src)}" alt="${esc(g.alt)}" width="800" height="600" loading="lazy" decoding="async"></figure>`).join('')}</div></div></section>` : ''}`,
+    reviews: () => `${reviews.length && !HIDE.has('reviews') ? `<section id="reviews" class="band reviews">
   <div class="wrap">
     <h2>What customers say</h2>
     <div class="rev">
@@ -509,9 +527,8 @@ ${reviews.length && !HIDE.has('reviews') ? `<section id="reviews" class="band re
     </div>
     ${b.social.google ? `<p><a class="btn btn-alt" href="${esc(b.social.google)}" rel="noopener">Read more reviews on Google</a></p>` : ''}
   </div>
-</section>` : ''}
-
-${cfg.serviceAreas.length && !HIDE.has('areas') ? `<section class="band areas-band">
+</section>` : ''}`,
+    areas: () => `${cfg.serviceAreas.length && !HIDE.has('areas') ? `<section class="band areas-band">
   <div class="wrap split">
     <div>
       <h2>Where we work</h2>
@@ -520,11 +537,9 @@ ${cfg.serviceAreas.length && !HIDE.has('areas') ? `<section class="band areas-ba
     <iframe class="map" title="Map of ${esc(cityState)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
       src="https://maps.google.com/maps?q=${encodeURIComponent(b.showAddress && b.address.street ? `${b.address.street}, ${cityState}` : cityState)}&z=10&output=embed"></iframe>
   </div>
-</section>` : ''}
-
-${cfg.faq.length && !HIDE.has('faq') ? `<section class="band faq"><div class="wrap narrow"><h2>Questions people ask</h2>${cfg.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}</div></section>` : ''}
-
-<section id="contact" class="band contact">
+</section>` : ''}`,
+    faq: () => `${cfg.faq.length && !HIDE.has('faq') ? `<section class="band faq"><div class="wrap narrow"><h2>Questions people ask</h2>${cfg.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}</div></section>` : ''}`,
+    contact: () => `<section id="contact" class="band contact">
   <div class="wrap split">
     <div>
       <h2>${esc(s.ctaText)}</h2>
@@ -534,7 +549,19 @@ ${cfg.faq.length && !HIDE.has('faq') ? `<section class="band faq"><div class="wr
     </div>
     ${contactForm(rel)}
   </div>
-</section>
+</section>`
+  };
+    P.hero = custom.hero ? () => fill(custom.hero, rel) : P.hero;
+  const ORDER = ['hero', 'services', 'pro', 'about', 'gallery', 'reviews', 'areas', 'faq'];
+  const order = Array.isArray(custom.order) && custom.order.length ? custom.order.filter((k) => ORDER.includes(k)) : ORDER;
+  const extra = (after) => custom.sections.filter((x) => (x.after || 'faq') === after).map((x) => `<section${x.id ? ` id="${esc(x.id)}"` : ''} class="band custom-band">${fill(x.html, rel)}</section>`).join('\n');
+  const top = custom.home ? fill(custom.home, rel) : order.map((k) => P[k]() + '\n' + extra(k)).join('\n');
+  return head({ title, description: seo.description || b.description, canonical: '/', rel, graph }) + header(rel) + `
+<main id="main">
+${extra('top')}
+${top}
+${P.contact()}
+${extra('contact')}
 </main>` + footer(rel);
 };
 
@@ -1047,11 +1074,12 @@ fs.mkdirSync(path.join(OUT, 'services'), { recursive: true });
 fs.writeFileSync(path.join(OUT, 'index.html'), home());
 fs.writeFileSync(path.join(OUT, 'thanks.html'), simplePage('Thank you', 'Thanks, we got your message.', `We'll get back to you shortly. Need help now? Call <a href="${tel(b.phone)}">${esc(b.phone)}</a>.`, '/thanks.html', 'noindex'));
 fs.writeFileSync(path.join(OUT, '404.html'), simplePage('Page not found', 'That page isn&rsquo;t here.', 'It may have moved. Head back to the home page or give us a call.', '/404.html', 'noindex'));
-fs.writeFileSync(path.join(OUT, 'styles.css'), base + STYLES[STYLE] + (RICH ? RICH_CSS : ''));
+fs.writeFileSync(path.join(OUT, 'styles.css'), base + STYLES[STYLE] + (RICH ? RICH_CSS : '') + (custom.css ? '\n/* custom */\n' + String(custom.css).replace(/@import[^;]*;?/gi, '').replace(/<\/?style[^>]*>/gi, '') : ''));
+custom.pages.forEach((p) => fs.writeFileSync(path.join(OUT, `${p.slug}.html`), head({ title: `${p.title} | ${b.name}`, description: p.description || p.title, canonical: `/${p.slug}.html`, rel: '' }) + header('') + `\n<main id="main" class="custom-page">\n${fill(p.html, '')}\n</main>` + footer('')));
 fs.writeFileSync(path.join(OUT, 'site.js'), js);
 cfg.services.forEach((x) => fs.writeFileSync(path.join(OUT, 'services', `${x.slug}.html`), servicePage(x)));
 
-const urls = [['/', '1.0'], ...cfg.services.map((x) => [`/services/${x.slug}.html`, '0.8'])];
+const urls = [['/', '1.0'], ...cfg.services.map((x) => [`/services/${x.slug}.html`, '0.8']), ...custom.pages.map((p) => [`/${p.slug}.html`, '0.6'])];
 if (domain && !cfg.demo && !cfg.noindex) {
   fs.writeFileSync(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, pr]) => `  <url><loc>${esc(domain + u)}</loc><lastmod>${today}</lastmod><priority>${pr}</priority></url>`).join('\n')}\n</urlset>\n`);
 }

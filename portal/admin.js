@@ -1677,6 +1677,7 @@
               h('button', { class: 'btn ghost sm', text: 'Edit site', onclick: function () { siteForm(c.id, s, reload); } }),
               h('button', { class: 'btn ghost sm', text: 'Edit content', onclick: function () { adminEdit(s, reload); } }),
               h('button', { class: 'btn ghost sm', text: 'AI assistant', title: 'Chat assistant add-on for this website', onclick: function () { assistantForm(s, c, reload); } }),
+              s.repo ? h('button', { class: 'btn sm', text: '\u2728 Custom build with Claude', title: 'Chat with Claude to redesign this preview: custom layouts, pages and copy', onclick: function () { studio(s, c, reload); } }) : null,
               s.repo ? h('button', { class: 'btn ghost sm', text: 'Design style', onclick: function () { styleForm(s, reload); } }) : null,
               s.repo ? h('button', { class: 'btn ghost sm', text: 'Launch SEO', title: 'Set the real domain, allow Google to index it and add the Search Console tag', onclick: function () { seoForm(s, reload); } }) : null,
               s.staging_url && s.status === 'preview' && s.preview_url !== s.staging_url ? h('button', { class: 'btn sm', text: 'Send preview to client', onclick: async function () {
@@ -2570,6 +2571,105 @@
         var sel = h('select', {}, STYLES.slice(1).map(function (o) { return h('option', { value: o[0], text: o[1], selected: o[0] === cur }); }));
         var m = DS.modal('Design style: ' + s.name, h('div', {}, h('p', { class: 'muted', text: 'Changes the look of the whole site. Content stays the same. The site rebuilds in about a minute.' }), F('Style', sel)),
           h('button', { class: 'btn', text: 'Switch style', onclick: async function () { try { await fn({ action: 'style', site_id: s.id, style: sel.value }); m.remove(); DS.toast('Style switched. Rebuilding...'); done(); } catch (e) { DS.err(e); } } }));
+      }
+      // Preview Studio: chat with Claude to custom-build this site (preview-studio function)
+      function studio(s, c, done) {
+        var builds = [], timer = null, deployTimer = null, closed = false;
+        var biz = (s.content && s.content.business) || {};
+        var web = h('input', { type: 'url', placeholder: 'https://theirbusiness.com', value: c.website || '' });
+        var gbp = h('input', { type: 'url', placeholder: 'https://maps.app.goo.gl/...', value: (biz.social && biz.social.google) || '' });
+        var useSrc = h('input', { type: 'checkbox' });
+        var thread = h('div', { class: 'st-thread', 'aria-live': 'polite' });
+        var status = h('div', { class: 'st-status small muted' });
+        var msg = h('textarea', { rows: 3, placeholder: 'Describe what you want. Example: "Rebuild the home page as a custom layout: big photo hero with their slogan, services as a numbered list, a before/after section, then reviews."' });
+        var send = h('button', { class: 'btn', text: 'Send to Claude' });
+        var ideas = ['Use their real services, hours and photos from their website', 'Rebuild the home page as a fully custom layout that fits their brand', 'Add an "Our process" page and link it in the menu', 'Make the hero more premium: bigger headline, calmer colors, one clear button', 'Write sharper service descriptions for local SEO'];
+        var chips = h('div', { class: 'st-chips' }, ideas.map(function (t) { return h('button', { type: 'button', class: 'chip', text: t, onclick: function () { msg.value = t; if (/website|photos/i.test(t)) useSrc.checked = true; msg.focus(); } }); }));
+        var body = h('div', { class: 'studio' },
+          h('div', { class: 'row', style: 'justify-content:space-between;gap:8px;flex-wrap:wrap' },
+            h('p', { class: 'small muted', style: 'margin:0;max-width:520px', text: 'Each message makes a new version of the preview. Claude only uses facts from your message, their website and their Google profile, and never invents reviews or prices. The client is not notified.' }),
+            s.staging_url ? h('a', { class: 'btn ghost sm', href: s.staging_url, target: '_blank', rel: 'noopener', text: 'Open preview' }) : null),
+          status, thread,
+          h('details', { class: 'st-src' }, h('summary', { text: 'Sources: their website and Google Business Profile' }),
+            F('Existing website', web), F('Google Business Profile link', gbp),
+            h('label', { class: 'row small', style: 'gap:8px' }, useSrc, 'Read these sources with my next message (adds about 20 seconds)')),
+          chips, msg,
+          h('div', { class: 'row', style: 'justify-content:space-between' }, h('span', { class: 'small muted', text: 'Ctrl+Enter to send · about 5-15¢ per change' }), send));
+        var m = DS.modal('Custom build: ' + s.name, body);
+        m.querySelector('.modal').classList.add('wide');
+        m.querySelector('.modal').style.maxWidth = '900px';
+        var obs = new MutationObserver(function () { if (!document.body.contains(m)) { closed = true; clearTimeout(timer); clearTimeout(deployTimer); obs.disconnect(); done(); } });
+        obs.observe(document.body, { childList: true });
+
+        function bubble(b, isLast) {
+          var you = h('div', { class: 'st-msg you' }, h('div', { class: 'st-meta', text: 'You · v' + b.version + ' · ' + DS.when(b.created_at) }), h('div', { text: b.prompt }));
+          var reply;
+          if (b.status === 'working') reply = h('div', { class: 'st-msg ai working' }, h('span', { class: 'st-dots', 'aria-hidden': 'true' }), ' Claude is building version ' + b.version + '...' + (b.sources && b.sources.length ? ' (read ' + b.sources.length + ' source' + (b.sources.length > 1 ? 's' : '') + ')' : ''));
+          else if (b.status === 'failed') reply = h('div', { class: 'st-msg ai bad' }, h('b', { text: 'That didn’t work. ' }), b.error || 'Unknown error');
+          else reply = h('div', { class: 'st-msg ai' },
+            h('div', { text: b.summary || 'Done.' }),
+            b.missing && b.missing.length ? h('div', { class: 'st-missing' }, h('b', { text: 'Still needed from the client' }), h('ul', {}, b.missing.map(function (x) { return h('li', { text: x }); }))) : null,
+            (b.sources || []).filter(function (x) { return x.error; }).map(function (x) { return h('div', { class: 'small', style: 'color:#b42318', text: 'Couldn’t read ' + x.kind.replace(/_/g, ' ') + ': ' + x.error }); }),
+            h('div', { class: 'row st-meta', style: 'margin-top:6px;gap:10px' },
+              h('span', { text: 'v' + b.version + (b.tokens && b.tokens.cents_est != null ? ' · ≈' + b.tokens.cents_est + '¢' : '') + (b.tokens && b.tokens.builder_updated ? ' · builder updated' : '') }),
+              b.commit_sha ? h('a', { href: 'https://github.com/' + s.repo + '/commit/' + b.commit_sha, target: '_blank', rel: 'noopener', text: 'commit' }) : null,
+              !isLast && b.commit_sha ? h('button', { class: 'btn ghost sm', text: 'Restore this version', onclick: function (e) { restore(b, e.target); } }) : null));
+          return h('div', {}, you, reply);
+        }
+        function render() {
+          thread.innerHTML = '';
+          if (!builds.length) thread.appendChild(h('div', { class: 'st-empty small muted', text: 'No custom changes yet. Tell Claude what this client needs, or pick an idea below.' }));
+          var lastDone = null; builds.forEach(function (b) { if (b.status === 'done') lastDone = b; });
+          builds.forEach(function (b) { thread.appendChild(bubble(b, b === lastDone)); });
+          thread.scrollTop = thread.scrollHeight;
+          var busy = builds.some(function (b) { return b.status === 'working'; });
+          send.disabled = busy; send.textContent = busy ? 'Claude is working...' : 'Send to Claude';
+          if (!builds.length) useSrc.checked = !!(web.value || gbp.value);
+        }
+        function showDeploy(d) {
+          if (!d) { status.textContent = ''; return; }
+          var t = { live: 'Preview is up to date.', building: 'Rebuilding the preview (about a minute)...', queued: 'Waiting for the rebuild to start...', failed: 'The rebuild failed. Restore the previous version or ask Claude to fix it.' }[d.status] || '';
+          status.textContent = t; status.className = 'st-status small ' + (d.status === 'live' ? 'ok' : d.status === 'failed' ? 'bad' : 'muted');
+        }
+        function watchDeploy(id, n) {
+          clearTimeout(deployTimer); if (closed || n > 40) return;
+          callFn('preview-studio', { action: 'status', build_id: id }).then(function (j) { showDeploy(j.deploy); if (j.deploy && (j.deploy.status === 'live' || j.deploy.status === 'failed')) return; deployTimer = setTimeout(function () { watchDeploy(id, n + 1); }, 5000); }).catch(function () { });
+        }
+        function poll(id) {
+          clearTimeout(timer); if (closed) return;
+          callFn('preview-studio', { action: 'status', build_id: id }).then(function (j) {
+            builds = builds.map(function (b) { return b.id === id ? j.build : b; }); render();
+            if (j.build.status === 'working') timer = setTimeout(function () { poll(id); }, 3000);
+            else if (j.build.status === 'done') { showDeploy(j.deploy || { status: 'queued' }); watchDeploy(id, 0); }
+          }).catch(function (e) { timer = setTimeout(function () { poll(id); }, 6000); console.warn(e); });
+        }
+        async function load() {
+          try {
+            var j = await callFn('preview-studio', { action: 'history', site_id: s.id });
+            builds = j.builds || []; render(); showDeploy(j.deploy);
+            var w = builds.filter(function (b) { return b.status === 'working'; })[0];
+            if (w) poll(w.id); else { var last = builds.filter(function (b) { return b.status === 'done'; }).pop(); if (last && j.deploy && j.deploy.status !== 'live' && j.deploy.status !== 'failed') watchDeploy(last.id, 0); }
+          } catch (e) { thread.innerHTML = ''; thread.appendChild(h('div', { class: 'st-msg ai bad', text: e.message })); }
+        }
+        async function go() {
+          var text = msg.value.trim(); if (!text) { msg.focus(); return; }
+          send.disabled = true;
+          try {
+            var body = { action: 'chat', site_id: s.id, message: text };
+            if (useSrc.checked) { body.website = web.value.trim(); body.gbp = gbp.value.trim(); }
+            var j = await callFn('preview-studio', body);
+            msg.value = ''; useSrc.checked = false; builds.push(j.build); render(); status.textContent = ''; poll(j.build.id);
+          } catch (e) { DS.err(e); send.disabled = false; }
+        }
+        async function restore(b, btn) {
+          if (!window.confirm('Restore version ' + b.version + '? This saves it as a new version, so you can still go back.')) return;
+          btn.disabled = true;
+          try { var j = await callFn('preview-studio', { action: 'restore', build_id: b.id }); builds.push(j.build); render(); DS.toast('Restored version ' + b.version); showDeploy({ status: 'queued' }); watchDeploy(j.build.id, 0); }
+          catch (e) { DS.err(e); btn.disabled = false; }
+        }
+        send.addEventListener('click', go);
+        msg.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); go(); } });
+        load();
       }
       function seoForm(s, done) {
         var d = h('input', { type: 'text', placeholder: 'https://www.theirbusiness.com', value: s.live_url || (s.domain ? 'https://' + s.domain : '') });
