@@ -213,6 +213,8 @@ Deno.serve(async (req) => {
         if (!id && row.data?.number) id = (await db.from("invoices").select("id").eq("number", row.data.number).maybeSingle()).data?.id;
         doc = id ? await loadDoc(db, id) : null;
         if (doc && doc.status === "due" && doc.pay_link) row.data = { ...row.data, pay_url: doc.pay_link };
+        // the receipt is queued the moment the invoice is marked paid, a few seconds before the card details arrive from Stripe
+        if (doc && row.kind === "receipt") row.data = { ...row.data, method: row.data?.method || doc.payment_method || undefined, receipt_number: row.data?.receipt_number || doc.receipt_number || undefined };
         if (doc && doc.status === "paid" && PAY_KINDS.includes(row.kind)) { await db.from("email_outbox").update({ status: "skipped", last_error: "already paid" }).eq("id", row.id); continue; }
       } catch (e) { console.error("doc", row.id, e); }
     }
