@@ -231,3 +231,6 @@ end $$;
 -- order page link for emails
 alter table public.st_orders add column if not exists page_url text;
 alter table public.st_orders add column if not exists low_alerted boolean not null default false;
+
+-- trigger functions are not callable over the API
+revoke all on function public.ro_child_guard(), public.ro_orders_guard(), public.ro_stores_guard(), public.st_child_guard(), public.st_child_guard2(), public.st_stores_guard() from public, anon, authenticated;
