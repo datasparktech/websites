@@ -93,7 +93,8 @@ def icon(k): return f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 NAV = [('index.html','Home'),('services.html','Services'),('work.html','Work'),('templates.html','Templates'),('pricing.html','Pricing'),('process.html','Process'),('about.html','About'),('contact.html','Contact')]
 
 HOME_PAGES = {'index.html'}
-HOME2_PAGES = {'index.html', 'services.html'}
+HOME2_PAGES = {'index.html', 'services.html', 'pricing.html', 'about.html'}
+PAGES2 = {'pricing.html', 'about.html'}
 HOME2_JS = {'index.html'}
 def layout(page, title, desc, body):
     M = globals().get('META', {}).get(page, {})
@@ -131,7 +132,7 @@ def layout(page, title, desc, body):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://images.unsplash.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/site.css?v={ver('assets/css/site.css')}">{f'<link rel="stylesheet" href="assets/css/home.css?v={ver("assets/css/home.css")}">' if page in HOME_PAGES else ''}{f'<link rel="stylesheet" href="assets/css/home2.css?v={ver("assets/css/home2.css")}">' if page in HOME2_PAGES else ''}
+<link rel="stylesheet" href="assets/css/site.css?v={ver('assets/css/site.css')}">{f'<link rel="stylesheet" href="assets/css/home.css?v={ver("assets/css/home.css")}">' if page in HOME_PAGES else ''}{f'<link rel="stylesheet" href="assets/css/home2.css?v={ver("assets/css/home2.css")}">' if page in HOME2_PAGES else ''}{f'<link rel="stylesheet" href="assets/css/pages2.css?v={ver("assets/css/pages2.css")}">' if page in PAGES2 else ''}
 <script type="application/ld+json">{schema(page, title, desc, body, M)}</script>
 </head>
 <body>
@@ -171,7 +172,7 @@ def layout(page, title, desc, body):
 </footer>
 <div class="mobile-cta"><a href="preview.html" class="btn btn-primary">Get my free preview {ARROW}</a></div>
 <script src="assets/js/site.js?v={ver('assets/js/site.js')}" defer></script>
-<script src="assets/js/growth.js?v={ver('assets/js/growth.js')}" defer></script>{f'<script src="assets/js/home.js?v={ver("assets/js/home.js")}" defer></script>' if page in HOME_PAGES else ''}{f'<script type="module" src="assets/js/home2.js?v={ver("assets/js/home2.js")}"></script>' if page in HOME2_JS else ''}
+<script src="assets/js/growth.js?v={ver('assets/js/growth.js')}" defer></script>{f'<script src="assets/js/home.js?v={ver("assets/js/home.js")}" defer></script>' if page in HOME_PAGES else ''}{f'<script type="module" src="assets/js/home2.js?v={ver("assets/js/home2.js")}"></script>' if page in HOME2_JS else ''}{f'<script src="assets/js/pages2.js?v={ver("assets/js/pages2.js")}" defer></script>' if page in PAGES2 else ''}
 {'' if page == 'flash-sale.html' else '<a class="sale-pill" id="sale-pill" href="flash-sale.html" hidden><span class="sp-dot"></span><span><b>Flash sale:</b> premium website $99</span><span class="sp-cta">Ends Dec 31</span></a><script>(function(){{if(Date.now()>Date.parse("2026-12-31T23:59:59-06:00"))return;var p=document.getElementById("sale-pill");try{{if(sessionStorage.getItem("ds_sale_x"))return;}}catch(e){{}}p.hidden=false;var x=document.createElement("button");x.type="button";x.className="sp-x";x.setAttribute("aria-label","Hide sale banner");x.textContent="\u00d7";x.onclick=function(e){{e.preventDefault();p.remove();try{{sessionStorage.setItem("ds_sale_x","1")}}catch(_){{}}}};p.appendChild(x);}})();</script>'}
 </body>
 </html>
@@ -1112,6 +1113,7 @@ exec(open(os.path.join(SRC, 'status.py')).read())
 exec(open(os.path.join(SRC, 'svc.py')).read())
 exec(open(os.path.join(SRC, 'tools.py')).read())
 exec(open(os.path.join(SRC, 'home2.py')).read())
+exec(open(os.path.join(SRC, 'pages2.py')).read())
 for _p in ('index.html', 'work.html'):
     t, d, b = PAGES[_p]; i = b.rfind(CTA)
     PAGES[_p] = (t, d, (b[:i] + '''<section class="sec tint" id="reviews-sec" hidden><div class="wrap"><div class="sec-head center"><span class="kicker">Reviews</span><h2>What our clients say</h2></div><div class="grid-3 reviews-grid"></div></div></section>''' + b[i:]) if i > -1 else b + '''<section class="sec tint" id="reviews-sec" hidden><div class="wrap"><div class="sec-head center"><span class="kicker">Reviews</span><h2>What our clients say</h2></div><div class="grid-3 reviews-grid"></div></div></section>''')
