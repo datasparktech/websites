@@ -61,10 +61,10 @@ async function commit(repo: string, files: Record<string, string>, message: stri
   if (!up.ok) throw new Error(`GitHub push failed (${up.status})`);
   return c.j.sha as string;
 }
-// older client repos get the current template builder so `custom` works
+// older client repos get the current template builder so `custom` and `kit` work
 async function builderUpdate(repo: string): Promise<string | null> {
   const cur = await readLarge(repo, "build.js");
-  if (cur && cur.includes("custom.sections")) return null;
+  if (cur && cur.includes("custom.sections") && cur.includes("kitSections")) return null;
   return await readLarge(TEMPLATE, "build.js");
 }
 
@@ -227,6 +227,7 @@ How the site works:
   custom.sections: [{id, after:"top"|"hero"|"services"|"about"|"gallery"|"reviews"|"areas"|"faq"|"contact", html}] extra home sections (each is wrapped in <section class="band custom-band">).
   custom.pages: [{slug, title, navLabel, description, html, nav}] extra pages with the site header and footer, linked in the menu.
   custom.nav: [{label, href}] replaces the header menu. custom.servicePages: {"<service slug>": html} replaces a service page body. custom.fonts: extra Google Fonts family string. Leave out any custom key you are not changing and it is kept as it is.
+- Industry kits: kit.type (restaurant, cafe, salon, construction, realestate, homeservices, cleaning, landscaping, fitness, auto, dental, medical) gives the home page business-specific sections. Kit keys: kit.menu [{category, note, items[{name, desc, price, time, tags[]}]}], kit.team [{name, role, bio, photo}], kit.packages [{name, price, per, features[], featured}], kit.listings [{title, price, beds, baths, sqft, status, photo}], kit.projects [{title, meta, photo}], kit.schedule [{day, classes[[time, name]]}], kit.stats [{value, label}], kit.steps [{title, text}], kit.insurance [{name}], kit.book {id, title, cta, intro}, kit.order (section keys: hero, strip, stats, menu, services, about, team, packages, listings, projects, schedule, steps, insurance, gallery, reviews, areas, book, visit, faq), kit.titles {section: heading}, kit.hero {eyebrow, title, subtitle}, kit.cuisine. Sections the client hasn't provided show labeled sample content on the preview (removed automatically at launch). When you add the client's real menu, team, listings or prices, put them in the kit key: real items replace the samples. Never mark invented content as real: if you must add placeholder items, set "sample": true on each.
   Tokens inside custom HTML: {{name}} {{phone}} {{phone_link}} {{cta_link}} {{cta_text}} {{contact_form}} (the working contact form; use it instead of writing a form).
   Design tokens available in CSS: var(--p) primary, var(--a) accent, var(--d) dark, var(--bg), var(--ink), var(--muted), var(--line), var(--panel), var(--fd) display font, var(--fb) body font. Helper classes: .wrap (centered container), .narrow, .split (two columns), .band (section spacing), .btn .btn-main, .btn .btn-alt, .sec-head.
   Prefix your own CSS classes with "x-" so they never collide with the design. Write responsive CSS (mobile first, test widths 360px and 1280px in your head), visible focus states, and respect prefers-reduced-motion. Scripts, iframes, forms and inline event handlers are stripped, so build with HTML and CSS only (details/summary, :hover, CSS animations are fine).
@@ -304,7 +305,7 @@ async function run(db: any, row: any, site: any, message: string, website?: stri
     const { input, tokens } = await askClaude(cur, message, (hist.data || []).reverse(), sources);
     const next = applyChanges(cur, input, imageSet(cur, sources));
     const files: Record<string, string> = { "site.config.json": JSON.stringify(next, null, 2) + "\n" };
-    if (next.custom) { const bjs = await builderUpdate(site.repo); if (bjs) files["build.js"] = bjs; }
+    if (next.custom || next.kit) { const bjs = await builderUpdate(site.repo); if (bjs) files["build.js"] = bjs; }
     const sha = await commit(site.repo, files, `Preview Studio v${row.version}: ${message.replace(/\s+/g, " ").slice(0, 60)}`);
     await db.from("sites").update({ content: next }).eq("id", site.id);
     await db.from("preview_builds").update({ status: "done", summary: String(input.summary || "Done.").slice(0, 1500), missing: Array.isArray(input.missing) ? input.missing.slice(0, 12).map((x: unknown) => String(x).slice(0, 300)) : [], config: next, commit_sha: sha, tokens: { ...tokens, builder_updated: !!files["build.js"] }, finished_at: new Date().toISOString() }).eq("id", row.id);

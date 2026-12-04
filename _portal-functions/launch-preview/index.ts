@@ -17,6 +17,24 @@ const unb64 = (s: string) => new TextDecoder().decode(Uint8Array.from(atob(s.rep
 const lines = (v: unknown) => String(v || "").split(/\r?\n|;/).map((x) => x.trim()).filter(Boolean);
 const list = (v: unknown) => String(v || "").split(/,|\r?\n|;/).map((x) => x.trim()).filter(Boolean);
 
+const ALL_STYLES = ["aurora", "motion", "luxe", "fresh", "rapid", "climate", "garage", "pulse", "grove", "playful", "artisan", "bistro", "clinic", "ledger", "estate", "gallery"];
+// industry kit detection: first match wins (bakery before restaurant, dental before medical)
+const KITS: [string, RegExp][] = [
+  ["cafe", /caf[eé]|coffee|bakery|bakehouse|bake|cookie|cupcake|cake|donut|doughnut|dessert|pastr|patisserie|boba|tea house|ice cream|gelato/i],
+  ["restaurant", /restaurant|bistro|grill|kitchen|eatery|diner|catering|caterer|pizza|taco|taqueria|sushi|ramen|bbq|barbecue|steakhouse|brasserie|trattoria|cantina|food truck|\bbar\b|pub\b|wings|burger|cuisine/i],
+  ["salon", /salon|hair|barber|nail|spa\b|beauty|lash|brow|wax|esthetic|med ?spa|makeup|stylist/i],
+  ["realestate", /real estate|realty|realtor|homes for sale|broker|property management|properties/i],
+  ["dental", /dent(al|ist)|orthodont|endodont|smile/i],
+  ["medical", /clinic|medical|doctor|physician|chiropract|physical therap|urgent care|pediatric|family medicine|health center|wellness center|optometr|dermatolog/i],
+  ["fitness", /gym|fitness|personal train|trainer|yoga|pilates|crossfit|martial|boxing|bootcamp|jiu.?jitsu|karate|dance studio/i],
+  ["auto", /auto|car repair|mechanic|tire|collision|body shop|detailing|transmission|oil change|smog/i],
+  ["cleaning", /clean|maid|janitor|housekeep/i],
+  ["landscaping", /lawn|landscap|garden|tree service|tree care|yard|irrigation|sod|mowing|arbor/i],
+  ["construction", /construct|builder|build|remodel|renovat|contractor|concrete|framing|roof|foundation|drywall|painting|paint|flooring|cabinet|deck|fence|masonry|siding/i],
+  ["homeservices", /plumb|hvac|air cond|\bac\b|heating|furnace|electric|handyman|pest|garage door|pressure wash|power wash|pool|appliance|locksmith|water damage|restoration|septic|chimney|gutter|window/i],
+];
+const KIT_STYLE: Record<string, string> = { restaurant: "bistro", cafe: "artisan", salon: "luxe", construction: "rapid", realestate: "estate", homeservices: "climate", cleaning: "fresh", landscaping: "grove", fitness: "pulse", auto: "garage", dental: "clinic", medical: "clinic" };
+const kitFor = (text: string) => (KITS.find(([, re]) => re.test(text)) || [null])[0];
 const STYLE_OF: Record<string, [string, string]> = { plumbing: ["aurora", "Plumber"], hvac: ["aurora", "HVACBusiness"], electric: ["aurora", "Electrician"], auto: ["aurora", "AutoRepair"], fitness: ["aurora", "ExerciseGym"],
   roofing: ["motion", "RoofingContractor"], landscaping: ["motion", "HomeAndConstructionBusiness"], salon: ["luxe", "BeautySalon"], restaurant: ["luxe", "Restaurant"], cleaning: ["fresh", "LocalBusiness"], generic: ["motion", "LocalBusiness"] };
 const PRESETS: Record<string, { kw: RegExp; theme: [string, string, string]; cta: string; primaryCta: string; services: [string, string][] }> = {
@@ -39,7 +57,7 @@ function buildConfig(lead: any, client: any, site: any, tpl: any, styleOverride?
   // intake answers win; the current website fills anything they left blank
   const d: Record<string, any> = { ...(imp?.fields || {}) };
   for (const [k, v] of Object.entries(lead?.details || {})) if (v !== null && v !== undefined && String(v).trim() !== "") d[k] = v;
-  const text = [lead?.industry, d.industry, client.business_name, imp?.fields?.tagline].join(" ");
+  const text = [lead?.industry, d.industry, imp?.fields?.industry, client.business_name, imp?.fields?.tagline].join(" ");
   const key = Object.keys(PRESETS).find((k) => k !== "generic" && PRESETS[k].kw.test(text)) || "generic";
   const P = PRESETS[key];
   const name = lead?.details?.business || lead?.business || client.business_name || d.business;
@@ -74,7 +92,18 @@ function buildConfig(lead: any, client: any, site: any, tpl: any, styleOverride?
   cfg.noindex = true; // hidden from Google until "Launch SEO" in admin sets the real domain
   cfg.analytics = { googleAnalyticsId: "" };
   const [style, bizType] = STYLE_OF[key] || STYLE_OF.generic;
-  cfg.site.style = ["aurora", "motion", "luxe", "fresh"].includes(String(styleOverride)) ? styleOverride : style;
+  // industry kit: business-specific home page (menu, team, booking, listings...). Missing details show as labeled
+  // sample content on the preview and are removed automatically at launch (see the template README).
+  const kitType = kitFor(text);
+  cfg.site.style = ALL_STYLES.includes(String(styleOverride)) ? styleOverride : (kitType ? KIT_STYLE[kitType] : style);
+  if (kitType) {
+    const kit: Record<string, unknown> = { type: kitType };
+    const ownSvc = !!(lead?.details?.services || imp?.services?.length || svcLines.length);
+    if (imp?.menu?.length) kit.menu = imp.menu.slice(0, 4).map((c) => ({ category: String(c.category || "").slice(0, 60), items: c.items.slice(0, 8).map((i) => ({ name: String(i.name).slice(0, 80), price: i.price ? String(i.price).slice(0, 30) : "", desc: String(i.description || "").slice(0, 140) })) }));
+    else if (["salon", "auto"].includes(kitType) && ownSvc) kit.menu = [{ category: "", items: services.map((x: any, i: number) => ({ name: x.name, desc: x.short, price: imp?.services?.[i]?.price || "" })) }];
+    if (kitType === "realestate" && areas.length) kit.titles = { areas: "Neighborhoods we know" };
+    cfg.kit = kit;
+  } else delete cfg.kit;
   cfg.seo = { ...(tpl.seo || {}), businessType: bizType };
   // their published prices on service cards (only from their own site, never invented)
   if (imp?.services?.length && !lead?.details?.services) cfg.services.forEach((x: any, i: number) => { const s = imp.services[i]; if (s && s.name.slice(0, 80) === x.name && s.price) x.price = s.price; });
@@ -122,7 +151,7 @@ function buildConfig(lead: any, client: any, site: any, tpl: any, styleOverride?
 ${sections.map((c) => `<section><h2>${e(c.category)}</h2><ul>${c.items.map((i) => `<li><div class="row"><b>${e(i.name)}</b><i></i>${i.price ? `<span>${e(i.price)}</span>` : ""}</div>${i.description ? `<p>${e(i.description)}</p>` : ""}</li>`).join("")}</ul></section>`).join("\n")}
 <p style="margin-top:30px"><a class="btn btn-main" href="{{cta_link}}">{{cta_text}}</a></p></div>`;
     const sl = isMenu ? "menu" : "prices"; used.add(sl);
-    outPages.push({ slug: sl, title: isMenu ? "Menu" : "Prices", navLabel: isMenu ? "Menu" : "Prices", description: `${isMenu ? "Menu" : "Services and prices"} at ${name}${city ? " in " + city : ""}.`, nav: true, imported: true, html });
+    outPages.push({ slug: sl, title: isMenu ? "Menu" : "Prices", navLabel: isMenu ? "Menu" : "Prices", description: `${isMenu ? "Menu" : "Services and prices"} at ${name}${city ? " in " + city : ""}.`, nav: !cfg.kit?.menu, imported: true, html });
   }
   // every photo from their site on one gallery page (unless one of their pages already is the gallery)
   if (allImgs.length >= 6 && !outPages.some((p) => p.slug === "gallery")) {
@@ -233,6 +262,8 @@ async function reimport(db: any, b: any, actor: string | null) {
   const cur = JSON.parse(unb64(f.j.content));
   const { cfg } = buildConfig(lead, client, site, cur, cur.site?.style, imp);
   cfg.site.theme = cur.site?.theme || cfg.site.theme;
+  // existing previews keep their layout: a kit is only kept (with any newly imported menu) if the preview already had one
+  if (cur.kit) cfg.kit = { ...cur.kit, ...(cfg.kit?.menu ? { menu: cfg.kit.menu } : {}) }; else delete cfg.kit;
   const tb = await gh(`/repos/${TEMPLATE}/contents/build.js`), rb = await gh(`/repos/${site.repo}/contents/build.js`);
   if (tb.ok && rb.ok && tb.j.sha !== rb.j.sha) await gh(`/repos/${site.repo}/contents/build.js`, { method: "PUT", body: JSON.stringify({ message: "Update to the latest site template", content: String(tb.j.content).replace(/\n/g, ""), sha: rb.j.sha }) });
   const put = await gh(`/repos/${site.repo}/contents/site.config.json`, { method: "PUT", body: JSON.stringify({ message: `Re-import content, pages and photos from ${imp.from}`, content: b64(JSON.stringify(cfg, null, 2) + "\n"), sha: f.j.sha }) });
