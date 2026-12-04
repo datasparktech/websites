@@ -1,5 +1,5 @@
 // Daily new-domain scan (timer-only, x-cron-secret). Downloads the free WhoisDS list of newly registered domains
-// (domain names only, no owner data), keeps names that look like local service businesses, visits each new site and
+// (domain names only, no owner data), keeps names that look like local service businesses, restaurants, cafes and small online shops, visits each new site and
 // records an email address the business publishes on its own site. Those become leads (source prospecting,
 // details.origin new_domain_scan); a scheduled Claude task then writes drafts in Zoho Mail for the owner to send.
 // Never uses WHOIS/registrant data. Actions: run {date?, limit?} (list stage), check (one batch of site checks;
@@ -27,9 +27,13 @@ const TRADES: [string, string][] = [
   ["dental", "dental"], ["dentist", "dental"], ["orthodont", "dental"], ["chiropract", "chiropractic"], ["physicaltherapy", "physical therapy"], ["counseling", "counseling"], ["therapy", "therapy"], ["wellness", "wellness"], ["clinic", "clinic"], ["vet", "veterinary"], ["animalhospital", "veterinary"],
   ["petgroom", "pet grooming"], ["grooming", "pet grooming"], ["dogwalk", "pet care"], ["petsit", "pet care"], ["kennel", "pet care"], ["daycare", "child care"], ["childcare", "child care"], ["preschool", "child care"], ["tutor", "tutoring"], ["academy", "academy"],
   ["catering", "catering"], ["bakery", "bakery"], ["cakes", "bakery"], ["cafe", "cafe"], ["coffee", "coffee"], ["restaurant", "restaurant"], ["grill", "restaurant"], ["kitchen", "restaurant"], ["taqueria", "restaurant"], ["tacos", "restaurant"], ["pizza", "restaurant"], ["bbq", "restaurant"], ["barbecue", "restaurant"], ["foodtruck", "food truck"], ["mealprep", "meal prep"],
+  ["bistro", "restaurant"], ["eatery", "restaurant"], ["diner", "restaurant"], ["cantina", "restaurant"], ["sushi", "restaurant"], ["ramen", "restaurant"], ["wings", "restaurant"], ["burger", "restaurant"], ["kabob", "restaurant"], ["halal", "restaurant"], ["seafood", "restaurant"], ["crawfish", "restaurant"], ["steakhouse", "restaurant"], ["smokehouse", "restaurant"], ["noodle", "restaurant"], ["curry", "restaurant"], ["biryani", "restaurant"], ["pupuseria", "restaurant"], ["empanada", "restaurant"],
+  ["espresso", "coffee"], ["roasters", "coffee"], ["boba", "cafe"], ["teahouse", "cafe"], ["juice", "juice bar"], ["smoothie", "juice bar"], ["donut", "bakery"], ["doughnut", "bakery"], ["cupcake", "bakery"], ["cookies", "bakery"], ["patisserie", "bakery"], ["creamery", "dessert"], ["icecream", "dessert"], ["gelato", "dessert"], ["desserts", "dessert"], ["sweets", "dessert"], ["treats", "dessert"], ["charcuterie", "catering"], ["grazing", "catering"],
+  ["apparel", "online store"], ["clothing", "online store"], ["jewelry", "online store"], ["jewelers", "online store"], ["candle", "online store"], ["soap", "online store"], ["giftshop", "online store"], ["gifts", "online store"], ["boutique", "boutique"], ["outfitters", "online store"], ["threads", "online store"], ["tees", "online store"], ["handmade", "online store"], ["crafts", "online store"], ["decor", "online store"], ["beauty", "beauty"], ["cosmetics", "online store"], ["haircare", "online store"], ["petsupply", "online store"], ["plants", "online store"],
   ["photograph", "photography"], ["videograph", "videography"], ["wedding", "weddings"], ["events", "events"], ["eventrental", "event rentals"], ["partyrental", "event rentals"], ["bouncehouse", "event rentals"], ["djservice", "DJ"], ["florist", "florist"], ["flowers", "florist"],
   ["notary", "notary"], ["taxservice", "tax prep"], ["taxprep", "tax prep"], ["bookkeeping", "bookkeeping"], ["accounting", "accounting"], ["cpa", "accounting"], ["insurance", "insurance"], ["realty", "real estate"], ["realtor", "real estate"], ["mortgage", "mortgage"], ["lawfirm", "law firm"], ["attorney", "law firm"], ["lawoffice", "law firm"],
   ["printing", "printing"], ["signs", "signs"], ["embroidery", "embroidery"], ["boutique", "boutique"], ["homecare", "home care"], ["homehealth", "home health"], ["seniorcare", "senior care"], ["staffing", "staffing"], ["trucking", "trucking"], ["welding", "welding"], ["mobile", "mobile service"],
+  ["shop", "online store"], ["store", "online store"], // last, so a trade word in the same name wins
 ];
 const DFW = ["dallas", "fortworth", "ftworth", "dfw", "frisco", "plano", "mckinney", "wylie", "sachse", "rowlett", "rockwall", "carrollton", "lewisville", "flowermound", "denton", "grandprairie", "southlake", "colleyville", "euless", "coppell", "farmersbranch", "desoto", "cedarhill", "duncanville", "burleson", "weatherford", "forney", "littleelm", "thecolony", "midlothian", "waxahachie", "northtexas", "ntx"];
 const OTHER_GEO = ["texas", "tx", "houston", "austin", "sanantonio", "elpaso", "waco", "tyler", "lubbock", "amarillo", "corpuschristi", "killeen", "college"];
@@ -138,7 +142,9 @@ async function list(date: string, limit: number) {
   const scored: { domain: string; trade: string; score: number; dfw: boolean }[] = [];
   for (const raw of names) { const d = raw.trim().toLowerCase(); if (!d) continue; const x = score(d); if (x) scored.push({ domain: d, ...x }); }
   scored.sort((a, b) => b.score - a.score);
-  const top = scored.slice(0, limit);
+  const seen = new Set<string>();
+  for (let i = 0; i < scored.length; i += 500) { const { data: ex } = await db.from("domain_candidates").select("domain").in("domain", scored.slice(i, i + 500).map((x) => x.domain)); (ex || []).forEach((x: any) => seen.add(x.domain)); }
+  const top = scored.filter((x) => !seen.has(x.domain)).slice(0, limit);
   for (let i = 0; i < top.length; i += 300) {
     await db.from("domain_candidates").upsert(top.slice(i, i + 300).map((c) => ({ domain: c.domain, list_date: date, score: c.score, trade: c.trade, dfw: c.dfw, status: "new" })), { onConflict: "domain", ignoreDuplicates: true });
   }
@@ -147,10 +153,13 @@ async function list(date: string, limit: number) {
 }
 // stage 2: check up to BATCH queued sites per call (each call is its own run with its own CPU budget)
 async function checkBatch(date: string, round: number) {
-  const { data: rows } = await db.from("domain_candidates").select("domain,trade,score,dfw,list_date").eq("status", "new").order("list_date", { ascending: false }).order("score", { ascending: false }).limit(BATCH);
+  // parallel runs start at different offsets, then claim atomically (only rows still 'new' come back)
+  const off = (round % 30) * BATCH;
+  let { data: pick } = await db.from("domain_candidates").select("domain").eq("status", "new").order("list_date", { ascending: false }).order("score", { ascending: false }).range(off, off + BATCH - 1);
+  if (!pick?.length && off) ({ data: pick } = await db.from("domain_candidates").select("domain").eq("status", "new").order("list_date", { ascending: false }).order("score", { ascending: false }).limit(BATCH));
+  if (!pick?.length) return 0;
+  const { data: rows } = await db.from("domain_candidates").update({ status: "skipped", note: "checking" }).in("domain", pick.map((r: any) => r.domain)).eq("status", "new").select("domain,trade,score,dfw,list_date");
   if (!rows?.length) return 0;
-  // claim them so a parallel run doesn't repeat them
-  await db.from("domain_candidates").update({ status: "skipped", note: "checking" }).in("domain", rows.map((r: any) => r.domain)).eq("status", "new");
   const results = await pool(rows, 5, async (c: any) => ({ c, r: await check(c.domain) }));
   for (const { c, r: x } of results) {
     const row: any = { status: x.status, email: x.email || null, email_source: x.email_source || null, title: x.title || null, description: x.description || null, phone: x.phone || null, city: x.city || null, dfw: (c.dfw && !(x.city && !/, TX$/.test(x.city))) || !!x.dfw, note: x.note || null, checked_at: new Date().toISOString() };
