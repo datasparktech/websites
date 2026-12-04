@@ -86,7 +86,8 @@ const pro = cfg.pro || {};
 // Add-ons switched on by the portal: addons.ordering { key, label } adds order.html (online ordering widget) and an "Order online" link
 const addons = cfg.addons && typeof cfg.addons === 'object' ? cfg.addons : {};
 const ORDER = addons.ordering && /^[A-Za-z0-9_-]{8,64}$/.test(String(addons.ordering.key || '')) ? { key: String(addons.ordering.key), label: String(addons.ordering.label || 'Order online').slice(0, 30) } : null;
-if (ORDER) custom.pages = custom.pages.filter((p) => p.slug !== 'order');
+const STORE = addons.store && /^[A-Za-z0-9_-]{8,64}$/.test(String(addons.store.key || '')) ? { key: String(addons.store.key), label: String(addons.store.label || 'Shop').slice(0, 30) } : null;
+custom.pages = custom.pages.filter((p) => !(ORDER && p.slug === 'order') && !(STORE && p.slug === 'shop'));
 const abs = (u) => !u ? '' : /^https?:/.test(u) ? u : domain ? `${domain}/${u.replace(/^\//, '')}` : u;
 const heroMobile = (u) => (u && /[?&]w=\d+/.test(u)) ? u.replace(/([?&])w=\d+/, '$1w=900').replace(/([?&])q=\d+/, '$1q=70') : '';
 const stars = (n) => '★★★★★'.slice(0, Math.round(n)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(n));
@@ -178,8 +179,8 @@ ${cfg.template && cfg.templateTier === 'premium' ? `<div class="demo-bar">Premiu
 
 // main menu: up to 5 links in the bar, the rest under "More"; a full-screen menu on phones
 const navLinks = (rel) => {
-  const O = ORDER ? [[`${rel}order.html`, ORDER.label]] : [];
-  if (custom.nav.length) return [...O, ...custom.nav.filter((n) => !(ORDER && /^\/?order\.html/.test(n.href))).map((n) => [/^(https?:|tel:|mailto:|#)/.test(n.href) ? n.href : rel + n.href, n.label])];
+  const O = [...(ORDER ? [[`${rel}order.html`, ORDER.label]] : []), ...(STORE ? [[`${rel}shop.html`, STORE.label]] : [])];
+  if (custom.nav.length) return [...O, ...custom.nav.filter((n) => !(ORDER && /^\/?order\.html/.test(n.href)) && !(STORE && /^\/?shop\.html/.test(n.href))).map((n) => [/^(https?:|tel:|mailto:|#)/.test(n.href) ? n.href : rel + n.href, n.label])];
   const L = [...O, [`${rel}index.html#services`, custom.servicesLabel || 'Services']];
   const pageSlugs = new Set(custom.pages.filter((p) => p.nav !== false).map((p) => p.slug));
   if (!HIDE.has('about') && ![...pageSlugs].some((x) => /^about/.test(x))) L.push([`${rel}index.html#about`, 'About']);
@@ -227,7 +228,7 @@ const footer = (rel) => `
 </footer>
 <div class="mobile-bar">
   <a class="btn btn-main" href="${tel(b.phone)}">Call now</a>
-  ${ORDER ? `<a class="btn btn-alt" href="${rel}order.html">${esc(ORDER.label)}</a>` : `<a class="btn btn-alt" href="${rel}index.html#contact">${esc(s.ctaText)}</a>`}
+  ${ORDER ? `<a class="btn btn-alt" href="${rel}order.html">${esc(ORDER.label)}</a>` : STORE ? `<a class="btn btn-alt" href="${rel}shop.html">${esc(STORE.label)}</a>` : `<a class="btn btn-alt" href="${rel}index.html#contact">${esc(s.ctaText)}</a>`}
 </div>
 <script src="${rel}site.js?v=${BUILD}" defer></script>
 ${HAS_CUSTOM_JS ? `<script type="module" src="${rel}assets/custom.js?v=${BUILD}"></script>` : ''}
@@ -1147,10 +1148,11 @@ fs.writeFileSync(path.join(OUT, '404.html'), simplePage('Page not found', 'That 
 fs.writeFileSync(path.join(OUT, 'styles.css'), base + STYLES[STYLE] + (RICH ? RICH_CSS : '') + (custom.css ? '\n/* custom */\n' + String(custom.css).replace(/@import[^;]*;?/gi, '').replace(/<\/?style[^>]*>/gi, '') : ''));
 custom.pages.forEach((p) => fs.writeFileSync(path.join(OUT, `${p.slug}.html`), head({ title: `${p.title} | ${b.name}`, description: p.description || p.title, canonical: `/${p.slug}.html`, rel: '' }) + header('') + `\n<main id="main" class="custom-page">\n${fill(p.html, '')}\n</main>` + footer('')));
 fs.writeFileSync(path.join(OUT, 'site.js'), js);
+if (STORE) fs.writeFileSync(path.join(OUT, 'shop.html'), head({ title: `${STORE.label} | ${b.name}`, description: `Shop ${b.name} online${city ? ' in ' + city : ''}. Secure checkout, shipping and local pickup.`, canonical: '/shop.html', rel: '' }) + header('') + `\n<main id="main" class="shop-page">\n<div id="ds-store" data-key="${esc(STORE.key)}"><noscript>The shop needs JavaScript. Please call <a href="${tel(b.phone)}">${esc(b.phone)}</a>.</noscript></div>\n<script src="https://websites.datasparktech.com/assets/addons/store.js?v=${BUILD}" defer></script>\n</main>` + footer(''));
 if (ORDER) fs.writeFileSync(path.join(OUT, 'order.html'), head({ title: `${ORDER.label} | ${b.name}`, description: `Order online from ${b.name}${city ? ' in ' + city : ''}. Pay securely and pick a time that suits you.`, canonical: '/order.html', rel: '' }) + header('') + `\n<main id="main" class="order-page">\n<div id="ds-order" data-key="${esc(ORDER.key)}"><noscript>Online ordering needs JavaScript. Please call <a href="${tel(b.phone)}">${esc(b.phone)}</a>.</noscript></div>\n<script src="https://websites.datasparktech.com/assets/addons/ordering.js?v=${BUILD}" defer></script>\n</main>` + footer(''));
 cfg.services.forEach((x) => fs.writeFileSync(path.join(OUT, 'services', `${x.slug}.html`), servicePage(x)));
 
-const urls = [['/', '1.0'], ...cfg.services.map((x) => [`/services/${x.slug}.html`, '0.8']), ...custom.pages.map((p) => [`/${p.slug}.html`, '0.6']), ...(ORDER ? [['/order.html', '0.9']] : [])];
+const urls = [['/', '1.0'], ...cfg.services.map((x) => [`/services/${x.slug}.html`, '0.8']), ...custom.pages.map((p) => [`/${p.slug}.html`, '0.6']), ...(ORDER ? [['/order.html', '0.9']] : []), ...(STORE ? [['/shop.html', '0.9']] : [])];
 if (domain && !cfg.demo && !cfg.noindex) {
   fs.writeFileSync(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, pr]) => `  <url><loc>${esc(domain + u)}</loc><lastmod>${today}</lastmod><priority>${pr}</priority></url>`).join('\n')}\n</urlset>\n`);
 }

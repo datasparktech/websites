@@ -1680,6 +1680,7 @@
               h('button', { class: 'btn ghost sm', text: 'Edit content', onclick: function () { adminEdit(s, reload); } }),
               h('button', { class: 'btn ghost sm', text: 'AI assistant', title: 'Chat assistant add-on for this website', onclick: function () { assistantForm(s, c, reload); } }),
               h('button', { class: 'btn ghost sm', text: 'Online ordering', title: 'Restaurant ordering add-on: menu, online orders and payments for this website', onclick: function () { orderingForm(s); } }),
+              h('button', { class: 'btn ghost sm', text: 'Online store', title: 'Online store add-on: products, inventory, orders, returns and payments for this website', onclick: function () { storeForm(s); } }),
               s.repo ? h('button', { class: 'btn sm', text: '\u2728 Custom build with Claude', title: 'Chat with Claude to redesign this preview: custom layouts, pages and copy', onclick: function () { studio(s, c, reload); } }) : null,
               s.repo ? h('button', { class: 'btn ghost sm', text: 'Design style', onclick: function () { styleForm(s, reload); } }) : null,
               s.repo ? h('button', { class: 'btn ghost sm', text: 'Launch SEO', title: 'Set the real domain, allow Google to index it and add the Search Console tag', onclick: function () { seoForm(s, reload); } }) : null,
@@ -2593,6 +2594,17 @@
       }
 
       // restaurant ordering add-on: create the store, switch on the site's order page, open the owner app
+      // online store add-on: create the store, add the Shop page to the website, open the owner app
+      async function storeForm(s) {
+        var st = (await sb.from('st_stores').select('id,active,charges_enabled').eq('site_id', s.id).maybeSingle()).data;
+        var label = h('input', { value: 'Shop', maxlength: 30 });
+        var m = DS.modal('Online store: ' + s.name, h('div', {},
+          st ? h('p', {}, 'Store is ', h('b', { text: st.active ? 'on' : 'off' }), '. Payments: ', h('b', { text: st.charges_enabled ? 'connected' : 'not connected yet' }), '.') : h('p', { class: 'muted', text: 'This creates the online store for this client, adds a Shop page and menu link to their website and gives them the store dashboard in their portal (products, inventory, orders, returns). They connect their own Stripe account to get paid.' }),
+          s.repo ? null : h('p', { class: 'small', style: 'color:#b45309', text: 'This site has no GitHub repo, so the Shop page will not be added automatically.' }),
+          DS.field('Menu label on the website', label)),
+          [st ? h('a', { class: 'btn ghost', href: 'store.html', target: '_blank', text: 'Open store dashboard' }) : null,
+            h('button', { class: 'btn', text: st && st.active ? 'Update website page' : 'Turn on online store', onclick: async function (e) { e.target.disabled = true; try { var r = await callFn('store', { action: 'enable', site_id: s.id, label: label.value.trim() || 'Shop' }); toast(r.warning || 'Online store is on. The Shop page goes live after the site rebuilds.', !!r.warning); m.remove(); } catch (er) { e.target.disabled = false; DS.err(er); } } })]);
+      }
       async function orderingForm(s) {
         var st = (await sb.from('ro_stores').select('id,public_key,active,charges_enabled,accepting').eq('site_id', s.id).maybeSingle()).data;
         var label = h('input', { value: 'Order online', maxlength: 30 });

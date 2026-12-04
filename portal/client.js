@@ -48,14 +48,15 @@
       if (!sites.length) HIDE = HIDE.concat(['leads', 'start', 'health', 'assistant', 'edit', 'report', 'reviews', 'social', 'newsletter', 'invoicing', 'quotes']);
       var isPro = sites.some(function (s) { return s.plan === 'pro'; });
       var hasOrdering = siteIds.length ? ((await sb.from('ro_stores').select('id').in('site_id', siteIds).limit(1)).data || []).length > 0 : false;
+      var hasStore = siteIds.length ? ((await sb.from('st_stores').select('id').in('site_id', siteIds).limit(1)).data || []).length > 0 : false;
       var nav = DS.shell(root, prof, [
         { group: 'My website' }, { id: 'overview', label: sites.length ? 'My website' : 'Overview' }, { id: 'start', label: 'Get started' }, { id: 'health', label: 'Site health' }, { id: 'edit', label: 'Edit content' }, { id: 'files', label: 'Files' },
-        { group: 'Grow my business' }, { id: 'leads', label: 'Leads' }, hasOrdering ? { id: 'ordering', label: 'Online orders' } : null, { id: 'assistant', label: 'Chat assistant' }, { id: 'reviews', label: 'Review booster' }, { id: 'social', label: 'Social posts' },
+        { group: 'Grow my business' }, { id: 'leads', label: 'Leads' }, hasOrdering ? { id: 'ordering', label: 'Online orders' } : null, hasStore ? { id: 'store', label: 'Online store' } : null, { id: 'assistant', label: 'Chat assistant' }, { id: 'reviews', label: 'Review booster' }, { id: 'social', label: 'Social posts' },
         { id: 'newsletter', label: 'Newsletter', tag: isPro ? null : 'Pro' }, { id: 'invoicing', label: 'Invoice customers', tag: isPro ? null : 'Pro' }, { id: 'report', label: 'Monthly report' },
         { group: 'Billing & services' }, { id: 'services', label: 'Add services' }, { id: 'billing', label: 'Billing & plan' }, { id: 'quotes', label: 'Quotes' }, { id: 'domains', label: 'Domains' }, { id: 'hosting', label: 'Hosting' },
         { group: 'Account' }, { id: 'team', label: 'Team' }, { id: 'logins', label: 'My logins' }, { id: 'referrals', label: 'Refer & earn $50' }, { id: 'account', label: 'Ownership & account' },
         { group: 'Help' }, { id: 'requests', label: 'Requests & support' }, { id: 'help', label: 'Help' }
-      ].filter(function (n) { return n && (!n.id || HIDE.indexOf(n.id) < 0); }), function (id, main) { if (id === 'ordering') { location.href = 'ordering.html'; return; } return VIEWS[id](main); }, searchBox());
+      ].filter(function (n) { return n && (!n.id || HIDE.indexOf(n.id) < 0); }), function (id, main) { if (id === 'ordering') { location.href = 'ordering.html'; return; } if (id === 'store') { location.href = 'store.html'; return; } return VIEWS[id](main); }, searchBox());
       if (!sites.length && !location.hash) setTimeout(function () { nav.select(client.source === 'hosting' ? 'hosting' : 'domains'); }, 0);
 
       // ---------- search (requests, messages, support tickets; invoices + payments for owners/managers) ----------
