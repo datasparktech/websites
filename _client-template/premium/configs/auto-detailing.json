@@ -1,0 +1,164 @@
+{
+ "business": {
+  "name": "Gloss Lab Detailing",
+  "tagline": "Mobile and studio car detailing in Miami",
+  "description": "Gloss Lab Detailing offers interior and exterior detailing, paint correction and ceramic coating in Miami, mobile or at our studio.",
+  "phone": "(305) 555-0166",
+  "email": "hello@example.com",
+  "address": {
+   "street": "",
+   "city": "Miami",
+   "state": "FL",
+   "zip": ""
+  },
+  "showAddress": false,
+  "hours": [
+   {
+    "days": "Tue - Sat",
+    "time": "8:00 AM - 6:00 PM"
+   },
+   {
+    "days": "Sun - Mon",
+    "time": "Mobile by appointment"
+   }
+  ],
+  "yearFounded": null,
+  "badges": [],
+  "social": {
+   "google": "",
+   "facebook": "",
+   "instagram": "",
+   "yelp": ""
+  }
+ },
+ "site": {
+  "domain": "",
+  "primaryCta": "quote",
+  "ctaText": "Book a detail",
+  "logo": "",
+  "heroImage": "https://images.pexels.com/photos/29717775/pexels-photo-29717775.jpeg?auto=compress&cs=tinysrgb&w=1600",
+  "theme": {
+   "primary": "#c9a227",
+   "accent": "#e2bf4a",
+   "dark": "#060607",
+   "light": "#0b0b0d",
+   "font": "Inter"
+  },
+  "style": "clinic",
+  "motion": "rich"
+ },
+ "services": [],
+ "about": {
+  "heading": "",
+  "text": "",
+  "image": ""
+ },
+ "serviceAreas": [
+  "Miami",
+  "Coral Gables",
+  "Miami Beach",
+  "Doral",
+  "Aventura"
+ ],
+ "reviews": [],
+ "reviewSummary": {
+  "rating": 0,
+  "count": 0,
+  "source": "Google"
+ },
+ "gallery": [],
+ "faq": [],
+ "contactForm": {
+  "web3formsKey": "",
+  "portalKey": "",
+  "fields": [
+   "name",
+   "phone",
+   "email",
+   "service",
+   "message"
+  ]
+ },
+ "pro": {
+  "_note": "Pro plan only.",
+  "paymentLink": "",
+  "paymentLabel": "",
+  "bookingLink": "",
+  "bookingLabel": ""
+ },
+ "analytics": {
+  "googleAnalyticsId": ""
+ },
+ "credit": {
+  "text": "Premium template by DataSpark Tech",
+  "url": "https://websites.datasparktech.com/templates.html#premium"
+ },
+ "demo": true,
+ "seo": {
+  "title": "Gloss Lab Detailing | Miami, FL",
+  "description": "Gloss Lab Detailing offers interior and exterior detailing, paint correction and ceramic coating in Miami, mobile or at our studio.",
+  "businessType": "AutoWash",
+  "heroAlt": "Glossy yellow sports car"
+ },
+ "template": true,
+ "templateTier": "premium",
+ "templateLabel": "Gloss",
+ "templateIndustry": "Automotive",
+ "templateSlug": "auto-detailing",
+ "templateBlurb": "A sleek, dark luxury detailing site where foam washes off the hero car under your cursor, with 3D flip-card packages and a dull-vs-gloss slider.",
+ "templateFx": "Foam wash-off hero + shine slider",
+ "custom": {
+  "fonts": "family=Syne:wght@600;700;800&family=Inter:wght@400;500;600;700",
+  "servicesLabel": "Services",
+  "nav": [
+   {
+    "label": "Packages",
+    "href": "packages.html"
+   },
+   {
+    "label": "Ceramic coating",
+    "href": "ceramic.html"
+   },
+   {
+    "label": "Gallery",
+    "href": "gallery.html"
+   },
+   {
+    "label": "Book a detail",
+    "href": "book.html"
+   }
+  ],
+  "home": "<section class=\"p-hero p-hero--split\" data-home><div class=\"p-wrap p-hero__inner\"><div class=\"p-hero__copy\"><p class=\"p-chip\"><i aria-hidden=\"true\"></i>Mobile or studio</p><h1 class=\"p-h1 p-hero__title\"><span>Showroom shine,</span><span><em>every time.</em></span></h1><p class=\"p-lede\">Interior and exterior detailing, paint correction and ceramic coating for cars that deserve better. Wipe away the foam.</p><div class=\"p-btns\"><a class=\"p-btn p-btn--solid\" href=\"book.html\">Book a detail</a><a class=\"p-btn p-btn--line\" href=\"{{phone_link}}\">Call {{phone}}</a></div><ul class=p-trust><li>We come to you</li><li>Paint-safe products</li><li>Satisfaction guaranteed</li></ul></div><figure class=\"p-stage\" data-reveal=\"zoom\"><div class=\"p-stage__frame\" data-fx=\"wash\" data-tone=\"foam\"><img src=\"https://images.pexels.com/photos/29717775/pexels-photo-29717775.jpeg?auto=compress&cs=tinysrgb&w=1400\" srcset=\"https://images.pexels.com/photos/29717775/pexels-photo-29717775.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/29717775/pexels-photo-29717775.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/29717775/pexels-photo-29717775.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 92vw, 50vw\" alt=\"Glossy yellow sports car\" fetchpriority=\"high\" decoding=\"async\"></div><div class=\"p-badge\" aria-hidden=\"true\"><span>&#10024;</span><span><b>Wipe the foam</b><small>Move your cursor</small></span></div></figure></div></section>\n<section class=\"p-sec \"><div class=\"p-wrap\"><header class=\"p-head\" data-reveal><h2 class=\"p-h2\">Pick your package</h2><p class=\"p-lede\">Hover or tap a card for what is included.</p></header><div class=\"p-cards\" style=\"--cols:3\"><div class=\"p-flip\" tabindex=\"0\" data-reveal><div class=\"p-flip__in\"><div class=\"p-flip__f\"><img src=\"https://images.pexels.com/photos/6872176/pexels-photo-6872176.jpeg?auto=compress&cs=tinysrgb&w=800\" srcset=\"https://images.pexels.com/photos/6872176/pexels-photo-6872176.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/6872176/pexels-photo-6872176.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/6872176/pexels-photo-6872176.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 92vw, 33vw\" alt=\"Cleaning a luxury car\" loading=\"lazy\" decoding=\"async\"><span>Express</span></div><div class=\"p-flip__b\"><h3 class=\"p-h3\">Express</h3><p>Hand wash, wheels, tire shine, interior vacuum and wipe-down.</p><b>From $89</b></div></div></div><div class=\"p-flip\" tabindex=\"0\" data-reveal><div class=\"p-flip__in\"><div class=\"p-flip__f\"><img src=\"https://images.pexels.com/photos/17029940/pexels-photo-17029940.jpeg?auto=compress&cs=tinysrgb&w=800\" srcset=\"https://images.pexels.com/photos/17029940/pexels-photo-17029940.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/17029940/pexels-photo-17029940.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/17029940/pexels-photo-17029940.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 92vw, 33vw\" alt=\"Cleaning a car interior\" loading=\"lazy\" decoding=\"async\"><span>Signature</span></div><div class=\"p-flip__b\"><h3 class=\"p-h3\">Signature</h3><p>Express plus clay bar, sealant, deep interior and leather care.</p><b>From $229</b></div></div></div><div class=\"p-flip\" tabindex=\"0\" data-reveal><div class=\"p-flip__in\"><div class=\"p-flip__f\"><img src=\"https://images.pexels.com/photos/37809565/pexels-photo-37809565.jpeg?auto=compress&cs=tinysrgb&w=800\" srcset=\"https://images.pexels.com/photos/37809565/pexels-photo-37809565.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/37809565/pexels-photo-37809565.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/37809565/pexels-photo-37809565.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 92vw, 33vw\" alt=\"Polishing a car\" loading=\"lazy\" decoding=\"async\"><span>Correction</span></div><div class=\"p-flip__b\"><h3 class=\"p-h3\">Correction</h3><p>Machine polish to remove swirls, then a 6-month sealant.</p><b>From $549</b></div></div></div></div></div></section>\n<section class=\"p-sec p-sec--soft\"><div class=\"p-wrap\"><div class=\"p-split\"><div data-reveal=\"zoom\"><div class=\"p-compare\" data-compare data-label=\"Drag to compare before and after\" style=\"--before-filter:saturate(.4) brightness(.7) contrast(.75) blur(1.2px)\"><img src=\"https://images.pexels.com/photos/20381587/pexels-photo-20381587.jpeg?auto=compress&cs=tinysrgb&w=1400\" srcset=\"https://images.pexels.com/photos/20381587/pexels-photo-20381587.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/20381587/pexels-photo-20381587.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/20381587/pexels-photo-20381587.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 92vw, 50vw\" alt=\"Silver car with droplets\" loading=\"lazy\" decoding=\"async\"><img class=\"p-compare__before\" src=\"https://images.pexels.com/photos/20381587/pexels-photo-20381587.jpeg?auto=compress&cs=tinysrgb&w=1400\" srcset=\"https://images.pexels.com/photos/20381587/pexels-photo-20381587.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/20381587/pexels-photo-20381587.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/20381587/pexels-photo-20381587.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 92vw, 50vw\" alt=\"Silver car with droplets\" loading=\"lazy\" decoding=\"async\"><span class=\"p-compare__knob\" aria-hidden=\"true\"></span><span class=\"p-compare__tag p-compare__tag--l\">Dull</span><span class=\"p-compare__tag p-compare__tag--r\">Corrected</span></div></div><div data-reveal><h2 class=\"p-h2\" style=\"margin-bottom:18px\">Swirls out, gloss in</h2><p>Paint correction removes swirl marks and dullness so your paint reflects like glass.</p><ul class=p-ticks><li>Machine polishing</li><li>Swirl removal</li><li>Ceramic options</li><li>Interior protection</li></ul><p style=\"font-size:14px;opacity:.7\">Drag the handle to compare. Illustration made from one photo.</p></div></div></div></section>\n<section class=\"p-sec \"><div class=\"p-wrap\"><header class=\"p-head p-head--row\" data-reveal><div><h2 class=\"p-h2\">Recent details</h2></div><a class=\"p-more\" href=\"gallery.html\">Full gallery</a></header><div class=\"p-gallery\"><figure data-wipe><img src=\"https://images.pexels.com/photos/29717775/pexels-photo-29717775.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/29717775/pexels-photo-29717775.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/29717775/pexels-photo-29717775.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/29717775/pexels-photo-29717775.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Yellow sports car\" loading=\"lazy\" decoding=\"async\"><figcaption>Gloss finish</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/30564616/pexels-photo-30564616.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/30564616/pexels-photo-30564616.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/30564616/pexels-photo-30564616.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/30564616/pexels-photo-30564616.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Classic in foam\" loading=\"lazy\" decoding=\"async\"><figcaption>Foam bath</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/6872609/pexels-photo-6872609.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/6872609/pexels-photo-6872609.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/6872609/pexels-photo-6872609.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/6872609/pexels-photo-6872609.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Black car foam\" loading=\"lazy\" decoding=\"async\"><figcaption>Exterior wash</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/32667420/pexels-photo-32667420.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/32667420/pexels-photo-32667420.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/32667420/pexels-photo-32667420.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/32667420/pexels-photo-32667420.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Wheel droplets\" loading=\"lazy\" decoding=\"async\"><figcaption>Wheels</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/3892898/pexels-photo-3892898.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/3892898/pexels-photo-3892898.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/3892898/pexels-photo-3892898.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/3892898/pexels-photo-3892898.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"BMW hood\" loading=\"lazy\" decoding=\"async\"><figcaption>Paint care</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/17029940/pexels-photo-17029940.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/17029940/pexels-photo-17029940.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/17029940/pexels-photo-17029940.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/17029940/pexels-photo-17029940.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Interior\" loading=\"lazy\" decoding=\"async\"><figcaption>Interior</figcaption></figure></div></div></section>\n<section class=\"p-sec p-sec--soft\"><div class=\"p-wrap\"><header class=\"p-head\" data-reveal><h2 class=\"p-h2\">Owners say</h2></header><div class=\"p-quotes\"><figure class=\"p-quote\" data-reveal><span class=\"p-stars\" aria-label=\"5 out of 5\">&#9733;&#9733;&#9733;&#9733;&#9733;</span><blockquote>My black car has zero swirls now. It looks better than the day I bought it.</blockquote><figcaption>Sample client<small>Correction, Coral Gables</small></figcaption></figure><figure class=\"p-quote\" data-reveal><span class=\"p-stars\" aria-label=\"5 out of 5\">&#9733;&#9733;&#9733;&#9733;&#9733;</span><blockquote>They came to my office and detailed it in the parking lot.</blockquote><figcaption>Sample client<small>Signature, Brickell</small></figcaption></figure><figure class=\"p-quote\" data-reveal><span class=\"p-stars\" aria-label=\"5 out of 5\">&#9733;&#9733;&#9733;&#9733;&#9733;</span><blockquote>Ceramic coating makes washing so easy.</blockquote><figcaption>Sample client<small>Ceramic, Doral</small></figcaption></figure></div><p class=\"p-sample\">Sample reviews for this template. Your real Google reviews go here.</p></div></section>\n<section class=\"p-cta\"><img class=\"p-cta__bg\" src=\"https://images.pexels.com/photos/20381587/pexels-photo-20381587.jpeg?auto=compress&cs=tinysrgb&w=1600\" srcset=\"https://images.pexels.com/photos/20381587/pexels-photo-20381587.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/20381587/pexels-photo-20381587.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/20381587/pexels-photo-20381587.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"100vw\" alt=\"Silver car\" loading=\"lazy\" decoding=\"async\"><div class=\"p-wrap\" data-reveal><h2 class=\"p-h2\">Ready to fall in love with your car again?</h2><p class=\"p-lede\">Book a detail at your place or our studio.</p><div class=\"p-btns\"><a class=\"p-btn p-btn--solid\" href=\"book.html\">Book a detail</a><a class=\"p-btn p-btn--line\" href=\"{{phone_link}}\">Call {{phone}}</a></div></div></section>\n<span data-sticky-cta data-href=\"book.html\" data-label=\"Book a detail\" hidden></span>",
+  "pages": [
+   {
+    "slug": "packages",
+    "title": "Car detailing packages in Miami",
+    "description": "Car detailing packages and prices in Miami.",
+    "nav": false,
+    "html": "<section class=\"p-phead\"><img class=\"p-phead__bg\" src=\"https://images.pexels.com/photos/6872176/pexels-photo-6872176.jpeg?auto=compress&cs=tinysrgb&w=1600\" srcset=\"https://images.pexels.com/photos/6872176/pexels-photo-6872176.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/6872176/pexels-photo-6872176.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/6872176/pexels-photo-6872176.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"100vw\" alt=\"Detailing\" fetchpriority=\"high\" decoding=\"async\"><div class=\"p-wrap\"><nav class=\"p-crumbs\" aria-label=\"Breadcrumb\"><a href=\"index.html\">Home</a> / <span>Packages</span></nav><h1 class=\"p-h1\">Detailing packages</h1><p class=\"p-lede\">Every package includes paint-safe products and careful hand work.</p></div></section><section class=\"p-sec \"><div class=\"p-wrap\"><header class=\"p-head\" data-reveal><h2 class=\"p-h2\">Packages and add-ons</h2></header><div data-tabs><div class=\"p-tabs\" role=\"tablist\"><button type=\"button\" role=\"tab\" aria-selected=\"true\" aria-controls=\"m7274-0\">Packages</button><button type=\"button\" role=\"tab\" aria-selected=\"false\" aria-controls=\"m7274-1\">Add-ons</button></div><div class=\"p-panel is-on\" id=\"m7274-0\" role=\"tabpanel\"><div class=\"p-menu\"><div class=\"p-menu__item\"><b>Express</b><span>From $89</span><p>Hand wash, wheels, tire shine, vacuum and wipe-down.</p></div><div class=\"p-menu__item\"><b>Signature</b><span>From $229</span><p>Express plus clay bar, sealant, deep interior.</p></div><div class=\"p-menu__item\"><b>Correction</b><span>From $549</span><p>Swirl removal polish plus sealant.</p></div></div></div><div class=\"p-panel\" id=\"m7274-1\" role=\"tabpanel\" hidden><div class=\"p-menu\"><div class=\"p-menu__item\"><b>Engine bay</b><span>$49</span><p>Degreased and dressed.</p></div><div class=\"p-menu__item\"><b>Headlight restore</b><span>$79</span><p>Clear, bright lenses.</p></div><div class=\"p-menu__item\"><b>Pet hair removal</b><span>$39</span><p>Every last hair.</p></div><div class=\"p-menu__item\"><b>Odor treatment</b><span>$59</span><p>Ozone treatment.</p></div></div></div></div></div></section>"
+   },
+   {
+    "slug": "ceramic",
+    "title": "Ceramic coating in Miami",
+    "description": "Ceramic coating for cars in Miami.",
+    "nav": false,
+    "html": "<section class=\"p-phead\"><img class=\"p-phead__bg\" src=\"https://images.pexels.com/photos/3892898/pexels-photo-3892898.jpeg?auto=compress&cs=tinysrgb&w=1600\" srcset=\"https://images.pexels.com/photos/3892898/pexels-photo-3892898.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/3892898/pexels-photo-3892898.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/3892898/pexels-photo-3892898.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"100vw\" alt=\"BMW hood with droplets\" fetchpriority=\"high\" decoding=\"async\"><div class=\"p-wrap\"><nav class=\"p-crumbs\" aria-label=\"Breadcrumb\"><a href=\"index.html\">Home</a> / <span>Ceramic coating</span></nav><h1 class=\"p-h1\">Ceramic coating</h1><p class=\"p-lede\">Years of gloss and protection from sun, salt and rain.</p></div></section><section class=\"p-sec \"><div class=\"p-wrap\"><div class=\"p-cards\" style=\"--cols:3\" data-stagger><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#9728;</span><h3 class=\"p-h3\">UV protection</h3><p>Guards paint against fading from the Florida sun.</p></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#128167;</span><h3 class=\"p-h3\">Hydrophobic</h3><p>Water beads and rolls off.</p></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#10024;</span><h3 class=\"p-h3\">Deep gloss</h3><p>A glassy finish that lasts.</p></div></div></div></section>\n<section class=\"p-sec p-sec--dark\"><div class=\"p-wrap\"><header class=\"p-head\" data-reveal><h2 class=\"p-h2\">How we coat</h2></header><div class=\"p-steps\" style=\"--n:4\"><div class=\"p-steps__line\" aria-hidden=\"true\"><span></span></div><ol><li data-reveal><span class=\"p-steps__n\">1</span><h3>Wash and decon</h3><p>Every contaminant removed.</p></li><li data-reveal><span class=\"p-steps__n\">2</span><h3>Correct</h3><p>Paint polished smooth.</p></li><li data-reveal><span class=\"p-steps__n\">3</span><h3>Coat</h3><p>Applied panel by panel.</p></li><li data-reveal><span class=\"p-steps__n\">4</span><h3>Cure</h3><p>Left to bond and harden.</p></li></ol></div></div></section>"
+   },
+   {
+    "slug": "gallery",
+    "title": "Detailing gallery",
+    "description": "Recent car detailing work in Miami.",
+    "nav": false,
+    "html": "<section class=\"p-phead\"><img class=\"p-phead__bg\" src=\"https://images.pexels.com/photos/29717775/pexels-photo-29717775.jpeg?auto=compress&cs=tinysrgb&w=1600\" srcset=\"https://images.pexels.com/photos/29717775/pexels-photo-29717775.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/29717775/pexels-photo-29717775.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/29717775/pexels-photo-29717775.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"100vw\" alt=\"Sports car\" fetchpriority=\"high\" decoding=\"async\"><div class=\"p-wrap\"><nav class=\"p-crumbs\" aria-label=\"Breadcrumb\"><a href=\"index.html\">Home</a> / <span>Gallery</span></nav><h1 class=\"p-h1\">Gallery</h1><p class=\"p-lede\">Recent work from the studio and the road.</p></div></section><section class=\"p-sec \"><div class=\"p-wrap\"><div class=\"p-gallery\"><figure data-wipe><img src=\"https://images.pexels.com/photos/29717775/pexels-photo-29717775.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/29717775/pexels-photo-29717775.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/29717775/pexels-photo-29717775.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/29717775/pexels-photo-29717775.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Sports car\" loading=\"lazy\" decoding=\"async\"><figcaption>Gloss</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/30564616/pexels-photo-30564616.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/30564616/pexels-photo-30564616.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/30564616/pexels-photo-30564616.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/30564616/pexels-photo-30564616.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Foam\" loading=\"lazy\" decoding=\"async\"><figcaption>Foam bath</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/6872609/pexels-photo-6872609.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/6872609/pexels-photo-6872609.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/6872609/pexels-photo-6872609.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/6872609/pexels-photo-6872609.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Black car\" loading=\"lazy\" decoding=\"async\"><figcaption>Exterior</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/32667420/pexels-photo-32667420.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/32667420/pexels-photo-32667420.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/32667420/pexels-photo-32667420.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/32667420/pexels-photo-32667420.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Wheel\" loading=\"lazy\" decoding=\"async\"><figcaption>Wheels</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/3892898/pexels-photo-3892898.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/3892898/pexels-photo-3892898.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/3892898/pexels-photo-3892898.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/3892898/pexels-photo-3892898.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Hood\" loading=\"lazy\" decoding=\"async\"><figcaption>Paint</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/17029940/pexels-photo-17029940.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/17029940/pexels-photo-17029940.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/17029940/pexels-photo-17029940.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/17029940/pexels-photo-17029940.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Interior\" loading=\"lazy\" decoding=\"async\"><figcaption>Interior</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/35828149/pexels-photo-35828149.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/35828149/pexels-photo-35828149.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/35828149/pexels-photo-35828149.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/35828149/pexels-photo-35828149.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Classic yellow car\" loading=\"lazy\" decoding=\"async\"><figcaption>Classic</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/12397895/pexels-photo-12397895.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/12397895/pexels-photo-12397895.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/12397895/pexels-photo-12397895.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/12397895/pexels-photo-12397895.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Mercedes wash\" loading=\"lazy\" decoding=\"async\"><figcaption>Wash</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/20042048/pexels-photo-20042048.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/20042048/pexels-photo-20042048.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/20042048/pexels-photo-20042048.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/20042048/pexels-photo-20042048.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Products\" loading=\"lazy\" decoding=\"async\"><figcaption>Studio</figcaption></figure></div></div></section>"
+   },
+   {
+    "slug": "book",
+    "title": "Book a car detail",
+    "description": "Book car detailing in Miami.",
+    "nav": false,
+    "html": "<section class=\"p-phead\"><img class=\"p-phead__bg\" src=\"https://images.pexels.com/photos/6872176/pexels-photo-6872176.jpeg?auto=compress&cs=tinysrgb&w=1600\" srcset=\"https://images.pexels.com/photos/6872176/pexels-photo-6872176.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/6872176/pexels-photo-6872176.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/6872176/pexels-photo-6872176.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"100vw\" alt=\"Detailing\" fetchpriority=\"high\" decoding=\"async\"><div class=\"p-wrap\"><nav class=\"p-crumbs\" aria-label=\"Breadcrumb\"><a href=\"index.html\">Home</a> / <span>Book a detail</span></nav><h1 class=\"p-h1\">Book a detail</h1><p class=\"p-lede\">Pick a package, tell us about your car and choose where.</p></div></section><section class=\"p-sec p-sec--soft\"><div class=\"p-wrap\"><div class=\"p-qwrap\"><form class=\"p-qform\" data-quote data-pk=\"{{portal_key}}\" data-thanks=\"thanks.html\" data-kind=\"booking request\" data-title=\"Detailing booking\" data-main=\"svc\" novalidate><input type=\"text\" name=\"_hp\" class=\"hp\" tabindex=\"-1\" autocomplete=\"off\" aria-hidden=\"true\" style=\"position:absolute;left:-9999px\"><div class=\"p-qbar\" aria-hidden=\"true\"><span></span></div><ol class=\"p-qsteps\" style=\"--qn:4\"><li class=is-on>Package</li><li>Car</li><li>Where</li><li>Contact</li></ol><fieldset class=\"p-qpane is-on\" data-require=\"svc\" data-msg=\"Pick at least one option.\"><legend>Pick a package</legend><div class=\"p-opts\"><label class=\"p-opt\"><input type=\"radio\" name=\"svc\" value=\"Express\" data-label=\"Package\"><span>Express</span></label><label class=\"p-opt\"><input type=\"radio\" name=\"svc\" value=\"Signature\" data-label=\"Package\"><span>Signature</span></label><label class=\"p-opt\"><input type=\"radio\" name=\"svc\" value=\"Correction\" data-label=\"Package\"><span>Correction</span></label><label class=\"p-opt\"><input type=\"radio\" name=\"svc\" value=\"Ceramic coating\" data-label=\"Package\"><span>Ceramic coating</span></label></div></fieldset><fieldset class=\"p-qpane\"><legend>About your car</legend><div class=\"p-qrow\"><span class=\"p-qlabel\">Vehicle</span><div class=\"p-pills\"><label><input type=\"radio\" name=\"size\" value=\"Coupe or sedan\" data-label=\"Vehicle\"><span>Coupe or sedan</span></label><label><input type=\"radio\" name=\"size\" value=\"SUV\" data-label=\"Vehicle\"><span>SUV</span></label><label><input type=\"radio\" name=\"size\" value=\"Truck\" data-label=\"Vehicle\"><span>Truck</span></label><label><input type=\"radio\" name=\"size\" value=\"Van\" data-label=\"Vehicle\"><span>Van</span></label></div></div><div class=\"p-opts\"><label class=\"p-opt\"><input type=\"checkbox\" name=\"addons\" value=\"Engine bay\" data-label=\"Add-ons\"><span>Engine bay</span></label><label class=\"p-opt\"><input type=\"checkbox\" name=\"addons\" value=\"Headlight restore\" data-label=\"Add-ons\"><span>Headlight restore</span></label><label class=\"p-opt\"><input type=\"checkbox\" name=\"addons\" value=\"Pet hair removal\" data-label=\"Add-ons\"><span>Pet hair removal</span></label><label class=\"p-opt\"><input type=\"checkbox\" name=\"addons\" value=\"Odor treatment\" data-label=\"Add-ons\"><span>Odor treatment</span></label></div></fieldset><fieldset class=\"p-qpane\"><legend>Where and when?</legend><div class=\"p-qrow\"><span class=\"p-qlabel\">Location</span><div class=\"p-pills\"><label><input type=\"radio\" name=\"where\" value=\"Come to me\" data-label=\"Location\"><span>Come to me</span></label><label><input type=\"radio\" name=\"where\" value=\"Your studio\" data-label=\"Location\"><span>Your studio</span></label></div></div><label class=\"p-field\">Preferred date<input name=\"date\" type=\"date\" placeholder=\"\" data-label=\"Preferred date\"></label></fieldset><fieldset class=\"p-qpane\"><legend>How do we reach you?</legend><label class=\"p-field\">Name<input name=\"name\" autocomplete=\"name\"></label><div class=\"p-two\"><label class=\"p-field\">Phone<input name=\"phone\" type=\"tel\" autocomplete=\"tel\" inputmode=\"tel\"></label><label class=\"p-field\">Email<input name=\"email\" type=\"email\" autocomplete=\"email\"></label></div><p class=\"p-qhint\">A phone number or email is enough. We never share your details.</p></fieldset><p class=\"p-qerr\" role=\"status\" aria-live=\"polite\"></p><div class=\"p-qnav\"><button type=\"button\" class=\"p-btn p-back\" data-back hidden>Back</button><button type=\"button\" class=\"p-btn p-btn--solid\" data-next>Next</button><button type=\"submit\" class=\"p-btn p-btn--solid\" data-send hidden>Request my booking</button></div></form><aside class=\"p-qsum\"><div class=\"p-qsum__card\"><h3>Your detail</h3><dl><div><dt>Package</dt><dd data-sum=\"svc\" data-empty=\"Pick a package\">Pick a package</dd></div><div><dt>Vehicle</dt><dd data-sum=\"size\" data-empty=\"Not set yet\">Not set yet</dd></div><div><dt>Where</dt><dd data-sum=\"where\" data-empty=\"Not set yet\">Not set yet</dd></div></dl><p style=\"margin:16px 0 0;font-size:14px;opacity:.75\">Free, with no obligation.</p></div><div class=\"p-qsum__call\"><span>Rather talk?</span><a href=\"{{phone_link}}\">{{phone}}</a></div></aside></div></div></section>"
+   }
+  ],
+  "servicePages": {}
+ }
+}

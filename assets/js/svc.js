@@ -22,7 +22,7 @@
       var shown = picked.dataset && picked.dataset.price ? parseFloat(picked.dataset.price) : undefined;
       var at = consentAt || new Date(), btn = buy.querySelector('button[type=submit]'), old = btn.innerHTML;
       btn.disabled = true; btn.textContent = 'Opening secure checkout...'; say(buy, '');
-      fetch(PAY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'pay_checkout', item: item, biz: buy.biz.value.trim(), email: buy.email.value.trim(), agree: true, from: buy.dataset.from, shown_price: shown,
+      fetch(PAY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'pay_checkout', item: item, biz: buy.biz.value.trim(), email: buy.email.value.trim(), agree: true, from: buy.dataset.from, shown_price: shown, template: buy.template ? buy.template.value : undefined,
         consent: { ref: 'DS-' + at.toISOString().replace(/\D/g, '').slice(0, 14), terms: 'DataSpark Terms & Conditions', at: at.toISOString(), page: location.href.split('?')[0] } }) })
         .then(function (r) { return r.json(); })
         .then(function (j) { if (j.price_changed) { var e = new Error(j.error); e.changed = true; throw e; } if (!j.url) throw new Error(j.error || 'Checkout could not be started.'); location.href = j.url; })

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" class="s-clinic">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thank you | Juniper &amp; Gold Photography</title>
+<meta name="description" content="We&#39;ll get back to you shortly. Need help now? Call (828) 555-0114.">
+<meta name="robots" content="noindex">
+
+
+<meta name="theme-color" content="#161514">
+<meta property="og:site_name" content="Juniper &amp; Gold Photography">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Thank you | Juniper &amp; Gold Photography">
+<meta property="og:description" content="We&#39;ll get back to you shortly. Need help now? Call (828) 555-0114.">
+<meta property="og:type" content="website">
+
+<meta property="og:image" content="https://images.pexels.com/photos/30453001/pexels-photo-30453001.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1600"><meta name="twitter:card" content="summary_large_image">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=mx8b65zj">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/custom.css?v=mx8b65zj">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"ProfessionalService","@id":"/#business","name":"Juniper & Gold Photography","description":"Juniper & Gold Photography captures weddings, elopements and portraits in Asheville and the Blue Ridge Mountains.","telephone":"(828) 555-0114","email":"hello@example.com","image":"https://images.pexels.com/photos/30453001/pexels-photo-30453001.jpeg?auto=compress&cs=tinysrgb&w=1600","address":{"@type":"PostalAddress","addressLocality":"Asheville","addressRegion":"NC","postalCode":"","addressCountry":"US"},"areaServed":[{"@type":"City","name":"Asheville"},{"@type":"City","name":"Blue Ridge Mountains"},{"@type":"City","name":"Destination"}],"sameAs":[]}]}</script>
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="demo-bar">Premium template: <b>Aperture</b>. Sample business, real design. <a href="https://websites.datasparktech.com/templates.html#buy-photographer">Get this template</a></div>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="index.html"><span>Juniper &amp; Gold Photography</span></a>
+    <nav class="links" aria-label="Main">
+      <a href="portfolio.html">Portfolio</a><a href="packages.html">Packages</a><a href="about.html">About</a><a href="inquire.html">Inquire</a>
+    </nav>
+    <a class="btn btn-main call" href="tel:+18285550114">(828) 555-0114</a>
+  </div>
+</header>
+<main id="main"><section class="page-hero"><div class="wrap narrow">
+  <h1>Thanks, we got your message.</h1>
+  <p class="lead">We'll get back to you shortly. Need help now? Call <a href="tel:+18285550114">(828) 555-0114</a>.</p>
+  <div class="ctas"><a class="btn btn-main" href="index.html">Back to home</a><a class="btn btn-alt" href="tel:+18285550114">Call (828) 555-0114</a></div>
+</div></section></main>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <p class="foot-name">Juniper &amp; Gold Photography</p>
+      <p>Wedding and portrait photographer in Asheville</p>
+      <p><a href="tel:+18285550114">(828) 555-0114</a><br><a href="mailto:hello@example.com">hello@example.com</a></p>
+      <p>Serving Asheville, NC and nearby</p>
+    </div>
+    
+    <div><p class="foot-h">Explore</p><ul><li><a href="portfolio.html">Portfolio</a></li><li><a href="packages.html">Packages</a></li><li><a href="about.html">About</a></li><li><a href="inquire.html">Inquire</a></li></ul></div>
+    <div><p class="foot-h">Hours</p><ul><li>Studio: By appointment</li></ul></div>
+  </div>
+  <div class="wrap fine">
+    <span>&copy; 2026 Juniper &amp; Gold Photography</span>
+    <a href="https://websites.datasparktech.com/templates.html#premium">Premium template by DataSpark Tech</a>
+  </div>
+</footer>
+<div class="mobile-bar">
+  <a class="btn btn-main" href="tel:+18285550114">Call now</a>
+  <a class="btn btn-alt" href="index.html#contact">Check my date</a>
+</div>
+<script src="site.js?v=mx8b65zj" defer></script>
+<script type="module" src="assets/custom.js?v=mx8b65zj"></script>
+<script>
+document.querySelectorAll('form[data-portal],form[data-demo]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();
+var note=f.querySelector('.form-note'),btn=f.querySelector('button[type=submit]');
+if(f.dataset.demo){note.textContent='This is a demo website, so the form is turned off. Your real site sends inquiries straight to you.';return;}
+var v=function(n){var el=f.elements[n];return el?el.value.trim():''};
+if(!v('phone')&&!v('email')){note.textContent='Add a phone number or email so we can reach you.';return;}
+btn.disabled=true;note.textContent='Sending...';
+fetch('https://toptsrkvtjckqjeiplfa.supabase.co/functions/v1/intake',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'site',key:f.dataset.portal,_hp:v('_hp'),name:v('name'),phone:v('phone'),email:v('email'),service:v('service'),message:v('message'),page:location.pathname})})
+.then(function(r){if(!r.ok)throw 0;location.href=f.dataset.thanks;}).catch(function(){btn.disabled=false;note.textContent='That did not send. Please call us instead.';});});});
+</script>
+
+
+</body>
+</html>

@@ -1,0 +1,160 @@
+{
+ "business": {
+  "name": "Ironclad Strength Co.",
+  "tagline": "Strength gym in Chicago",
+  "description": "Ironclad Strength Co. is a Chicago strength gym with coached classes, open gym and personal training.",
+  "phone": "(312) 555-0174",
+  "email": "hello@example.com",
+  "address": {
+   "street": "",
+   "city": "Chicago",
+   "state": "IL",
+   "zip": ""
+  },
+  "showAddress": false,
+  "hours": [
+   {
+    "days": "Mon - Fri",
+    "time": "5:00 AM - 10:00 PM"
+   },
+   {
+    "days": "Sat - Sun",
+    "time": "7:00 AM - 7:00 PM"
+   }
+  ],
+  "yearFounded": null,
+  "badges": [],
+  "social": {
+   "google": "",
+   "facebook": "",
+   "instagram": "",
+   "yelp": ""
+  }
+ },
+ "site": {
+  "domain": "",
+  "primaryCta": "quote",
+  "ctaText": "Start a free week",
+  "logo": "",
+  "heroImage": "https://images.pexels.com/photos/17959564/pexels-photo-17959564.jpeg?auto=compress&cs=tinysrgb&w=1600",
+  "theme": {
+   "primary": "#d4ff3a",
+   "accent": "#d4ff3a",
+   "dark": "#060606",
+   "light": "#0c0c0c",
+   "font": "Inter"
+  },
+  "style": "clinic",
+  "motion": "rich"
+ },
+ "services": [],
+ "about": {
+  "heading": "",
+  "text": "",
+  "image": ""
+ },
+ "serviceAreas": [
+  "Chicago"
+ ],
+ "reviews": [],
+ "reviewSummary": {
+  "rating": 0,
+  "count": 0,
+  "source": "Google"
+ },
+ "gallery": [],
+ "faq": [],
+ "contactForm": {
+  "web3formsKey": "",
+  "portalKey": "",
+  "fields": [
+   "name",
+   "phone",
+   "email",
+   "service",
+   "message"
+  ]
+ },
+ "pro": {
+  "_note": "Pro plan only.",
+  "paymentLink": "",
+  "paymentLabel": "",
+  "bookingLink": "",
+  "bookingLabel": ""
+ },
+ "analytics": {
+  "googleAnalyticsId": ""
+ },
+ "credit": {
+  "text": "Premium template by DataSpark Tech",
+  "url": "https://websites.datasparktech.com/templates.html#premium"
+ },
+ "demo": true,
+ "seo": {
+  "title": "Ironclad Strength Co. | Chicago, IL",
+  "description": "Ironclad Strength Co. is a Chicago strength gym with coached classes, open gym and personal training.",
+  "businessType": "ExerciseGym",
+  "heroAlt": "Man doing dumbbell curls"
+ },
+ "template": true,
+ "templateTier": "premium",
+ "templateLabel": "Ironclad",
+ "templateIndustry": "Health",
+ "templateSlug": "fitness",
+ "templateBlurb": "A loud, high-energy gym site with a 3D chrome dumbbell that turns with scroll and the cursor, a live class timetable and membership tiers.",
+ "templateFx": "3D chrome dumbbell",
+ "custom": {
+  "fonts": "family=Bebas+Neue&family=Inter:wght@400;500;600;700;800",
+  "servicesLabel": "Services",
+  "nav": [
+   {
+    "label": "Classes",
+    "href": "classes.html"
+   },
+   {
+    "label": "Membership",
+    "href": "membership.html"
+   },
+   {
+    "label": "Gallery",
+    "href": "gallery.html"
+   },
+   {
+    "label": "Start free",
+    "href": "join.html"
+   }
+  ],
+  "home": "<section class=\"p-hero p-hero--split\" data-home><div class=\"p-wrap p-hero__inner\"><div class=\"p-hero__copy\"><p class=\"p-chip\"><i aria-hidden=\"true\"></i>First week free</p><h1 class=\"p-h1 p-hero__title\"><span>Get</span><span><em>strong.</em></span><span>Stay strong.</span></h1><p class=\"p-lede\">Coached strength classes, open gym and personal training in the West Loop. Grab the dumbbell.</p><div class=\"p-btns\"><a class=\"p-btn p-btn--solid\" href=\"join.html\">Start a free week</a><a class=\"p-btn p-btn--line\" href=\"{{phone_link}}\">Call {{phone}}</a></div><ul class=p-trust><li>Coached classes</li><li>Open gym 5 AM to 10 PM</li><li>No long contracts</li></ul></div><figure class=\"p-stage\" data-reveal=\"zoom\"><div class=\"p-stage__frame\" data-fx=\"dumbbell\"  style=\"--stage-ar:1 / 1\"> </div></figure></div></section>\n<section class=\"p-marquee\" aria-label=\"What we offer\"><div class=\"p-marquee__track\"><div class=\"p-marquee__run\"><span>Strength</span><i aria-hidden=\"true\"></i><span>Conditioning</span><i aria-hidden=\"true\"></i><span>Open gym</span><i aria-hidden=\"true\"></i><span>Personal training</span><i aria-hidden=\"true\"></i><span>Olympic lifting</span><i aria-hidden=\"true\"></i><span>Mobility</span><i aria-hidden=\"true\"></i><span>Kettlebells</span><i aria-hidden=\"true\"></i></div><div class=\"p-marquee__run\" aria-hidden=\"true\"><span>Strength</span><i aria-hidden=\"true\"></i><span>Conditioning</span><i aria-hidden=\"true\"></i><span>Open gym</span><i aria-hidden=\"true\"></i><span>Personal training</span><i aria-hidden=\"true\"></i><span>Olympic lifting</span><i aria-hidden=\"true\"></i><span>Mobility</span><i aria-hidden=\"true\"></i><span>Kettlebells</span><i aria-hidden=\"true\"></i></div></div></section>\n<section class=\"p-sec \"><div class=\"p-wrap\"><header class=\"p-head\" data-reveal><h2 class=\"p-h2\">This week's classes</h2><p class=\"p-lede\">Coached sessions for every level. Book from the app.</p></header><div style=\"overflow-x:auto\" data-reveal><table class=\"p-sched\"><thead><tr><th scope=\"col\"></th><th scope=\"col\">Mon</th><th scope=\"col\">Tue</th><th scope=\"col\">Wed</th><th scope=\"col\">Thu</th><th scope=\"col\">Fri</th><th scope=\"col\">Sat</th></tr></thead><tbody><tr><th scope=\"row\">6:00 AM</th><td><b>Strength</b>Barbell basics</td><td><b>Conditioning</b>Engine</td><td><b>Strength</b>Lower body</td><td><b>Conditioning</b>Engine</td><td><b>Strength</b>Upper body</td><td><b>Community WOD</b>All levels</td></tr><tr><th scope=\"row\">12:00 PM</th><td><b>Express</b>45 minutes</td><td><b>Mobility</b>Recover</td><td><b>Express</b>45 minutes</td><td><b>Mobility</b>Recover</td><td><b>Express</b>45 minutes</td><td></td></tr><tr><th scope=\"row\">6:00 PM</th><td><b>Strength</b>Lower body</td><td><b>Oly lifting</b>Technique</td><td><b>Strength</b>Upper body</td><td><b>Kettlebell</b>Flow</td><td><b>Conditioning</b>Partner</td><td></td></tr></tbody></table></div></div></section>\n<section class=\"p-sec p-sec--soft\"><div class=\"p-wrap\"><header class=\"p-head\" data-reveal><h2 class=\"p-h2\">Inside the gym</h2></header><div class=\"p-gallery\"><figure data-wipe><img src=\"https://images.pexels.com/photos/32610333/pexels-photo-32610333.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/32610333/pexels-photo-32610333.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/32610333/pexels-photo-32610333.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/32610333/pexels-photo-32610333.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Gym with kettlebells\" loading=\"lazy\" decoding=\"async\"><figcaption>Fully equipped</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/29259727/pexels-photo-29259727.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/29259727/pexels-photo-29259727.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/29259727/pexels-photo-29259727.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/29259727/pexels-photo-29259727.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Barbell squats\" loading=\"lazy\" decoding=\"async\"><figcaption>Barbell classes</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/9644820/pexels-photo-9644820.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/9644820/pexels-photo-9644820.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/9644820/pexels-photo-9644820.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/9644820/pexels-photo-9644820.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Chalking hands\" loading=\"lazy\" decoding=\"async\"><figcaption>Focus</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/4853254/pexels-photo-4853254.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/4853254/pexels-photo-4853254.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/4853254/pexels-photo-4853254.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/4853254/pexels-photo-4853254.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Lifting together\" loading=\"lazy\" decoding=\"async\"><figcaption>Community</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/6551441/pexels-photo-6551441.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/6551441/pexels-photo-6551441.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/6551441/pexels-photo-6551441.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/6551441/pexels-photo-6551441.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Rowing\" loading=\"lazy\" decoding=\"async\"><figcaption>Conditioning</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/40371849/pexels-photo-40371849.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/40371849/pexels-photo-40371849.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/40371849/pexels-photo-40371849.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/40371849/pexels-photo-40371849.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Gym machines\" loading=\"lazy\" decoding=\"async\"><figcaption>Open gym</figcaption></figure></div></div></section>\n<section class=\"p-sec \"><div class=\"p-wrap\"><header class=\"p-head p-head--row\" data-reveal><div><h2 class=\"p-h2\">Membership</h2><p class=\"p-lede\">Simple monthly plans. No long contracts.</p></div><a class=\"p-more\" href=\"membership.html\">Compare plans</a></header><div class=\"p-cards\" style=\"--cols:3\" data-stagger><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#9889;</span><h3 class=\"p-h3\">Open gym</h3><p>Unlimited open gym access, 5 AM to 10 PM.</p><span class=\"p-card__price\">$69/month</span></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#127947;</span><h3 class=\"p-h3\">Unlimited classes</h3><p>Every coached class plus open gym.</p><span class=\"p-card__price\">$149/month</span></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#11088;</span><h3 class=\"p-h3\">Personal training</h3><p>Four 1:1 sessions plus unlimited classes.</p><span class=\"p-card__price\">$349/month</span></div></div></div></section>\n<section class=\"p-sec p-sec--soft\"><div class=\"p-wrap\"><header class=\"p-head\" data-reveal><h2 class=\"p-h2\">Members say</h2></header><div class=\"p-quotes\"><figure class=\"p-quote\" data-reveal><span class=\"p-stars\" aria-label=\"5 out of 5\">&#9733;&#9733;&#9733;&#9733;&#9733;</span><blockquote>Deadlifted twice my bodyweight after a year. The coaching is next level.</blockquote><figcaption>Sample member<small>Unlimited classes</small></figcaption></figure><figure class=\"p-quote\" data-reveal><span class=\"p-stars\" aria-label=\"5 out of 5\">&#9733;&#9733;&#9733;&#9733;&#9733;</span><blockquote>No ego, just people getting stronger together.</blockquote><figcaption>Sample member<small>Open gym</small></figcaption></figure><figure class=\"p-quote\" data-reveal><span class=\"p-stars\" aria-label=\"5 out of 5\">&#9733;&#9733;&#9733;&#9733;&#9733;</span><blockquote>The 6 AM crew got me consistent for the first time.</blockquote><figcaption>Sample member<small>Morning classes</small></figcaption></figure></div><p class=\"p-sample\">Sample reviews for this template. Your real Google reviews go here.</p></div></section>\n<section class=\"p-cta\"><img class=\"p-cta__bg\" src=\"https://images.pexels.com/photos/2261477/pexels-photo-2261477.jpeg?auto=compress&cs=tinysrgb&w=1600\" srcset=\"https://images.pexels.com/photos/2261477/pexels-photo-2261477.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/2261477/pexels-photo-2261477.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/2261477/pexels-photo-2261477.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"100vw\" alt=\"Barbell\" loading=\"lazy\" decoding=\"async\"><div class=\"p-wrap\" data-reveal><h2 class=\"p-h2\">Your first week is on us</h2><p class=\"p-lede\">Try any class, use open gym and meet the coaches. No commitment.</p><div class=\"p-btns\"><a class=\"p-btn p-btn--solid\" href=\"join.html\">Start a free week</a><a class=\"p-btn p-btn--line\" href=\"{{phone_link}}\">Call {{phone}}</a></div></div></section>\n<span data-sticky-cta data-href=\"join.html\" data-label=\"Start a free week\" hidden></span>",
+  "pages": [
+   {
+    "slug": "classes",
+    "title": "Strength classes in Chicago",
+    "description": "Coached strength and conditioning classes in Chicago.",
+    "nav": false,
+    "html": "<section class=\"p-phead\"><img class=\"p-phead__bg\" src=\"https://images.pexels.com/photos/29259727/pexels-photo-29259727.jpeg?auto=compress&cs=tinysrgb&w=1600\" srcset=\"https://images.pexels.com/photos/29259727/pexels-photo-29259727.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/29259727/pexels-photo-29259727.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/29259727/pexels-photo-29259727.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"100vw\" alt=\"Squats\" fetchpriority=\"high\" decoding=\"async\"><div class=\"p-wrap\"><nav class=\"p-crumbs\" aria-label=\"Breadcrumb\"><a href=\"index.html\">Home</a> / <span>Classes</span></nav><h1 class=\"p-h1\">Classes</h1><p class=\"p-lede\">Coached sessions for every level, from first barbell to competition.</p></div></section><section class=\"p-sec \"><div class=\"p-wrap\"><div class=\"p-cards\" style=\"--cols:3\" data-stagger><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#127947;</span><h3 class=\"p-h3\">Strength</h3><p>Barbell lifts with technique coaching and smart programming.</p></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#9889;</span><h3 class=\"p-h3\">Conditioning</h3><p>Intervals that build your engine.</p></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#129336;</span><h3 class=\"p-h3\">Olympic lifting</h3><p>Snatch and clean and jerk technique.</p></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#128170;</span><h3 class=\"p-h3\">Kettlebell flow</h3><p>Strength and mobility in one.</p></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#129496;</span><h3 class=\"p-h3\">Mobility</h3><p>Recover, move better, lift more.</p></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#9201;</span><h3 class=\"p-h3\">Express</h3><p>Full workout in 45 minutes.</p></div></div></div></section>"
+   },
+   {
+    "slug": "membership",
+    "title": "Gym membership in Chicago",
+    "description": "Gym membership plans in Chicago.",
+    "nav": false,
+    "html": "<section class=\"p-phead\"><img class=\"p-phead__bg\" src=\"https://images.pexels.com/photos/32610333/pexels-photo-32610333.jpeg?auto=compress&cs=tinysrgb&w=1600\" srcset=\"https://images.pexels.com/photos/32610333/pexels-photo-32610333.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/32610333/pexels-photo-32610333.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/32610333/pexels-photo-32610333.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"100vw\" alt=\"Gym\" fetchpriority=\"high\" decoding=\"async\"><div class=\"p-wrap\"><nav class=\"p-crumbs\" aria-label=\"Breadcrumb\"><a href=\"index.html\">Home</a> / <span>Membership</span></nav><h1 class=\"p-h1\">Membership</h1><p class=\"p-lede\">Pick a plan. Change or cancel with 30 days notice.</p></div></section><section class=\"p-sec \"><div class=\"p-wrap\"><div class=\"p-cards\" style=\"--cols:3\" data-stagger><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#9889;</span><h3 class=\"p-h3\">Open gym</h3><p>Unlimited open gym access.</p><span class=\"p-card__price\">$69/month</span></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#127947;</span><h3 class=\"p-h3\">Unlimited classes</h3><p>Every class plus open gym.</p><span class=\"p-card__price\">$149/month</span></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#11088;</span><h3 class=\"p-h3\">Personal training</h3><p>Four 1:1 sessions plus classes.</p><span class=\"p-card__price\">$349/month</span></div></div></div></section>\n<section class=\"p-sec \"><div class=\"p-wrap\"><div class=\"p-faq\"><h2 class=\"p-h2\" data-reveal>Questions we get</h2><div data-reveal><details><summary>Is there a contract?</summary><p>No. Cancel with 30 days notice.</p></details><details><summary>I am a beginner. Is this for me?</summary><p>Yes. Every class scales and coaches teach technique first.</p></details></div></div></div></section>"
+   },
+   {
+    "slug": "gallery",
+    "title": "Gym gallery",
+    "description": "Inside Ironclad Strength Co.",
+    "nav": false,
+    "html": "<section class=\"p-phead\"><img class=\"p-phead__bg\" src=\"https://images.pexels.com/photos/40371849/pexels-photo-40371849.jpeg?auto=compress&cs=tinysrgb&w=1600\" srcset=\"https://images.pexels.com/photos/40371849/pexels-photo-40371849.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/40371849/pexels-photo-40371849.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/40371849/pexels-photo-40371849.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"100vw\" alt=\"Gym\" fetchpriority=\"high\" decoding=\"async\"><div class=\"p-wrap\"><nav class=\"p-crumbs\" aria-label=\"Breadcrumb\"><a href=\"index.html\">Home</a> / <span>Gallery</span></nav><h1 class=\"p-h1\">Inside Ironclad</h1><p class=\"p-lede\">Platforms, racks and a crew that shows up.</p></div></section><section class=\"p-sec \"><div class=\"p-wrap\"><div class=\"p-gallery\"><figure data-wipe><img src=\"https://images.pexels.com/photos/32610333/pexels-photo-32610333.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/32610333/pexels-photo-32610333.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/32610333/pexels-photo-32610333.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/32610333/pexels-photo-32610333.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Kettlebells\" loading=\"lazy\" decoding=\"async\"><figcaption>Equipment</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/29259727/pexels-photo-29259727.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/29259727/pexels-photo-29259727.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/29259727/pexels-photo-29259727.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/29259727/pexels-photo-29259727.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Squat\" loading=\"lazy\" decoding=\"async\"><figcaption>Barbell</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/9644820/pexels-photo-9644820.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/9644820/pexels-photo-9644820.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/9644820/pexels-photo-9644820.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/9644820/pexels-photo-9644820.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Chalk\" loading=\"lazy\" decoding=\"async\"><figcaption>Focus</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/4853254/pexels-photo-4853254.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/4853254/pexels-photo-4853254.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/4853254/pexels-photo-4853254.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/4853254/pexels-photo-4853254.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Together\" loading=\"lazy\" decoding=\"async\"><figcaption>Community</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/6551441/pexels-photo-6551441.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/6551441/pexels-photo-6551441.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/6551441/pexels-photo-6551441.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/6551441/pexels-photo-6551441.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Rower\" loading=\"lazy\" decoding=\"async\"><figcaption>Conditioning</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/40371849/pexels-photo-40371849.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/40371849/pexels-photo-40371849.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/40371849/pexels-photo-40371849.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/40371849/pexels-photo-40371849.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Machines\" loading=\"lazy\" decoding=\"async\"><figcaption>Open gym</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/3837754/pexels-photo-3837754.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/3837754/pexels-photo-3837754.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/3837754/pexels-photo-3837754.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/3837754/pexels-photo-3837754.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Bench press\" loading=\"lazy\" decoding=\"async\"><figcaption>Bench</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/16996376/pexels-photo-16996376.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/16996376/pexels-photo-16996376.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/16996376/pexels-photo-16996376.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/16996376/pexels-photo-16996376.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Dumbbells\" loading=\"lazy\" decoding=\"async\"><figcaption>Dumbbells</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/35419768/pexels-photo-35419768.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/35419768/pexels-photo-35419768.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/35419768/pexels-photo-35419768.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/35419768/pexels-photo-35419768.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Ready\" loading=\"lazy\" decoding=\"async\"><figcaption>Ready</figcaption></figure></div></div></section>"
+   },
+   {
+    "slug": "join",
+    "title": "Start a free week",
+    "description": "Claim a free week at Ironclad Strength Co.",
+    "nav": false,
+    "html": "<section class=\"p-phead\"><img class=\"p-phead__bg\" src=\"https://images.pexels.com/photos/9644820/pexels-photo-9644820.jpeg?auto=compress&cs=tinysrgb&w=1600\" srcset=\"https://images.pexels.com/photos/9644820/pexels-photo-9644820.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/9644820/pexels-photo-9644820.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/9644820/pexels-photo-9644820.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"100vw\" alt=\"Chalk\" fetchpriority=\"high\" decoding=\"async\"><div class=\"p-wrap\"><nav class=\"p-crumbs\" aria-label=\"Breadcrumb\"><a href=\"index.html\">Home</a> / <span>Start free</span></nav><h1 class=\"p-h1\">Start your free week</h1><p class=\"p-lede\">Tell us a bit about you and we will set up your first visit.</p></div></section><section class=\"p-sec p-sec--soft\"><div class=\"p-wrap\"><div class=\"p-qwrap\"><form class=\"p-qform\" data-quote data-pk=\"{{portal_key}}\" data-thanks=\"thanks.html\" data-kind=\"free week request\" data-title=\"Free week signup\" data-main=\"svc\" novalidate><input type=\"text\" name=\"_hp\" class=\"hp\" tabindex=\"-1\" autocomplete=\"off\" aria-hidden=\"true\" style=\"position:absolute;left:-9999px\"><div class=\"p-qbar\" aria-hidden=\"true\"><span></span></div><ol class=\"p-qsteps\" style=\"--qn:4\"><li class=is-on>Goals</li><li>Level</li><li>Details</li><li>Contact</li></ol><fieldset class=\"p-qpane is-on\" data-require=\"svc\" data-msg=\"Pick at least one option.\"><legend>What are you here for?</legend><p class=\"p-qhint\">Pick all that apply.</p><div class=\"p-opts\"><label class=\"p-opt\"><input type=\"checkbox\" name=\"svc\" value=\"Get stronger\" data-label=\"Goals\"><span>Get stronger</span></label><label class=\"p-opt\"><input type=\"checkbox\" name=\"svc\" value=\"Lose fat\" data-label=\"Goals\"><span>Lose fat</span></label><label class=\"p-opt\"><input type=\"checkbox\" name=\"svc\" value=\"Learn to lift\" data-label=\"Goals\"><span>Learn to lift</span></label><label class=\"p-opt\"><input type=\"checkbox\" name=\"svc\" value=\"Train for a sport\" data-label=\"Goals\"><span>Train for a sport</span></label><label class=\"p-opt\"><input type=\"checkbox\" name=\"svc\" value=\"Stay consistent\" data-label=\"Goals\"><span>Stay consistent</span></label></div></fieldset><fieldset class=\"p-qpane\"><legend>Your experience</legend><div class=\"p-qrow\"><span class=\"p-qlabel\">Lifting experience</span><div class=\"p-pills\"><label><input type=\"radio\" name=\"level\" value=\"Brand new\" data-label=\"Lifting experience\"><span>Brand new</span></label><label><input type=\"radio\" name=\"level\" value=\"Some experience\" data-label=\"Lifting experience\"><span>Some experience</span></label><label><input type=\"radio\" name=\"level\" value=\"Experienced\" data-label=\"Lifting experience\"><span>Experienced</span></label></div></div><div class=\"p-qrow\"><span class=\"p-qlabel\">When do you train?</span><div class=\"p-pills\"><label><input type=\"radio\" name=\"time\" value=\"Early morning\" data-label=\"When do you train?\"><span>Early morning</span></label><label><input type=\"radio\" name=\"time\" value=\"Lunch\" data-label=\"When do you train?\"><span>Lunch</span></label><label><input type=\"radio\" name=\"time\" value=\"Evening\" data-label=\"When do you train?\"><span>Evening</span></label><label><input type=\"radio\" name=\"time\" value=\"Weekends\" data-label=\"When do you train?\"><span>Weekends</span></label></div></div></fieldset><fieldset class=\"p-qpane\"><legend>Anything else?</legend><label class=\"p-field\">Injuries or questions (optional)<textarea name=\"notes\" rows=\"4\" placeholder=\"\" data-label=\"Injuries or questions (optional)\"></textarea></label></fieldset><fieldset class=\"p-qpane\"><legend>How do we reach you?</legend><label class=\"p-field\">Name<input name=\"name\" autocomplete=\"name\"></label><div class=\"p-two\"><label class=\"p-field\">Phone<input name=\"phone\" type=\"tel\" autocomplete=\"tel\" inputmode=\"tel\"></label><label class=\"p-field\">Email<input name=\"email\" type=\"email\" autocomplete=\"email\"></label></div><p class=\"p-qhint\">A phone number or email is enough. We never share your details.</p></fieldset><p class=\"p-qerr\" role=\"status\" aria-live=\"polite\"></p><div class=\"p-qnav\"><button type=\"button\" class=\"p-btn p-back\" data-back hidden>Back</button><button type=\"button\" class=\"p-btn p-btn--solid\" data-next>Next</button><button type=\"submit\" class=\"p-btn p-btn--solid\" data-send hidden>Claim my free week</button></div></form><aside class=\"p-qsum\"><div class=\"p-qsum__card\"><h3>Your free week</h3><dl><div><dt>Goals</dt><dd data-sum=\"svc\" data-empty=\"Pick a goal\">Pick a goal</dd></div><div><dt>Level</dt><dd data-sum=\"level\" data-empty=\"Not set yet\">Not set yet</dd></div><div><dt>Time</dt><dd data-sum=\"time\" data-empty=\"Not set yet\">Not set yet</dd></div></dl><p style=\"margin:16px 0 0;font-size:14px;opacity:.75\">Free, with no obligation.</p></div><div class=\"p-qsum__call\"><span>Rather talk?</span><a href=\"{{phone_link}}\">{{phone}}</a></div></aside></div></div></section>"
+   }
+  ],
+  "servicePages": {}
+ }
+}

@@ -168,7 +168,7 @@ ${cfg.analytics && cfg.analytics.googleAnalyticsId ? `<script async src="https:/
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-${cfg.template ? `<div class="demo-bar">Free template: <b>${esc(cfg.templateLabel || '')}</b>. Sample business, real design. <a href="https://websites.datasparktech.com/templates.html#use-${esc(cfg.templateSlug || '')}">Use this template free</a></div>` : cfg.demo ? `<div class="demo-bar">Demo website by <a href="https://websites.datasparktech.com">DataSpark Tech LLC</a>. The business is fictional. <a href="https://websites.datasparktech.com/preview.html">Get your own free preview</a></div>` : ''}`;
+${cfg.template && cfg.templateTier === 'premium' ? `<div class="demo-bar">Premium template: <b>${esc(cfg.templateLabel || '')}</b>. Sample business, real design. <a href="https://websites.datasparktech.com/templates.html#buy-${esc(cfg.templateSlug || '')}">Get this template</a></div>` : cfg.template ? `<div class="demo-bar">Free template: <b>${esc(cfg.templateLabel || '')}</b>. Sample business, real design. <a href="https://websites.datasparktech.com/templates.html#use-${esc(cfg.templateSlug || '')}">Use this template free</a></div>` : cfg.demo ? `<div class="demo-bar">Demo website by <a href="https://websites.datasparktech.com">DataSpark Tech LLC</a>. The business is fictional. <a href="https://websites.datasparktech.com/preview.html">Get your own free preview</a></div>` : ''}`;
 
 const header = (rel) => `
 <header class="top">
@@ -194,10 +194,10 @@ const footer = (rel) => `
       <p><a href="${tel(b.phone)}">${esc(b.phone)}</a>${b.email ? `<br><a href="mailto:${esc(b.email)}">${esc(b.email)}</a>` : ''}</p>
       ${b.showAddress && b.address.street ? `<p>${esc(b.address.street)}<br>${esc(cityState)} ${esc(b.address.zip)}</p>` : cityState ? `<p>Serving ${esc(cityState)} and nearby</p>` : ''}
     </div>
-    <div>
-      <p class="foot-h">Services</p>
+    ${cfg.services.length ? `<div>
+      <p class="foot-h">${esc(custom.servicesLabel || 'Services')}</p>
       <ul>${cfg.services.map((x) => `<li><a href="${rel}services/${esc(x.slug)}.html">${esc(x.name)}</a></li>`).join('')}</ul>
-    </div>
+    </div>` : ''}
     ${custom.nav.length ? `<div><p class="foot-h">Explore</p><ul>${custom.nav.map((n) => `<li><a href="${/^(https?:|tel:|mailto:|#)/.test(n.href) ? esc(n.href) : rel + esc(n.href)}">${esc(n.label)}</a></li>`).join('')}</ul></div>` : ''}
     ${b.hours.length ? `<div><p class="foot-h">Hours</p><ul>${b.hours.map((h) => `<li>${esc(h.days)}${h.time ? ': ' + esc(h.time) : ''}</li>`).join('')}</ul></div>` : ''}
   </div>

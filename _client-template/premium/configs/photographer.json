@@ -1,0 +1,158 @@
+{
+ "business": {
+  "name": "Juniper & Gold Photography",
+  "tagline": "Wedding and portrait photographer in Asheville",
+  "description": "Juniper & Gold Photography captures weddings, elopements and portraits in Asheville and the Blue Ridge Mountains.",
+  "phone": "(828) 555-0114",
+  "email": "hello@example.com",
+  "address": {
+   "street": "",
+   "city": "Asheville",
+   "state": "NC",
+   "zip": ""
+  },
+  "showAddress": false,
+  "hours": [
+   {
+    "days": "Studio",
+    "time": "By appointment"
+   }
+  ],
+  "yearFounded": null,
+  "badges": [],
+  "social": {
+   "google": "",
+   "facebook": "",
+   "instagram": "",
+   "yelp": ""
+  }
+ },
+ "site": {
+  "domain": "",
+  "primaryCta": "quote",
+  "ctaText": "Check my date",
+  "logo": "",
+  "heroImage": "https://images.pexels.com/photos/30453001/pexels-photo-30453001.jpeg?auto=compress&cs=tinysrgb&w=1600",
+  "theme": {
+   "primary": "#161514",
+   "accent": "#a8804a",
+   "dark": "#121110",
+   "light": "#f5f3ef",
+   "font": "Inter"
+  },
+  "style": "clinic",
+  "motion": "rich"
+ },
+ "services": [],
+ "about": {
+  "heading": "",
+  "text": "",
+  "image": ""
+ },
+ "serviceAreas": [
+  "Asheville",
+  "Blue Ridge Mountains",
+  "Destination"
+ ],
+ "reviews": [],
+ "reviewSummary": {
+  "rating": 0,
+  "count": 0,
+  "source": "Google"
+ },
+ "gallery": [],
+ "faq": [],
+ "contactForm": {
+  "web3formsKey": "",
+  "portalKey": "",
+  "fields": [
+   "name",
+   "phone",
+   "email",
+   "service",
+   "message"
+  ]
+ },
+ "pro": {
+  "_note": "Pro plan only.",
+  "paymentLink": "",
+  "paymentLabel": "",
+  "bookingLink": "",
+  "bookingLabel": ""
+ },
+ "analytics": {
+  "googleAnalyticsId": ""
+ },
+ "credit": {
+  "text": "Premium template by DataSpark Tech",
+  "url": "https://websites.datasparktech.com/templates.html#premium"
+ },
+ "demo": true,
+ "seo": {
+  "title": "Juniper & Gold Photography | Asheville, NC",
+  "description": "Juniper & Gold Photography captures weddings, elopements and portraits in Asheville and the Blue Ridge Mountains.",
+  "businessType": "ProfessionalService",
+  "heroAlt": "Bride and groom on a wooden bridge"
+ },
+ "template": true,
+ "templateTier": "premium",
+ "templateLabel": "Aperture",
+ "templateIndustry": "Creative",
+ "templateSlug": "photographer",
+ "templateBlurb": "A minimal black-and-white portfolio site where a camera aperture opens over the hero image, a pinned horizontal portfolio, packages and an inquiry flow. No services tab.",
+ "templateFx": "Opening camera aperture + pinned portfolio",
+ "custom": {
+  "fonts": "family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600",
+  "servicesLabel": "Services",
+  "nav": [
+   {
+    "label": "Portfolio",
+    "href": "portfolio.html"
+   },
+   {
+    "label": "Packages",
+    "href": "packages.html"
+   },
+   {
+    "label": "About",
+    "href": "about.html"
+   },
+   {
+    "label": "Inquire",
+    "href": "inquire.html"
+   }
+  ],
+  "home": "<section class=\"p-hero p-hero--editorial\" data-home><div class=\"p-wrap p-hero__inner\"><div class=\"p-hero__copy\"><p class=\"p-chip\"><i aria-hidden=\"true\"></i>Booking weddings for next year</p><h1 class=\"p-h1 p-hero__title\"><span>Moments,</span><span><em>kept.</em></span></h1><p class=\"p-lede\">Wedding, elopement and portrait photography in the Blue Ridge Mountains. Honest, unposed and full of feeling.</p><div class=\"p-btns\"><a class=\"p-btn p-btn--solid\" href=\"inquire.html\">Check my date</a><a class=\"p-btn p-btn--line\" href=\"portfolio.html\">View portfolio</a></div><ul class=p-trust><li>Full galleries in four weeks</li><li>Travel included near Asheville</li></ul></div><figure class=\"p-stage\" data-reveal=\"zoom\"><div class=\"p-stage__frame\" data-fx=\"aperture\" ><img src=\"https://images.pexels.com/photos/30453001/pexels-photo-30453001.jpeg?auto=compress&cs=tinysrgb&w=1400\" srcset=\"https://images.pexels.com/photos/30453001/pexels-photo-30453001.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/30453001/pexels-photo-30453001.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/30453001/pexels-photo-30453001.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 92vw, 50vw\" alt=\"Bride and groom on a wooden bridge\" fetchpriority=\"high\" decoding=\"async\"></div></figure></div></section>\n<section class=\"p-sec p-sec--dark\"><div class=\"p-wrap\"><header class=\"p-head\" data-reveal><h2 class=\"p-h2\">Recent stories</h2><p class=\"p-lede\">Scroll to move through the work.</p></header></div><div class=\"p-hscroll\" data-hscroll><div class=\"p-hscroll__pin\"><div class=\"p-hscroll__track\"><figure class=\"p-hscroll__item\"><img src=\"https://images.pexels.com/photos/27529922/pexels-photo-27529922.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/27529922/pexels-photo-27529922.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/27529922/pexels-photo-27529922.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/27529922/pexels-photo-27529922.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"72vw\" alt=\"Couple by the ocean\" loading=\"lazy\" decoding=\"async\"><figcaption>Coastal vows</figcaption></figure><figure class=\"p-hscroll__item\"><img src=\"https://images.pexels.com/photos/18220881/pexels-photo-18220881.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/18220881/pexels-photo-18220881.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/18220881/pexels-photo-18220881.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/18220881/pexels-photo-18220881.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"72vw\" alt=\"Floral arch\" loading=\"lazy\" decoding=\"async\"><figcaption>Garden ceremony</figcaption></figure><figure class=\"p-hscroll__item\"><img src=\"https://images.pexels.com/photos/5804239/pexels-photo-5804239.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/5804239/pexels-photo-5804239.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/5804239/pexels-photo-5804239.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/5804239/pexels-photo-5804239.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"72vw\" alt=\"Couple by a window\" loading=\"lazy\" decoding=\"async\"><figcaption>Quiet moments</figcaption></figure><figure class=\"p-hscroll__item\"><img src=\"https://images.pexels.com/photos/30138422/pexels-photo-30138422.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/30138422/pexels-photo-30138422.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/30138422/pexels-photo-30138422.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/30138422/pexels-photo-30138422.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"72vw\" alt=\"Under a veil at night\" loading=\"lazy\" decoding=\"async\"><figcaption>After dark</figcaption></figure><figure class=\"p-hscroll__item\"><img src=\"https://images.pexels.com/photos/37151132/pexels-photo-37151132.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/37151132/pexels-photo-37151132.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/37151132/pexels-photo-37151132.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/37151132/pexels-photo-37151132.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"72vw\" alt=\"Lakeside embrace\" loading=\"lazy\" decoding=\"async\"><figcaption>Lakeside</figcaption></figure><figure class=\"p-hscroll__item\"><img src=\"https://images.pexels.com/photos/19681533/pexels-photo-19681533.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/19681533/pexels-photo-19681533.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/19681533/pexels-photo-19681533.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/19681533/pexels-photo-19681533.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"72vw\" alt=\"Smiling couple\" loading=\"lazy\" decoding=\"async\"><figcaption>Pure joy</figcaption></figure></div></div></div></section>\n<section class=\"p-sec \"><div class=\"p-wrap\"><div class=\"p-split\"><div class=\"p-split__media\" data-wipe><img src=\"https://images.pexels.com/photos/36697538/pexels-photo-36697538.jpeg?auto=compress&cs=tinysrgb&w=1200\" srcset=\"https://images.pexels.com/photos/36697538/pexels-photo-36697538.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/36697538/pexels-photo-36697538.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/36697538/pexels-photo-36697538.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 92vw, 50vw\" alt=\"Photographer reviewing a camera\" loading=\"lazy\" decoding=\"async\"></div><div data-reveal><p class=\"p-kick\">The photographer</p><h2 class=\"p-h2\" style=\"margin-bottom:18px\">Hi, I am glad you are here</h2><p>I photograph people who would rather feel the day than pose through it. My approach is quiet and observant, with just enough direction to make you comfortable.</p><p>Based in Asheville, happy to travel anywhere.</p><div class=\"p-btns\"><a class=\"p-btn p-btn--solid\" href=\"about.html\">More about me</a></div></div></div></div></section>\n<section class=\"p-sec p-sec--soft\"><div class=\"p-wrap\"><header class=\"p-head p-head--row\" data-reveal><div><h2 class=\"p-h2\">Collections</h2><p class=\"p-lede\">Every collection includes an online gallery and print rights.</p></div><a class=\"p-more\" href=\"packages.html\">See packages</a></header><div class=\"p-cards\" style=\"--cols:3\" data-stagger><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#9675;</span><h3 class=\"p-h3\">Elopement</h3><p>Up to four hours, two locations, 300+ images.</p><span class=\"p-card__price\">From $2,400</span></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#9711;</span><h3 class=\"p-h3\">Wedding</h3><p>Eight hours, engagement session, 600+ images.</p><span class=\"p-card__price\">From $4,800</span></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#9673;</span><h3 class=\"p-h3\">Portraits</h3><p>One hour session for families or couples.</p><span class=\"p-card__price\">From $450</span></div></div></div></section>\n<section class=\"p-sec p-sec--soft\"><div class=\"p-wrap\"><header class=\"p-head\" data-reveal><h2 class=\"p-h2\">Kind words</h2></header><div class=\"p-quotes\"><figure class=\"p-quote\" data-reveal><span class=\"p-stars\" aria-label=\"5 out of 5\">&#9733;&#9733;&#9733;&#9733;&#9733;</span><blockquote>We cried looking at the gallery. Every moment we forgot is there.</blockquote><figcaption>Sample couple<small>Wedding</small></figcaption></figure><figure class=\"p-quote\" data-reveal><span class=\"p-stars\" aria-label=\"5 out of 5\">&#9733;&#9733;&#9733;&#9733;&#9733;</span><blockquote>She made our elopement feel calm and so us.</blockquote><figcaption>Sample couple<small>Elopement</small></figcaption></figure><figure class=\"p-quote\" data-reveal><span class=\"p-stars\" aria-label=\"5 out of 5\">&#9733;&#9733;&#9733;&#9733;&#9733;</span><blockquote>Our family photos finally look like us, not stiff and posed.</blockquote><figcaption>Sample family<small>Portraits</small></figcaption></figure></div><p class=\"p-sample\">Sample reviews for this template. Your real Google reviews go here.</p></div></section>\n<section class=\"p-cta\"><img class=\"p-cta__bg\" src=\"https://images.pexels.com/photos/18322549/pexels-photo-18322549.jpeg?auto=compress&cs=tinysrgb&w=1600\" srcset=\"https://images.pexels.com/photos/18322549/pexels-photo-18322549.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/18322549/pexels-photo-18322549.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/18322549/pexels-photo-18322549.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"100vw\" alt=\"String lights\" loading=\"lazy\" decoding=\"async\"><div class=\"p-wrap\" data-reveal><h2 class=\"p-h2\">Tell me about your day</h2><p class=\"p-lede\">Send your date and a few details. I will reply within two days.</p><div class=\"p-btns\"><a class=\"p-btn p-btn--solid\" href=\"inquire.html\">Check my date</a><a class=\"p-btn p-btn--line\" href=\"{{phone_link}}\">Call {{phone}}</a></div></div></section>\n<span data-sticky-cta data-href=\"inquire.html\" data-label=\"Check my date\" hidden></span>",
+  "pages": [
+   {
+    "slug": "portfolio",
+    "title": "Portfolio",
+    "description": "Wedding and portrait portfolio.",
+    "nav": false,
+    "html": "<section class=\"p-phead\"><img class=\"p-phead__bg\" src=\"https://images.pexels.com/photos/15601692/pexels-photo-15601692.jpeg?auto=compress&cs=tinysrgb&w=1600\" srcset=\"https://images.pexels.com/photos/15601692/pexels-photo-15601692.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/15601692/pexels-photo-15601692.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/15601692/pexels-photo-15601692.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"100vw\" alt=\"Silhouette of newlyweds\" fetchpriority=\"high\" decoding=\"async\"><div class=\"p-wrap\"><nav class=\"p-crumbs\" aria-label=\"Breadcrumb\"><a href=\"index.html\">Home</a> / <span>Portfolio</span></nav><h1 class=\"p-h1\">Portfolio</h1><p class=\"p-lede\">Weddings, elopements and portraits.</p></div></section><section class=\"p-sec \"><div class=\"p-wrap\"><div class=\"p-gallery\"><figure data-wipe><img src=\"https://images.pexels.com/photos/30453001/pexels-photo-30453001.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/30453001/pexels-photo-30453001.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/30453001/pexels-photo-30453001.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/30453001/pexels-photo-30453001.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Bridge\" loading=\"lazy\" decoding=\"async\"></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/27529922/pexels-photo-27529922.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/27529922/pexels-photo-27529922.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/27529922/pexels-photo-27529922.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/27529922/pexels-photo-27529922.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Ocean\" loading=\"lazy\" decoding=\"async\"></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/15536066/pexels-photo-15536066.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/15536066/pexels-photo-15536066.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/15536066/pexels-photo-15536066.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/15536066/pexels-photo-15536066.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Outdoor setting\" loading=\"lazy\" decoding=\"async\"></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/13434418/pexels-photo-13434418.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/13434418/pexels-photo-13434418.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/13434418/pexels-photo-13434418.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/13434418/pexels-photo-13434418.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Ceremony\" loading=\"lazy\" decoding=\"async\"></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/5804242/pexels-photo-5804242.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/5804242/pexels-photo-5804242.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/5804242/pexels-photo-5804242.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/5804242/pexels-photo-5804242.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Window light\" loading=\"lazy\" decoding=\"async\"></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/14856471/pexels-photo-14856471.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/14856471/pexels-photo-14856471.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/14856471/pexels-photo-14856471.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/14856471/pexels-photo-14856471.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Champagne toast\" loading=\"lazy\" decoding=\"async\"></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/9989049/pexels-photo-9989049.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/9989049/pexels-photo-9989049.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/9989049/pexels-photo-9989049.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/9989049/pexels-photo-9989049.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Outdoors\" loading=\"lazy\" decoding=\"async\"></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/32113397/pexels-photo-32113397.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/32113397/pexels-photo-32113397.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/32113397/pexels-photo-32113397.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/32113397/pexels-photo-32113397.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Veil portrait\" loading=\"lazy\" decoding=\"async\"></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/31806632/pexels-photo-31806632.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/31806632/pexels-photo-31806632.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/31806632/pexels-photo-31806632.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/31806632/pexels-photo-31806632.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Silhouette\" loading=\"lazy\" decoding=\"async\"></figure></div></div></section>"
+   },
+   {
+    "slug": "packages",
+    "title": "Photography packages",
+    "description": "Wedding and portrait photography packages.",
+    "nav": false,
+    "html": "<section class=\"p-phead\"><img class=\"p-phead__bg\" src=\"https://images.pexels.com/photos/14856471/pexels-photo-14856471.jpeg?auto=compress&cs=tinysrgb&w=1600\" srcset=\"https://images.pexels.com/photos/14856471/pexels-photo-14856471.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/14856471/pexels-photo-14856471.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/14856471/pexels-photo-14856471.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"100vw\" alt=\"Toast\" fetchpriority=\"high\" decoding=\"async\"><div class=\"p-wrap\"><nav class=\"p-crumbs\" aria-label=\"Breadcrumb\"><a href=\"index.html\">Home</a> / <span>Packages</span></nav><h1 class=\"p-h1\">Packages</h1><p class=\"p-lede\">Simple collections. Custom quotes for destination work.</p></div></section><section class=\"p-sec \"><div class=\"p-wrap\"><div class=\"p-cards\" style=\"--cols:3\" data-stagger><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#9675;</span><h3 class=\"p-h3\">Elopement</h3><p>Up to four hours, two locations, online gallery.</p><span class=\"p-card__price\">From $2,400</span></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#9711;</span><h3 class=\"p-h3\">Wedding</h3><p>Eight hours, second shooter, engagement session.</p><span class=\"p-card__price\">From $4,800</span></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#9673;</span><h3 class=\"p-h3\">Portraits</h3><p>One hour, one location, 50+ images.</p><span class=\"p-card__price\">From $450</span></div></div></div></section>\n<section class=\"p-sec \"><div class=\"p-wrap\"><div class=\"p-faq\"><h2 class=\"p-h2\" data-reveal>Questions we get</h2><div data-reveal><details><summary>How soon do we get photos?</summary><p>Sneak peeks within a week, full gallery in about four weeks.</p></details><details><summary>Do you travel?</summary><p>Yes. Travel within an hour of Asheville is included.</p></details></div></div></div></section>"
+   },
+   {
+    "slug": "about",
+    "title": "About the photographer",
+    "description": "About Juniper & Gold Photography.",
+    "nav": false,
+    "html": "<section class=\"p-phead\"><img class=\"p-phead__bg\" src=\"https://images.pexels.com/photos/36697538/pexels-photo-36697538.jpeg?auto=compress&cs=tinysrgb&w=1600\" srcset=\"https://images.pexels.com/photos/36697538/pexels-photo-36697538.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/36697538/pexels-photo-36697538.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/36697538/pexels-photo-36697538.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"100vw\" alt=\"Photographer\" fetchpriority=\"high\" decoding=\"async\"><div class=\"p-wrap\"><nav class=\"p-crumbs\" aria-label=\"Breadcrumb\"><a href=\"index.html\">Home</a> / <span>About</span></nav><h1 class=\"p-h1\">About me</h1><p class=\"p-lede\">Quiet, observant and a little bit sentimental.</p></div></section><section class=\"p-sec \"><div class=\"p-wrap\"><div class=\"p-split\"><div class=\"p-split__media\" data-wipe><img src=\"https://images.pexels.com/photos/5824565/pexels-photo-5824565.jpeg?auto=compress&cs=tinysrgb&w=1200\" srcset=\"https://images.pexels.com/photos/5824565/pexels-photo-5824565.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/5824565/pexels-photo-5824565.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/5824565/pexels-photo-5824565.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 92vw, 50vw\" alt=\"Couple kissing outdoors\" loading=\"lazy\" decoding=\"async\"></div><div data-reveal><h2 class=\"p-h2\" style=\"margin-bottom:18px\">Why I do this</h2><p>I fell in love with photography looking through my grandmother's albums. Those unposed, imperfect moments are what I chase at every wedding.</p><p>When I am not shooting, I am hiking the Blue Ridge with my dog.</p></div></div></div></section>"
+   },
+   {
+    "slug": "inquire",
+    "title": "Check your date",
+    "description": "Inquire about wedding or portrait photography.",
+    "nav": false,
+    "html": "<section class=\"p-phead\"><img class=\"p-phead__bg\" src=\"https://images.pexels.com/photos/18322549/pexels-photo-18322549.jpeg?auto=compress&cs=tinysrgb&w=1600\" srcset=\"https://images.pexels.com/photos/18322549/pexels-photo-18322549.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/18322549/pexels-photo-18322549.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/18322549/pexels-photo-18322549.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"100vw\" alt=\"String lights\" fetchpriority=\"high\" decoding=\"async\"><div class=\"p-wrap\"><nav class=\"p-crumbs\" aria-label=\"Breadcrumb\"><a href=\"index.html\">Home</a> / <span>Inquire</span></nav><h1 class=\"p-h1\">Check my date</h1><p class=\"p-lede\">Tell me about your plans. I reply within two days.</p></div></section><section class=\"p-sec p-sec--soft\"><div class=\"p-wrap\"><div class=\"p-qwrap\"><form class=\"p-qform\" data-quote data-pk=\"{{portal_key}}\" data-thanks=\"thanks.html\" data-kind=\"inquiry\" data-title=\"Photography inquiry\" data-main=\"svc\" novalidate><input type=\"text\" name=\"_hp\" class=\"hp\" tabindex=\"-1\" autocomplete=\"off\" aria-hidden=\"true\" style=\"position:absolute;left:-9999px\"><div class=\"p-qbar\" aria-hidden=\"true\"><span></span></div><ol class=\"p-qsteps\" style=\"--qn:4\"><li class=is-on>Session</li><li>Details</li><li>Story</li><li>Contact</li></ol><fieldset class=\"p-qpane is-on\" data-require=\"svc\" data-msg=\"Pick at least one option.\"><legend>What are you planning?</legend><div class=\"p-opts\"><label class=\"p-opt\"><input type=\"radio\" name=\"svc\" value=\"Wedding\" data-label=\"Session\"><span>Wedding</span></label><label class=\"p-opt\"><input type=\"radio\" name=\"svc\" value=\"Elopement\" data-label=\"Session\"><span>Elopement</span></label><label class=\"p-opt\"><input type=\"radio\" name=\"svc\" value=\"Engagement\" data-label=\"Session\"><span>Engagement</span></label><label class=\"p-opt\"><input type=\"radio\" name=\"svc\" value=\"Family portraits\" data-label=\"Session\"><span>Family portraits</span></label><label class=\"p-opt\"><input type=\"radio\" name=\"svc\" value=\"Couples portraits\" data-label=\"Session\"><span>Couples portraits</span></label></div></fieldset><fieldset class=\"p-qpane\"><legend>Date and place</legend><label class=\"p-field\">Date<input name=\"date\" type=\"date\" placeholder=\"\" data-label=\"Date\"></label><label class=\"p-field\">Venue or location<input name=\"venue\" type=\"text\" placeholder=\"\" data-label=\"Venue or location\"></label><div class=\"p-qrow\"><span class=\"p-qlabel\">Guest count</span><div class=\"p-pills\"><label><input type=\"radio\" name=\"guests\" value=\"Just us\" data-label=\"Guest count\"><span>Just us</span></label><label><input type=\"radio\" name=\"guests\" value=\"Under 50\" data-label=\"Guest count\"><span>Under 50</span></label><label><input type=\"radio\" name=\"guests\" value=\"50 to 150\" data-label=\"Guest count\"><span>50 to 150</span></label><label><input type=\"radio\" name=\"guests\" value=\"150+\" data-label=\"Guest count\"><span>150+</span></label></div></div></fieldset><fieldset class=\"p-qpane\"><legend>Tell me more</legend><label class=\"p-field\">What matters most to you? (optional)<textarea name=\"notes\" rows=\"4\" placeholder=\"\" data-label=\"What matters most to you? (optional)\"></textarea></label></fieldset><fieldset class=\"p-qpane\"><legend>How do we reach you?</legend><label class=\"p-field\">Name<input name=\"name\" autocomplete=\"name\"></label><div class=\"p-two\"><label class=\"p-field\">Phone<input name=\"phone\" type=\"tel\" autocomplete=\"tel\" inputmode=\"tel\"></label><label class=\"p-field\">Email<input name=\"email\" type=\"email\" autocomplete=\"email\"></label></div><p class=\"p-qhint\">A phone number or email is enough. We never share your details.</p></fieldset><p class=\"p-qerr\" role=\"status\" aria-live=\"polite\"></p><div class=\"p-qnav\"><button type=\"button\" class=\"p-btn p-back\" data-back hidden>Back</button><button type=\"button\" class=\"p-btn p-btn--solid\" data-next>Next</button><button type=\"submit\" class=\"p-btn p-btn--solid\" data-send hidden>Send my inquiry</button></div></form><aside class=\"p-qsum\"><div class=\"p-qsum__card\"><h3>Your inquiry</h3><dl><div><dt>Session</dt><dd data-sum=\"svc\" data-empty=\"Pick a session\">Pick a session</dd></div><div><dt>Date</dt><dd data-sum=\"date\" data-empty=\"Not set yet\">Not set yet</dd></div><div><dt>Place</dt><dd data-sum=\"venue\" data-empty=\"Not set yet\">Not set yet</dd></div></dl><p style=\"margin:16px 0 0;font-size:14px;opacity:.75\">I reply within two days.</p></div><div class=\"p-qsum__call\"><span>Rather talk?</span><a href=\"{{phone_link}}\">{{phone}}</a></div></aside></div></div></section>"
+   }
+  ],
+  "servicePages": {}
+ }
+}

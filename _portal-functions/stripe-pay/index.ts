@@ -65,7 +65,7 @@ const CHECKLIST: Record<string, string[]> = {}; // filled from the price list (c
 
 // Service pages on websites.datasparktech.com that can start a checkout (used for the cancel/back link).
 const SERVICE_PAGES = ["online-store", "online-booking", "local-seo", "google-business-profile-management", "branding", "website-care", "website-migration",
-  "new-business-starter", "ai-receptionist", "reviews-reputation", "social-media-management", "blog-content", "business-listings", "ads-management", "website-accessibility", "google-workspace-microsoft-365"];
+  "new-business-starter", "ai-receptionist", "reviews-reputation", "social-media-management", "blog-content", "business-listings", "ads-management", "website-accessibility", "google-workspace-microsoft-365", "templates"];
 const SERVICE_ITEMS: string[] = []; // filled from the price list (service_order = true)
 export const HOSTING: Record<string, { name: string; month: number }> = {
   free: { name: "Free", month: 0 },
@@ -180,6 +180,8 @@ Deno.serve(async (req) => {
       if (!b.agree) return json({ error: "Please accept the terms." }, 400);
       const back = b.from === "flash" ? `${MAIN}/flash-sale.html` : SERVICE_PAGES.includes(b.from) ? `${MAIN}/${b.from}.html` : `${MAIN}/pay.html`;
       const meta: Record<string, string> = { kind: "pay", item, business: biz, ...consentMeta(b.consent) };
+      const tpl = clip(b.template, 60).toLowerCase().replace(/[^a-z0-9-]/g, "");
+      if (tpl) meta.template = tpl;
       const base: Record<string, unknown> = {
         customer: await customerFor(email, biz, { business: biz }),
         success_url: `${MAIN}/payment-thanks.html?session_id={CHECKOUT_SESSION_ID}`, cancel_url: back + "?cancelled=1",
@@ -187,10 +189,20 @@ Deno.serve(async (req) => {
       };
       let items: any[] = [], mode = "payment", desc = "";
       if (INACTIVE.has(item)) return json({ error: "This service isn't available right now. Email connect@datasparktech.com and we'll help." }, 410);
-      const listed = ONE_TIME[item]?.price ?? PLANS[item]?.price;
+      // Premium template, monthly hosting: $49 template fee today + Template Plan monthly, in one checkout.
+      const combo = item === "premium_monthly" && ONE_TIME.premium_template && PLANS.template;
+      const listed = combo ? r2(ONE_TIME.premium_template.price + PLANS.template.price) : ONE_TIME[item]?.price ?? PLANS[item]?.price;
       if (listed !== undefined && await priceMismatch(item, b.shown_price, listed, clip(b.consent?.page || b.from || "the website", 200)))
         return json({ error: "This price was just updated. Please refresh the page to see the current price. You have not been charged.", price_changed: true }, 409);
-      if (ONE_TIME[item]) {
+      if (combo) {
+        const t = ONE_TIME.premium_template, p = PLANS.template; mode = "subscription";
+        desc = `${t.name}${tpl ? " (" + tpl + ")" : ""} + ${p.name} ($${p.price}/month + tax)`;
+        items = [lineItem(t.name, t.price), lineItem("Texas sales tax (6.6%) on template", r2(t.price * TAX)),
+          lineItem(p.name, p.price, 1, "month"), lineItem("Texas sales tax (6.6%)", r2(p.price * TAX), 1, "month")];
+        base.subscription_data = p.min
+          ? { metadata: { ...meta, plan: "template", min_term: `${p.min} months` }, description: `${p.name} for ${biz}${tpl ? ", premium template " + tpl : ""}. ${p.min}-month minimum term.` }
+          : { metadata: { ...meta, plan: "template" }, description: `${p.name} for ${biz}. Cancel any time.` };
+      } else if (ONE_TIME[item]) {
         const p = ONE_TIME[item]; desc = p.name;
         items = [lineItem(p.name, p.price), lineItem("Texas sales tax (6.6%)", r2(p.price * TAX))];
       } else if (item === "addons") {
@@ -212,7 +224,7 @@ Deno.serve(async (req) => {
         if (!(amt >= 1 && amt <= 20000)) return json({ error: "Enter the amount due." }, 400);
         meta.inv_ref = ref; items = [lineItem(label, amt)]; desc = label;
       } else if (PLANS[item]) {
-        const p = PLANS[item], iv = p.interval || "month"; mode = "subscription"; desc = `${p.name} ($${p.price}/${iv} + tax)`;
+        const p = PLANS[item], iv = p.interval || "month"; mode = "subscription"; desc = `${p.name}${tpl ? " with premium template " + tpl : ""} ($${p.price}/${iv} + tax)`;
         items = [lineItem(p.name, p.price, 1, iv), lineItem("Texas sales tax (6.6%)", r2(p.price * TAX), 1, iv)];
         base.subscription_data = p.min
           ? { metadata: { ...meta, plan: item, min_term: `${p.min} months` }, description: `${p.name} for ${biz}. ${p.min}-month minimum term.` }
@@ -508,11 +520,11 @@ async function fulfillSession(s: any) {
       await db.from("activity").insert({ client_id: inv.client_id, action: "invoice_paid_online", detail: { invoice: inv.number, amount } });
     }
   }
-  if (s.mode === "subscription" && siteId && s.subscription && PLANS[m.item]?.site) {
+  if (s.mode === "subscription" && siteId && s.subscription && PLANS[m.item === "premium_monthly" ? "template" : m.item]?.site) {
     await db.from("sites").update({ stripe_subscription_id: s.subscription, stripe_customer_id: s.customer, subscription_status: "active" }).eq("id", siteId);
   }
   if (clientId && s.customer) await db.from("clients").update({ stripe_customer_id: s.customer }).eq("id", clientId).is("stripe_customer_id", null);
-  if (SERVICE_ITEMS.includes(m.item)) {
+  if (SERVICE_ITEMS.includes(m.item) || m.template) {
     // New service order: open a support ticket so onboarding is tracked (reply promised within 1 business day).
     await db.from("support_tickets").insert({ ref: "DS-" + Math.random().toString(36).slice(2, 8).toUpperCase(), name: m.business || null, email: s.customer_details?.email || "unknown", topic: "New order",
       message: `New order: ${m.desc || m.item} (${money(amount)}${s.mode === "subscription" ? (PLANS[m.item]?.interval === "year" ? " first year" : " first month") : ""}). Stripe session ${s.id}. Contact the customer to start onboarding.` +

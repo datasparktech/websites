@@ -276,7 +276,7 @@ TPL_CSS = '''<style>
 @media (prefers-reduced-motion:reduce){.tpl-frame,.tpl-phone,.tpl-shot img{transition:none}.tpl-frame{transform:none}}
 </style>'''
 TPL_JS = '''<script>
-(function(){var bs=document.querySelectorAll('.tpl-filter button'),cards=document.querySelectorAll('.tpl');
+(function(){var bs=document.querySelectorAll('#free .tpl-filter button'),cards=document.querySelectorAll('.tpl');
 bs.forEach(function(b){b.addEventListener('click',function(){bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});var v=b.dataset.f;cards.forEach(function(c){c.hidden=!(v==='all'||c.dataset.ind===v)})})});
 var sel=document.querySelector('#tpl-form select[name="template"]');
 var SL=__SLUGS__;function pick(s){var i=SL.indexOf(s);if(sel&&i>-1)sel.selectedIndex=i+1}
@@ -286,12 +286,101 @@ if(window.matchMedia('(hover:hover)').matches&&!window.matchMedia('(prefers-redu
 document.querySelectorAll('.tpl-stage').forEach(function(st){var f=st.querySelector('.tpl-frame');st.addEventListener('mousemove',function(e){var r=st.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;f.style.transform='rotateX('+(4-y*8)+'deg) rotateY('+(x*14-3)+'deg) translateY(-6px)'});st.addEventListener('mouseleave',function(){f.style.transform=''})})}
 })();
 </script>'''
+
+# ---- premium templates (built by _client-template/premium/gen.py into templates/premium/<slug>/)
+_PREM_CAT = os.path.join(OUT, 'templates', 'premium', 'catalog.json')
+PREMIUM = _json.load(open(_PREM_CAT)) if os.path.exists(_PREM_CAT) else []
+_pp = lambda i, d: P(i) if i in CATALOG else d
+PREM_PRICE, PREM_MONTH, PREM_YEAR = _pp('premium_template', 49), _pp('template', 19), _pp('template_year', 228)
+def _prem_card(t):
+    c1, c2, c3 = (t.get('colors') or ['#222', '#888', '#111'])[:3]
+    return f'''<article class="ptpl reveal" data-ind="{A(t['industry'])}" style="--p:{c1};--a:{c2};--k:{c3}">
+  <a class="ptpl-shot" href="templates/premium/{t['slug']}/" target="_blank" rel="noopener" aria-label="Open the {A(t['label'])} live preview">
+    <img src="{A(t.get('hero',''))}" alt="" loading="lazy" decoding="async"><span class="ptpl-fx">{A(t.get('fx',''))}</span>
+    <span class="ptpl-name"><small>{A(t['industry'])}</small>{A(t['name'])}</span>
+  </a>
+  <div class="ptpl-body"><div class="ptpl-top"><h3>{A(t['label'])}</h3><span class="ptpl-tag">Premium</span></div>
+   <p>{A(t['blurb'])}</p>
+   <p class="ptpl-pages"><b>Pages:</b> Home, {A(', '.join(t.get('pages', [])))}</p>
+   <div class="tpl-ctas"><a class="btn btn-glass" href="templates/premium/{t['slug']}/" target="_blank" rel="noopener">Live preview</a><a class="btn btn-primary" href="#buy-{t['slug']}" data-buy="{t['slug']}">Get this template</a></div>
+  </div>
+</article>'''
+PREM_CSS = '''<style>
+.prem{background:#0c111d;color:#e8ecf4}.prem h2,.prem h3{color:#fff}.prem .muted{color:#9aa4b8}
+.prem-head{display:flex;justify-content:space-between;align-items:end;gap:30px;flex-wrap:wrap;margin-bottom:30px}.prem-head p{max-width:560px;margin:10px 0 0;color:#b6bfd0}
+.prem-price{display:flex;gap:10px;flex-wrap:wrap}.prem-price span{padding:9px 14px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);font-size:14px}.prem-price b{color:#fff}
+.prem .tpl-filter button{background:transparent;color:#d6dcea;border-color:rgba(255,255,255,.18)}.prem .tpl-filter button[aria-pressed=true]{background:#fff;color:#0c111d;border-color:#fff}
+.ptpl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:28px}
+.ptpl{background:#141a29;border:1px solid rgba(255,255,255,.08);border-radius:20px;overflow:hidden;display:flex;flex-direction:column}.ptpl[hidden]{display:none}
+.ptpl-shot{position:relative;display:block;aspect-ratio:16/10;overflow:hidden;background:linear-gradient(150deg,var(--p),var(--k))}
+.ptpl-shot img{width:100%;height:100%;object-fit:cover;transition:transform 1.4s cubic-bezier(.2,.8,.2,1)}.ptpl:hover .ptpl-shot img{transform:scale(1.07)}
+.ptpl-shot:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,color-mix(in srgb,var(--k) 92%,transparent))}
+.ptpl-fx{position:absolute;z-index:1;top:14px;left:14px;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;background:var(--a);color:#fff;box-shadow:0 6px 20px -6px rgba(0,0,0,.5)}
+.ptpl-name{position:absolute;z-index:1;left:18px;right:18px;bottom:16px;color:#fff;font-weight:700;font-size:20px;line-height:1.2}.ptpl-name small{display:block;font-size:12px;font-weight:600;opacity:.8;margin-bottom:3px}
+.ptpl-body{padding:20px 22px 22px;display:flex;flex-direction:column;gap:10px;flex:1}.ptpl-body p{margin:0;color:#b6bfd0;font-size:15px}.ptpl-pages{font-size:13px!important}.ptpl-pages b{color:#e8ecf4}
+.ptpl-top{display:flex;justify-content:space-between;align-items:center;gap:10px}.ptpl-top h3{margin:0}
+.ptpl-tag{font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:linear-gradient(90deg,#f5c451,#f08a4b);color:#1b1206}
+.prem .btn-glass{color:#fff;border-color:rgba(255,255,255,.25)}
+.pbuy{display:grid;grid-template-columns:1fr 1.05fr;gap:34px;align-items:start}.pbuy-anchors{position:relative;top:-90px}
+.pbuy-opt{display:block;padding:16px 18px;border:2px solid rgba(15,23,42,.12);border-radius:14px;cursor:pointer;margin-bottom:10px;background:#fff}
+.pbuy-opt:has(input:checked){border-color:#2563eb;box-shadow:0 0 0 4px rgba(37,99,235,.12)}.form .pbuy-opt input[type=radio]{width:auto;height:auto;display:inline-block;margin:0 8px 0 0;padding:0;vertical-align:middle;box-shadow:none}.pbuy-opt b{font-size:17px}.pbuy-opt small{display:block;color:#64748b;margin:4px 0 0 24px}
+.pbuy-opt em{font-style:normal;font-size:12px;font-weight:700;color:#15803d;background:#dcfce7;padding:3px 8px;border-radius:999px;margin-left:6px}
+@media (max-width:800px){.pbuy{grid-template-columns:1fr}.ptpl-grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.ptpl-shot img{transition:none}}
+</style>'''
+PREM_JS = '''<script>
+(function(){var bs=document.querySelectorAll('.prem .tpl-filter button'),cards=document.querySelectorAll('.ptpl');
+bs.forEach(function(b){b.addEventListener('click',function(){bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});var v=b.dataset.f;cards.forEach(function(c){c.hidden=!(v==='all'||c.dataset.ind===v)})})});
+var sel=document.querySelector('.svc-buy select[name="template"]');function pick(s){if(!sel)return;for(var i=0;i<sel.options.length;i++)if(sel.options[i].value===s)sel.selectedIndex=i}
+document.querySelectorAll('[data-buy]').forEach(function(a){a.addEventListener('click',function(){pick(a.dataset.buy)})});
+var m=location.hash.match(/^#buy-(.+)$/);if(m)pick(m[1]);
+})();
+</script>'''
+_pinds = sorted({t['industry'] for t in PREMIUM})
+PREM_HTML = (f'''<section class="sec prem" id="premium"><div class="wrap">
+ <div class="prem-head"><div><span class="kicker reveal">Premium templates</span><h2 class="reveal">Built like a custom site, priced like a template.</h2>
+  <p class="reveal">{len(PREMIUM)} premium designs, each made for one kind of business: multi-page layouts, 3D effects, scroll animations and a step-by-step quote or booking form. Open any live preview to click through the real site.</p></div>
+  <div class="prem-price reveal"><span><b>${PREM_PRICE}</b> one-time</span><span><b>Free</b> with yearly hosting</span></div></div>
+ <div class="tpl-filter" role="group" aria-label="Filter premium templates by industry"><button type="button" data-f="all" aria-pressed="true">All</button>{''.join(f'<button type="button" data-f="{A(i)}" aria-pressed="false">{i}</button>' for i in _pinds)}</div>
+ <div class="ptpl-grid">{''.join(_prem_card(t) for t in PREMIUM)}</div>
+ <p class="small muted" style="text-align:center;margin-top:22px">Previews use sample businesses, sample prices and sample reviews. At setup we replace them with your real details and photos.</p>
+</div></section>
+<section class="sec tint" id="buy"><div class="pbuy-anchors">{''.join(f'<span id="buy-{t["slug"]}"></span>' for t in PREMIUM)}</div><div class="wrap"><div class="pbuy">
+ <div><span class="kicker reveal">Get a premium template</span><h2 class="reveal">Pay yearly and the template is free.</h2>
+  <ul class="reveal" style="list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px">
+   <li>&#10003; We set it up with your name, logo, colors, photos, services and prices</li>
+   <li>&#10003; Fast, secure hosting with SSL on your own domain</li>
+   <li>&#10003; Quote, booking or order form that sends requests to your email and portal</li>
+   <li>&#10003; Edit text, photos, hours and prices yourself in the client portal</li>
+   <li>&#10003; Upgrade to Care or Pro any time</li>
+  </ul>
+  <p class="small muted reveal" style="margin-top:16px">Monthly hosting has a 12-month minimum, then month-to-month. The ${PREM_PRICE} template fee is non-refundable once setup starts. See our <a href="terms.html">Terms</a>.</p>
+ </div>
+ <form class="form card svc-buy" data-from="templates" novalidate>
+  <h3>Choose your template and plan</h3>
+  <div class="f"><label>Template<select name="template" required>{''.join(f'<option value="{t["slug"]}">{A(t["label"])} ({A(t["industry"])})</option>' for t in PREMIUM)}</select></label></div>
+  <div class="svc-opts" style="margin:6px 0 4px">
+   <label class="pbuy-opt"><input type="radio" name="svc_item" value="template_year" data-price="{PREM_YEAR}" checked><b>${PREM_YEAR:,}/year hosting</b><em>Template free</em><small>Save the ${PREM_PRICE} template fee by paying for the year up front.</small></label>
+   <label class="pbuy-opt"><input type="radio" name="svc_item" value="premium_monthly" data-price="{PREM_PRICE + PREM_MONTH}"><b>${PREM_PRICE} today + ${PREM_MONTH}/month</b><small>${PREM_PRICE} template fee, then monthly hosting (12-month minimum).</small></label>
+  </div>
+  <div class="row">
+   <div class="f"><label>Business name<input name="biz" required autocomplete="organization"></label></div>
+   <div class="f"><label>Email<input name="email" type="email" required autocomplete="email"></label></div>
+  </div>
+  <label class="agree"><input type="checkbox" name="agree" required><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a>, including the refund and cancellation terms.</span></label>
+  <button class="btn btn-primary" type="submit" style="margin-top:14px">Continue to secure checkout {ARROW}</button>
+  <p class="form-msg" role="status" aria-live="polite"></p>
+  <p class="small muted">Card, Apple Pay or Google Pay through Stripe. Texas sales tax (6.6%) is added at checkout. After you pay, we email you within 1 business day for your logo, photos and details.</p>
+ </form>
+</div></div></section>
+<script src="assets/js/svc.js?v={ver('assets/js/svc.js')}" defer></script>''' + PREM_JS) if PREMIUM else ''
 _opts = ''.join(f'<option data-slug="{s}">{A(d.get("templateLabel",""))} ({A(d.get("templateIndustry",""))})</option>' for s, d in TEMPLATES)
-PAGES['templates.html'] = ('Free Website Templates for Local Businesses | DataSpark Tech LLC',
- f'{len(TEMPLATES)} free, professionally designed website templates for local businesses, with scroll animations and 3D effects. We set it up free; hosting is ${TPL_PRICE}/month.',
- TPL_CSS + page_hero('Free templates', 'Pick a design. <span class="grad-text">We set it up free.</span>',
-  f'{len(TEMPLATES)} professionally designed templates with scroll animations, 3D effects and fast mobile pages. Choose one, send us your details, and we launch it with your name, photos and services. Hosting is ${TPL_PRICE}/month.') + f'''
-<section class="sec"><div class="wrap">
+PAGES['templates.html'] = ('Website Templates for Local Businesses: Premium and Free | DataSpark Tech LLC',
+ f'{len(PREMIUM)} premium and {len(TEMPLATES)} free website templates for local businesses, with 3D effects and scroll animations. Premium is ${PREM_PRICE}, free with yearly hosting.',
+ TPL_CSS + PREM_CSS + page_hero('Templates', 'Pick a design. <span class="grad-text">We set it up for you.</span>',
+  f'{len(PREMIUM)} premium templates made for specific businesses, plus {len(TEMPLATES)} free ones. Choose one, send us your details, and we launch it with your name, photos and services.', '<div class="hero-ctas reveal" style="margin-top:22px"><a class="btn btn-primary" href="#premium">See premium templates</a><a class="btn btn-glass" href="#free">See free templates</a></div>' if PREMIUM else '') + PREM_HTML + f'''
+<section class="sec" id="free"><div class="wrap">
+ <div style="text-align:center;margin-bottom:26px"><span class="kicker reveal">Free templates</span><h2 class="reveal">The template is free. Hosting is ${TPL_PRICE}/month.</h2></div>
  <div class="tpl-filter" role="group" aria-label="Filter templates by industry"><button type="button" data-f="all" aria-pressed="true">All</button>{''.join(f'<button type="button" data-f="{A(i)}" aria-pressed="false">{i}</button>' for i in _inds)}</div>
  <div class="tpl-grid">{''.join(_tpl_card(s, d) for s, d in TEMPLATES)}</div>
  <p class="small muted" style="text-align:center;margin-top:22px">Template previews use sample businesses. Photos are from Pexels and are swapped for yours at setup.</p>

@@ -1,0 +1,517 @@
+[
+ {
+  "slug": "painting",
+  "label": "Brushline",
+  "industry": "Home services",
+  "name": "Brushline Painting Co.",
+  "blurb": "A painter's site with a 3D roller that repaints the hero photo, a live color studio and a step-by-step quote builder.",
+  "fx": "3D paint roller + color studio",
+  "pages": [
+   "Services",
+   "Color studio",
+   "Our work",
+   "Blog",
+   "Get a quote"
+  ],
+  "colors": [
+   "#1d2a44",
+   "#e4572e",
+   "#16213a"
+  ],
+  "hero": "https://images.pexels.com/photos/16734519/pexels-photo-16734519.jpeg?auto=compress&cs=tinysrgb&w=900"
+ },
+ {
+  "slug": "pressure-washing",
+  "label": "Tidewater",
+  "industry": "Home services",
+  "name": "Tidewater Wash Co.",
+  "blurb": "A bright, bold site where visitors wash grime off the hero photo with their cursor, plus before-and-after sliders and instant pricing.",
+  "fx": "Interactive wash-off hero",
+  "pages": [
+   "Services",
+   "Before & after",
+   "Pricing",
+   "Tips",
+   "Get a quote"
+  ],
+  "colors": [
+   "#0b2340",
+   "#00a6d6",
+   "#0b2340"
+  ],
+  "hero": "https://images.pexels.com/photos/18280833/pexels-photo-18280833.jpeg?auto=compress&cs=tinysrgb&w=900"
+ },
+ {
+  "slug": "roofing",
+  "label": "Summit",
+  "industry": "Home services",
+  "name": "Summit Peak Roofing",
+  "blurb": "A rugged, high-contrast site with a 3D house whose roof lays itself shingle by shingle, plus a storm-damage page and free inspection booking.",
+  "fx": "3D house with roof that builds on scroll",
+  "pages": [
+   "Services",
+   "Storm damage",
+   "Projects",
+   "Blog",
+   "Free inspection"
+  ],
+  "colors": [
+   "#1c1f22",
+   "#ff6a13",
+   "#17191c"
+  ],
+  "hero": "https://images.pexels.com/photos/31771166/pexels-photo-31771166.jpeg?auto=compress&cs=tinysrgb&w=900"
+ },
+ {
+  "slug": "plumbing",
+  "label": "Flowline",
+  "industry": "Home services",
+  "name": "BlueLine Plumbing",
+  "blurb": "A clean, trustworthy plumbing site with an animated copper pipe network that fills with water as you scroll, plus a 24/7 emergency page.",
+  "fx": "Animated pipe network filling with water",
+  "pages": [
+   "Services",
+   "Emergency",
+   "About",
+   "Blog",
+   "Book a plumber"
+  ],
+  "colors": [
+   "#0f4c81",
+   "#1e90ff",
+   "#0b2a4a"
+  ],
+  "hero": "https://images.pexels.com/photos/29226620/pexels-photo-29226620.jpeg?auto=compress&cs=tinysrgb&w=900"
+ },
+ {
+  "slug": "hvac",
+  "label": "Thermal",
+  "industry": "Home services",
+  "name": "Polar & Ember Heating and Air",
+  "blurb": "A heating and cooling site built around an interactive thermostat: drag it and the whole hero shifts from cool blue to warm amber.",
+  "fx": "Interactive thermostat dial",
+  "pages": [
+   "Cooling",
+   "Heating",
+   "Maintenance plans",
+   "Blog",
+   "Schedule service"
+  ],
+  "colors": [
+   "#0b3954",
+   "#ff7f11",
+   "#0b1f33"
+  ],
+  "hero": "https://images.pexels.com/photos/32497161/pexels-photo-32497161.jpeg?auto=compress&cs=tinysrgb&w=900"
+ },
+ {
+  "slug": "electrician",
+  "label": "Voltage",
+  "industry": "Home services",
+  "name": "Live Wire Electric",
+  "blurb": "A dark, high-voltage site with glowing circuit traces and a real light switch that turns the hero lights on and off.",
+  "fx": "Glowing circuits + working light switch",
+  "pages": [
+   "Services",
+   "Safety check",
+   "Projects",
+   "Blog",
+   "Request service"
+  ],
+  "colors": [
+   "#ffd400",
+   "#ffd400",
+   "#080a0e"
+  ],
+  "hero": "https://images.pexels.com/photos/34054464/pexels-photo-34054464.jpeg?auto=compress&cs=tinysrgb&w=900"
+ },
+ {
+  "slug": "cleaning",
+  "label": "Nestwell",
+  "industry": "Home services",
+  "name": "Nestwell Cleaning Co.",
+  "blurb": "A light, airy cleaning site with a before-and-after slider, a room-by-room checklist and an instant price estimate for booking.",
+  "fx": "Before/after slider + room checklist",
+  "pages": [
+   "Services",
+   "Checklist",
+   "Pricing",
+   "Blog",
+   "Book a cleaning"
+  ],
+  "colors": [
+   "#1f7a5c",
+   "#2bb38a",
+   "#123b2f"
+  ],
+  "hero": "https://images.pexels.com/photos/6195949/pexels-photo-6195949.jpeg?auto=compress&cs=tinysrgb&w=900"
+ },
+ {
+  "slug": "landscaping",
+  "label": "Fernwood",
+  "industry": "Home services",
+  "name": "Fernwood Landscapes",
+  "blurb": "An organic, editorial landscaping site with a 3D field of grass that sways in the wind and parts around your cursor.",
+  "fx": "3D swaying grass field",
+  "pages": [
+   "Services",
+   "Seasonal care",
+   "Projects",
+   "Journal",
+   "Get an estimate"
+  ],
+  "colors": [
+   "#2f5d34",
+   "#7aa95c",
+   "#1d3320"
+  ],
+  "hero": "https://images.pexels.com/photos/37554739/pexels-photo-37554739.jpeg?auto=compress&cs=tinysrgb&w=900"
+ },
+ {
+  "slug": "auto-repair",
+  "label": "Torque",
+  "industry": "Automotive",
+  "name": "Torque Garage",
+  "blurb": "A dark, industrial garage site with 3D steel gears that turn with scroll, a transparent service menu with prices and online booking.",
+  "fx": "3D meshing gears",
+  "pages": [
+   "Services",
+   "Why us",
+   "Gallery",
+   "Book service"
+  ],
+  "colors": [
+   "#161616",
+   "#e63b2e",
+   "#121212"
+  ],
+  "hero": "https://images.pexels.com/photos/8986132/pexels-photo-8986132.jpeg?auto=compress&cs=tinysrgb&w=900"
+ },
+ {
+  "slug": "pest-control",
+  "label": "Guardline",
+  "industry": "Home services",
+  "name": "Guardline Pest Control",
+  "blurb": "A bold pest control site where an inspector's flashlight beam follows the cursor across a darkened home, plus a pest identifier and protection plans.",
+  "fx": "Inspector flashlight reveal",
+  "pages": [
+   "Services",
+   "Pest guide",
+   "Plans",
+   "Blog",
+   "Free inspection"
+  ],
+  "colors": [
+   "#1f3d17",
+   "#7cc22e",
+   "#0f1d0b"
+  ],
+  "hero": "https://images.pexels.com/photos/5353883/pexels-photo-5353883.jpeg?auto=compress&cs=tinysrgb&w=900"
+ },
+ {
+  "slug": "moving",
+  "label": "Haul",
+  "industry": "Home services",
+  "name": "Two Rivers Movers",
+  "blurb": "A friendly, energetic moving site where 3D boxes drop in and stack themselves, plus a moving checklist timeline and a room-count estimate form.",
+  "fx": "3D boxes that stack themselves",
+  "pages": [
+   "Services",
+   "Moving checklist",
+   "About",
+   "Blog",
+   "Get a quote"
+  ],
+  "colors": [
+   "#1d3a8a",
+   "#f2a516",
+   "#152b66"
+  ],
+  "hero": "https://images.pexels.com/photos/7464643/pexels-photo-7464643.jpeg?auto=compress&cs=tinysrgb&w=900"
+ },
+ {
+  "slug": "handyman",
+  "label": "Fixwell",
+  "industry": "Home services",
+  "name": "Fixwell Handyman",
+  "blurb": "A warm, approachable handyman site with a 3D tool cube you can spin, a big list of small jobs and simple hourly pricing.",
+  "fx": "3D spinning job cube",
+  "pages": [
+   "Services",
+   "Pricing",
+   "Our work",
+   "Book a pro"
+  ],
+  "colors": [
+   "#a8431c",
+   "#d9622b",
+   "#2a2118"
+  ],
+  "hero": "https://images.pexels.com/photos/17063686/pexels-photo-17063686.jpeg?auto=compress&cs=tinysrgb&w=900"
+ },
+ {
+  "slug": "auto-detailing",
+  "label": "Gloss",
+  "industry": "Automotive",
+  "name": "Gloss Lab Detailing",
+  "blurb": "A sleek, dark luxury detailing site where foam washes off the hero car under your cursor, with 3D flip-card packages and a dull-vs-gloss slider.",
+  "fx": "Foam wash-off hero + shine slider",
+  "pages": [
+   "Packages",
+   "Ceramic coating",
+   "Gallery",
+   "Book a detail"
+  ],
+  "colors": [
+   "#c9a227",
+   "#e2bf4a",
+   "#060607"
+  ],
+  "hero": "https://images.pexels.com/photos/29717775/pexels-photo-29717775.jpeg?auto=compress&cs=tinysrgb&w=900"
+ },
+ {
+  "slug": "dental",
+  "label": "Brightside",
+  "industry": "Health",
+  "name": "Brightside Family Dental",
+  "blurb": "A calm, airy dental site with glossy 3D spheres floating in the hero, a new-patient guide and an appointment request flow.",
+  "fx": "Floating glossy 3D spheres",
+  "pages": [
+   "Services",
+   "New patients",
+   "About",
+   "Blog",
+   "Book"
+  ],
+  "colors": [
+   "#1f6fa8",
+   "#3aa3d9",
+   "#0f3352"
+  ],
+  "hero": "https://images.pexels.com/photos/37458081/pexels-photo-37458081.jpeg?auto=compress&cs=tinysrgb&w=900"
+ },
+ {
+  "slug": "chiropractor",
+  "label": "Align",
+  "industry": "Health",
+  "name": "Align Spine & Wellness",
+  "blurb": "A clean wellness site with a 3D spine whose vertebrae straighten into alignment as you scroll, plus conditions, first-visit steps and booking.",
+  "fx": "3D spine that aligns on scroll",
+  "pages": [
+   "Treatments",
+   "Conditions",
+   "First visit",
+   "Blog",
+   "Book a visit"
+  ],
+  "colors": [
+   "#185e5a",
+   "#2bb3a3",
+   "#0f3634"
+  ],
+  "hero": "https://images.pexels.com/photos/5793950/pexels-photo-5793950.jpeg?auto=compress&cs=tinysrgb&w=900"
+ },
+ {
+  "slug": "med-spa",
+  "label": "Lumi\u00e8re",
+  "industry": "Health",
+  "name": "Lumi\u00e8re Med Spa",
+  "blurb": "A soft, luxurious med spa site with a glowing liquid gradient hero that ripples toward your cursor, a pick-and-book treatment menu and memberships.",
+  "fx": "Liquid light shader hero",
+  "pages": [
+   "Treatments",
+   "Memberships",
+   "Gallery",
+   "Book"
+  ],
+  "colors": [
+   "#6e4a3d",
+   "#b8806a",
+   "#2d2320"
+  ],
+  "hero": "https://images.pexels.com/photos/7446659/pexels-photo-7446659.jpeg?auto=compress&cs=tinysrgb&w=900"
+ },
+ {
+  "slug": "salon",
+  "label": "Atelier",
+  "industry": "Beauty",
+  "name": "Atelier Hair House",
+  "blurb": "An editorial, fashion-forward salon site with a fanned 3D photo stack in the hero, a pick-your-services menu that flows into booking and a swipeable lookbook.",
+  "fx": "3D photo stack + pick-and-book menu",
+  "pages": [
+   "Services",
+   "Lookbook",
+   "About",
+   "Book now"
+  ],
+  "colors": [
+   "#1d1716",
+   "#b4566f",
+   "#1d1716"
+  ],
+  "hero": "https://images.pexels.com/photos/3993320/pexels-photo-3993320.jpeg?auto=compress&cs=tinysrgb&w=900"
+ },
+ {
+  "slug": "pet-grooming",
+  "label": "Wag",
+  "industry": "Pets",
+  "name": "Wag & Bubbles Grooming",
+  "blurb": "A playful, bubbly grooming site with paw prints that follow the cursor, floating bubbles, a size-based price menu and spa add-on flip cards.",
+  "fx": "Paw-print trail + bubbles",
+  "pages": [
+   "Grooming menu",
+   "Spa add-ons",
+   "Gallery",
+   "Book a groom"
+  ],
+  "colors": [
+   "#6a3fd1",
+   "#ff7a59",
+   "#3b2a7a"
+  ],
+  "hero": "https://images.pexels.com/photos/6130997/pexels-photo-6130997.jpeg?auto=compress&cs=tinysrgb&w=900"
+ },
+ {
+  "slug": "fitness",
+  "label": "Ironclad",
+  "industry": "Health",
+  "name": "Ironclad Strength Co.",
+  "blurb": "A loud, high-energy gym site with a 3D chrome dumbbell that turns with scroll and the cursor, a live class timetable and membership tiers.",
+  "fx": "3D chrome dumbbell",
+  "pages": [
+   "Classes",
+   "Membership",
+   "Gallery",
+   "Start free"
+  ],
+  "colors": [
+   "#d4ff3a",
+   "#d4ff3a",
+   "#060606"
+  ],
+  "hero": "https://images.pexels.com/photos/17959564/pexels-photo-17959564.jpeg?auto=compress&cs=tinysrgb&w=900"
+ },
+ {
+  "slug": "restaurant",
+  "label": "Ember",
+  "industry": "Food & drink",
+  "name": "Ember & Vine Kitchen",
+  "blurb": "A warm, moody restaurant site with no services tab: the signature dish turns as you scroll under rising steam, plus a tabbed menu, story, gallery, events and reservations.",
+  "fx": "Turning dish with rising steam",
+  "pages": [
+   "Menu",
+   "Our story",
+   "Gallery",
+   "Private events",
+   "Reserve"
+  ],
+  "colors": [
+   "#7a2e1d",
+   "#c2552b",
+   "#1e1410"
+  ],
+  "hero": "https://images.pexels.com/photos/6327536/pexels-photo-6327536.jpeg?auto=compress&cs=tinysrgb&w=900"
+ },
+ {
+  "slug": "bakery",
+  "label": "Crumb",
+  "industry": "Food & drink",
+  "name": "Butter & Crumb Bakery",
+  "blurb": "A sweet, pastel bakery site with a 3D layer cake that builds itself tier by tier, a tap-to-order menu, custom cake orders and visit info. No services tab.",
+  "fx": "3D cake that builds itself",
+  "pages": [
+   "Menu",
+   "Custom cakes",
+   "Visit",
+   "Order ahead"
+  ],
+  "colors": [
+   "#8a3b2a",
+   "#e0718a",
+   "#4a2c1f"
+  ],
+  "hero": "https://images.pexels.com/photos/13425794/pexels-photo-13425794.jpeg?auto=compress&cs=tinysrgb&w=900"
+ },
+ {
+  "slug": "real-estate",
+  "label": "Harbor",
+  "industry": "Real estate",
+  "name": "Harbor & Main Realty",
+  "blurb": "A refined real estate site with 3D tilt listing cards, a live mortgage calculator, neighborhood guides and a home value request for sellers.",
+  "fx": "3D tilt listings + mortgage calculator",
+  "pages": [
+   "Listings",
+   "Buy",
+   "Sell",
+   "Neighborhoods",
+   "Talk to an agent"
+  ],
+  "colors": [
+   "#22413a",
+   "#b08d57",
+   "#15241f"
+  ],
+  "hero": "https://images.pexels.com/photos/8082312/pexels-photo-8082312.jpeg?auto=compress&cs=tinysrgb&w=900"
+ },
+ {
+  "slug": "accountant",
+  "label": "Ledgerline",
+  "industry": "Professional services",
+  "name": "Ledgerline Tax & Advisory",
+  "blurb": "A crisp, confident accounting site with a 3D bar chart that rises as you scroll, clear service packages and a consultation booking flow.",
+  "fx": "3D bar chart that grows on scroll",
+  "pages": [
+   "Services",
+   "Small business",
+   "About",
+   "Insights",
+   "Book a consultation"
+  ],
+  "colors": [
+   "#1f3b73",
+   "#2fa47a",
+   "#0f1f3d"
+  ],
+  "hero": "https://images.pexels.com/photos/8297076/pexels-photo-8297076.jpeg?auto=compress&cs=tinysrgb&w=900"
+ },
+ {
+  "slug": "photographer",
+  "label": "Aperture",
+  "industry": "Creative",
+  "name": "Juniper & Gold Photography",
+  "blurb": "A minimal black-and-white portfolio site where a camera aperture opens over the hero image, a pinned horizontal portfolio, packages and an inquiry flow. No services tab.",
+  "fx": "Opening camera aperture + pinned portfolio",
+  "pages": [
+   "Portfolio",
+   "Packages",
+   "About",
+   "Inquire"
+  ],
+  "colors": [
+   "#161514",
+   "#a8804a",
+   "#121110"
+  ],
+  "hero": "https://images.pexels.com/photos/30453001/pexels-photo-30453001.jpeg?auto=compress&cs=tinysrgb&w=900"
+ },
+ {
+  "slug": "law-firm",
+  "label": "Sterling",
+  "industry": "Professional services",
+  "name": "Sterling Hart Law",
+  "blurb": "A distinguished, classic law firm site with 3D marble columns that part as you scroll, practice area pages, legal guides and a confidential consultation request.",
+  "fx": "3D columns that part on scroll",
+  "pages": [
+   "Practice areas",
+   "The firm",
+   "Legal guides",
+   "Free consultation"
+  ],
+  "colors": [
+   "#14213d",
+   "#b08d3e",
+   "#0e1729"
+  ],
+  "hero": "https://images.pexels.com/photos/7781900/pexels-photo-7781900.jpeg?auto=compress&cs=tinysrgb&w=900"
+ }
+]

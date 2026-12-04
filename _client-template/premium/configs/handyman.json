@@ -1,0 +1,164 @@
+{
+ "business": {
+  "name": "Fixwell Handyman",
+  "tagline": "Handyman services in Nashville",
+  "description": "Fixwell Handyman takes care of repairs, assembly, mounting and small projects for homes across Nashville, Franklin and Brentwood.",
+  "phone": "(615) 555-0193",
+  "email": "hello@example.com",
+  "address": {
+   "street": "",
+   "city": "Nashville",
+   "state": "TN",
+   "zip": ""
+  },
+  "showAddress": false,
+  "hours": [
+   {
+    "days": "Mon - Fri",
+    "time": "8:00 AM - 6:00 PM"
+   },
+   {
+    "days": "Saturday",
+    "time": "9:00 AM - 2:00 PM"
+   }
+  ],
+  "yearFounded": null,
+  "badges": [],
+  "social": {
+   "google": "",
+   "facebook": "",
+   "instagram": "",
+   "yelp": ""
+  }
+ },
+ "site": {
+  "domain": "",
+  "primaryCta": "quote",
+  "ctaText": "Book a pro",
+  "logo": "",
+  "heroImage": "https://images.pexels.com/photos/17063686/pexels-photo-17063686.jpeg?auto=compress&cs=tinysrgb&w=1600",
+  "theme": {
+   "primary": "#a8431c",
+   "accent": "#d9622b",
+   "dark": "#2a2118",
+   "light": "#fbf7f1",
+   "font": "Inter"
+  },
+  "style": "clinic",
+  "motion": "rich"
+ },
+ "services": [],
+ "about": {
+  "heading": "",
+  "text": "",
+  "image": ""
+ },
+ "serviceAreas": [
+  "Nashville",
+  "Franklin",
+  "Brentwood",
+  "East Nashville",
+  "Hendersonville"
+ ],
+ "reviews": [],
+ "reviewSummary": {
+  "rating": 0,
+  "count": 0,
+  "source": "Google"
+ },
+ "gallery": [],
+ "faq": [],
+ "contactForm": {
+  "web3formsKey": "",
+  "portalKey": "",
+  "fields": [
+   "name",
+   "phone",
+   "email",
+   "service",
+   "message"
+  ]
+ },
+ "pro": {
+  "_note": "Pro plan only.",
+  "paymentLink": "",
+  "paymentLabel": "",
+  "bookingLink": "",
+  "bookingLabel": ""
+ },
+ "analytics": {
+  "googleAnalyticsId": ""
+ },
+ "credit": {
+  "text": "Premium template by DataSpark Tech",
+  "url": "https://websites.datasparktech.com/templates.html#premium"
+ },
+ "demo": true,
+ "seo": {
+  "title": "Fixwell Handyman | Nashville, TN",
+  "description": "Fixwell Handyman takes care of repairs, assembly, mounting and small projects for homes across Nashville, Franklin and Brentwood.",
+  "businessType": "HomeAndConstructionBusiness",
+  "heroAlt": "Handyman on a ladder"
+ },
+ "template": true,
+ "templateTier": "premium",
+ "templateLabel": "Fixwell",
+ "templateIndustry": "Home services",
+ "templateSlug": "handyman",
+ "templateBlurb": "A warm, approachable handyman site with a 3D tool cube you can spin, a big list of small jobs and simple hourly pricing.",
+ "templateFx": "3D spinning job cube",
+ "custom": {
+  "fonts": "family=DM+Serif+Display&family=DM+Sans:wght@400;500;600;700",
+  "servicesLabel": "Services",
+  "nav": [
+   {
+    "label": "Services",
+    "href": "services-list.html"
+   },
+   {
+    "label": "Pricing",
+    "href": "pricing.html"
+   },
+   {
+    "label": "Our work",
+    "href": "our-work.html"
+   },
+   {
+    "label": "Book a pro",
+    "href": "book.html"
+   }
+  ],
+  "home": "<section class=\"p-hero p-hero--split\" data-home><div class=\"p-wrap p-hero__inner\"><div class=\"p-hero__copy\"><p class=\"p-chip\"><i aria-hidden=\"true\"></i>Small jobs welcome</p><h1 class=\"p-h1 p-hero__title\"><span>That to-do list?</span><span><em>Consider it done.</em></span></h1><p class=\"p-lede\">Repairs, assembly, mounting and small projects by one friendly, insured pro. Spin the cube to see what we do.</p><div class=\"p-btns\"><a class=\"p-btn p-btn--solid\" href=\"book.html\">Book a pro</a><a class=\"p-btn p-btn--line\" href=\"{{phone_link}}\">Call {{phone}}</a></div><ul class=p-trust><li>Two-hour minimum</li><li>Insured and background checked</li><li>Clean up included</li></ul></div><figure class=\"p-stage\" data-reveal=\"zoom\"><div class=\"p-stage__frame\" data-fx=\"cube\" data-faces=\"Repairs|Assembly|Drywall|Doors|Painting|Lighting\" style=\"--stage-ar:1 / 1\"> </div></figure></div></section>\n<section class=\"p-sec \"><div class=\"p-wrap\"><header class=\"p-head\" data-reveal><h2 class=\"p-h2\">No job too small</h2><p class=\"p-lede\">Bring us the list. Most visits tackle several jobs at once.</p></header><div class=\"p-cards\" style=\"--cols:3\" data-stagger><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#128295;</span><h3 class=\"p-h3\">Repairs</h3><p>Doors that stick, leaky faucets, loose railings.</p></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#129690;</span><h3 class=\"p-h3\">Furniture assembly</h3><p>Flat-pack furniture built and placed.</p></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#128250;</span><h3 class=\"p-h3\">TV mounting</h3><p>Mounted level with cables hidden.</p></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#129521;</span><h3 class=\"p-h3\">Drywall patching</h3><p>Holes patched and painted.</p></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#127912;</span><h3 class=\"p-h3\">Painting</h3><p>Rooms, trim and touch-ups.</p></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#128161;</span><h3 class=\"p-h3\">Light fixtures</h3><p>Fixtures and fans swapped.</p></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#128218;</span><h3 class=\"p-h3\">Shelving</h3><p>Shelves and closet systems.</p></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#128166;</span><h3 class=\"p-h3\">Caulking</h3><p>Tubs, sinks and windows.</p></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#128682;</span><h3 class=\"p-h3\">Doors</h3><p>Hung, adjusted and repaired.</p></div></div></div></section>\n<section class=\"p-sec p-sec--soft\"><div class=\"p-wrap\"><div class=\"p-split\"><div class=\"p-split__media\" data-wipe><img src=\"https://images.pexels.com/photos/5767926/pexels-photo-5767926.jpeg?auto=compress&cs=tinysrgb&w=1200\" srcset=\"https://images.pexels.com/photos/5767926/pexels-photo-5767926.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/5767926/pexels-photo-5767926.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/5767926/pexels-photo-5767926.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 92vw, 50vw\" alt=\"Handyman with a drill\" loading=\"lazy\" decoding=\"async\"></div><div data-reveal><p class=\"p-kick\">How it works</p><h2 class=\"p-h2\" style=\"margin-bottom:18px\">One pro, one visit, the whole list</h2><p>Instead of calling five different trades, send us your list. We arrive with the tools and materials to finish as much as possible in one visit.</p><p>Simple hourly pricing, and we clean up before we leave.</p><ul class=p-ticks><li>Bring your list</li><li>Tools and materials on board</li><li>Clean up included</li></ul><div class=\"p-btns\"><a class=\"p-btn p-btn--solid\" href=\"pricing.html\">See pricing</a></div></div></div></div></section>\n<section class=\"p-sec \"><div class=\"p-wrap\"><header class=\"p-head p-head--row\" data-reveal><div><h2 class=\"p-h2\">Recent jobs</h2></div><a class=\"p-more\" href=\"our-work.html\">See more work</a></header><div class=\"p-gallery\"><figure data-wipe><img src=\"https://images.pexels.com/photos/4792525/pexels-photo-4792525.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/4792525/pexels-photo-4792525.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/4792525/pexels-photo-4792525.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/4792525/pexels-photo-4792525.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Hanging decor\" loading=\"lazy\" decoding=\"async\"><figcaption>Art and decor hanging</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/5768284/pexels-photo-5768284.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/5768284/pexels-photo-5768284.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/5768284/pexels-photo-5768284.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/5768284/pexels-photo-5768284.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Window install\" loading=\"lazy\" decoding=\"async\"><figcaption>Window repair</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/38524262/pexels-photo-38524262.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/38524262/pexels-photo-38524262.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/38524262/pexels-photo-38524262.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/38524262/pexels-photo-38524262.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Outdoor light\" loading=\"lazy\" decoding=\"async\"><figcaption>Outdoor lighting</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/5691548/pexels-photo-5691548.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/5691548/pexels-photo-5691548.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/5691548/pexels-photo-5691548.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/5691548/pexels-photo-5691548.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Window above radiator\" loading=\"lazy\" decoding=\"async\"><figcaption>Window fitting</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/5767799/pexels-photo-5767799.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/5767799/pexels-photo-5767799.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/5767799/pexels-photo-5767799.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/5767799/pexels-photo-5767799.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Ladder work\" loading=\"lazy\" decoding=\"async\"><figcaption>Ceiling fix</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/8447885/pexels-photo-8447885.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/8447885/pexels-photo-8447885.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/8447885/pexels-photo-8447885.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/8447885/pexels-photo-8447885.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Tool belt\" loading=\"lazy\" decoding=\"async\"><figcaption>Ready for anything</figcaption></figure></div></div></section>\n<section class=\"p-sec p-sec--soft\"><div class=\"p-wrap\"><header class=\"p-head\" data-reveal><h2 class=\"p-h2\">Nashville neighbors</h2></header><div class=\"p-quotes\"><figure class=\"p-quote\" data-reveal><span class=\"p-stars\" aria-label=\"5 out of 5\">&#9733;&#9733;&#9733;&#9733;&#9733;</span><blockquote>Mounted two TVs, hung curtains and fixed a door in one afternoon.</blockquote><figcaption>Sample customer<small>East Nashville</small></figcaption></figure><figure class=\"p-quote\" data-reveal><span class=\"p-stars\" aria-label=\"5 out of 5\">&#9733;&#9733;&#9733;&#9733;&#9733;</span><blockquote>Showed up on time, worked fast and swept up after.</blockquote><figcaption>Sample customer<small>Franklin</small></figcaption></figure><figure class=\"p-quote\" data-reveal><span class=\"p-stars\" aria-label=\"5 out of 5\">&#9733;&#9733;&#9733;&#9733;&#9733;</span><blockquote>Finally assembled the furniture that sat in boxes for months.</blockquote><figcaption>Sample customer<small>Brentwood</small></figcaption></figure></div><p class=\"p-sample\">Sample reviews for this template. Your real Google reviews go here.</p></div></section>\n<section class=\"p-cta\"><img class=\"p-cta__bg\" src=\"https://images.pexels.com/photos/5768284/pexels-photo-5768284.jpeg?auto=compress&cs=tinysrgb&w=1600\" srcset=\"https://images.pexels.com/photos/5768284/pexels-photo-5768284.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/5768284/pexels-photo-5768284.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/5768284/pexels-photo-5768284.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"100vw\" alt=\"Window\" loading=\"lazy\" decoding=\"async\"><div class=\"p-wrap\" data-reveal><h2 class=\"p-h2\">Got a list going?</h2><p class=\"p-lede\">Send it over and we will book a visit to knock it all out.</p><div class=\"p-btns\"><a class=\"p-btn p-btn--solid\" href=\"book.html\">Book a pro</a><a class=\"p-btn p-btn--line\" href=\"{{phone_link}}\">Call {{phone}}</a></div></div></section>\n<span data-sticky-cta data-href=\"book.html\" data-label=\"Book a pro\" hidden></span>",
+  "pages": [
+   {
+    "slug": "services-list",
+    "title": "Handyman services in Nashville",
+    "description": "Repairs, assembly, mounting and small projects in Nashville.",
+    "nav": false,
+    "html": "<section class=\"p-phead\"><img class=\"p-phead__bg\" src=\"https://images.pexels.com/photos/5767926/pexels-photo-5767926.jpeg?auto=compress&cs=tinysrgb&w=1600\" srcset=\"https://images.pexels.com/photos/5767926/pexels-photo-5767926.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/5767926/pexels-photo-5767926.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/5767926/pexels-photo-5767926.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"100vw\" alt=\"Handyman\" fetchpriority=\"high\" decoding=\"async\"><div class=\"p-wrap\"><nav class=\"p-crumbs\" aria-label=\"Breadcrumb\"><a href=\"index.html\">Home</a> / <span>Services</span></nav><h1 class=\"p-h1\">What we do</h1><p class=\"p-lede\">Repairs, assembly, mounting and small projects around the house.</p></div></section><section class=\"p-sec \"><div class=\"p-wrap\"><div class=\"p-cards\" style=\"--cols:3\" data-stagger><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#128295;</span><h3 class=\"p-h3\">Repairs</h3><p>Doors that stick, leaky faucets, loose railings.</p></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#129690;</span><h3 class=\"p-h3\">Furniture assembly</h3><p>Flat-pack furniture built and placed.</p></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#128250;</span><h3 class=\"p-h3\">TV mounting</h3><p>Mounted level with cables hidden.</p></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#129521;</span><h3 class=\"p-h3\">Drywall patching</h3><p>Holes patched and painted.</p></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#127912;</span><h3 class=\"p-h3\">Painting</h3><p>Rooms, trim and touch-ups.</p></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#128161;</span><h3 class=\"p-h3\">Light fixtures</h3><p>Fixtures and fans swapped.</p></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#128218;</span><h3 class=\"p-h3\">Shelving</h3><p>Shelves and closet systems.</p></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#128166;</span><h3 class=\"p-h3\">Caulking</h3><p>Tubs, sinks and windows.</p></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#128682;</span><h3 class=\"p-h3\">Doors</h3><p>Hung, adjusted and repaired.</p></div></div></div></section>\n<section class=\"p-sec p-sec--soft\"><div class=\"p-wrap\"><h2 class=\"p-h2\" data-reveal>Serving Middle Tennessee</h2><ul class=\"p-towns\" data-stagger><li>Nashville</li><li>Franklin</li><li>Brentwood</li><li>East Nashville</li><li>Hendersonville</li></ul><p class=\"p-lede\" data-reveal style=\"margin-top:0\">And the surrounding communities. Not sure if we cover your area? Just ask.</p></div></section>"
+   },
+   {
+    "slug": "pricing",
+    "title": "Handyman pricing",
+    "description": "Simple hourly handyman pricing in Nashville.",
+    "nav": false,
+    "html": "<section class=\"p-phead\"><img class=\"p-phead__bg\" src=\"https://images.pexels.com/photos/8447885/pexels-photo-8447885.jpeg?auto=compress&cs=tinysrgb&w=1600\" srcset=\"https://images.pexels.com/photos/8447885/pexels-photo-8447885.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/8447885/pexels-photo-8447885.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/8447885/pexels-photo-8447885.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"100vw\" alt=\"Tool belt\" fetchpriority=\"high\" decoding=\"async\"><div class=\"p-wrap\"><nav class=\"p-crumbs\" aria-label=\"Breadcrumb\"><a href=\"index.html\">Home</a> / <span>Pricing</span></nav><h1 class=\"p-h1\">Simple pricing</h1><p class=\"p-lede\">Hourly pricing with a two-hour minimum. Materials at cost.</p></div></section><section class=\"p-sec \"><div class=\"p-wrap\"><div class=\"p-cards\" style=\"--cols:3\" data-stagger><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#9201;</span><h3 class=\"p-h3\">Two-hour visit</h3><p>Great for a short list of small jobs.</p><span class=\"p-card__price\">$150</span></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#128336;</span><h3 class=\"p-h3\">Half day</h3><p>Four hours, tackles most to-do lists.</p><span class=\"p-card__price\">$280</span></div><div class=\"p-card p-card--lift\"><span class=\"p-card__ico\" aria-hidden=\"true\">&#128197;</span><h3 class=\"p-h3\">Full day</h3><p>Eight hours for bigger projects.</p><span class=\"p-card__price\">$520</span></div></div></div></section>\n<section class=\"p-sec \"><div class=\"p-wrap\"><div class=\"p-faq\"><h2 class=\"p-h2\" data-reveal>Questions we get</h2><div data-reveal><details><summary>Do you bring materials?</summary><p>We bring common materials and charge at cost. We can pick up anything special.</p></details><details><summary>Are you insured?</summary><p>Yes, fully insured and background checked.</p></details></div></div></div></section>"
+   },
+   {
+    "slug": "our-work",
+    "title": "Handyman work",
+    "description": "Recent handyman jobs in Nashville.",
+    "nav": false,
+    "html": "<section class=\"p-phead\"><img class=\"p-phead__bg\" src=\"https://images.pexels.com/photos/4792525/pexels-photo-4792525.jpeg?auto=compress&cs=tinysrgb&w=1600\" srcset=\"https://images.pexels.com/photos/4792525/pexels-photo-4792525.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/4792525/pexels-photo-4792525.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/4792525/pexels-photo-4792525.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"100vw\" alt=\"Decor\" fetchpriority=\"high\" decoding=\"async\"><div class=\"p-wrap\"><nav class=\"p-crumbs\" aria-label=\"Breadcrumb\"><a href=\"index.html\">Home</a> / <span>Our work</span></nav><h1 class=\"p-h1\">Our work</h1><p class=\"p-lede\">A few recent jobs around Nashville.</p></div></section><section class=\"p-sec \"><div class=\"p-wrap\"><div class=\"p-gallery\"><figure data-wipe><img src=\"https://images.pexels.com/photos/4792525/pexels-photo-4792525.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/4792525/pexels-photo-4792525.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/4792525/pexels-photo-4792525.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/4792525/pexels-photo-4792525.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Decor\" loading=\"lazy\" decoding=\"async\"><figcaption>Decor hanging</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/5768284/pexels-photo-5768284.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/5768284/pexels-photo-5768284.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/5768284/pexels-photo-5768284.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/5768284/pexels-photo-5768284.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Window\" loading=\"lazy\" decoding=\"async\"><figcaption>Window repair</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/38524262/pexels-photo-38524262.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/38524262/pexels-photo-38524262.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/38524262/pexels-photo-38524262.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/38524262/pexels-photo-38524262.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Light\" loading=\"lazy\" decoding=\"async\"><figcaption>Outdoor light</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/5691548/pexels-photo-5691548.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/5691548/pexels-photo-5691548.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/5691548/pexels-photo-5691548.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/5691548/pexels-photo-5691548.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Window\" loading=\"lazy\" decoding=\"async\"><figcaption>Window fitting</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/5767799/pexels-photo-5767799.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/5767799/pexels-photo-5767799.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/5767799/pexels-photo-5767799.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/5767799/pexels-photo-5767799.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Ladder\" loading=\"lazy\" decoding=\"async\"><figcaption>Ceiling fix</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/5691503/pexels-photo-5691503.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/5691503/pexels-photo-5691503.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/5691503/pexels-photo-5691503.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/5691503/pexels-photo-5691503.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Assembly\" loading=\"lazy\" decoding=\"async\"><figcaption>Assembly</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/5691663/pexels-photo-5691663.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/5691663/pexels-photo-5691663.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/5691663/pexels-photo-5691663.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/5691663/pexels-photo-5691663.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Drill\" loading=\"lazy\" decoding=\"async\"><figcaption>Renovation help</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/5768188/pexels-photo-5768188.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/5768188/pexels-photo-5768188.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/5768188/pexels-photo-5768188.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/5768188/pexels-photo-5768188.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Window detail\" loading=\"lazy\" decoding=\"async\"><figcaption>Hardware</figcaption></figure><figure data-wipe><img src=\"https://images.pexels.com/photos/5484718/pexels-photo-5484718.jpeg?auto=compress&cs=tinysrgb&w=1000\" srcset=\"https://images.pexels.com/photos/5484718/pexels-photo-5484718.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/5484718/pexels-photo-5484718.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/5484718/pexels-photo-5484718.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"(max-width: 900px) 50vw, 25vw\" alt=\"Tools\" loading=\"lazy\" decoding=\"async\"><figcaption>Carpentry</figcaption></figure></div></div></section>"
+   },
+   {
+    "slug": "book",
+    "title": "Book a handyman",
+    "description": "Book a handyman in Nashville.",
+    "nav": false,
+    "html": "<section class=\"p-phead\"><img class=\"p-phead__bg\" src=\"https://images.pexels.com/photos/17063686/pexels-photo-17063686.jpeg?auto=compress&cs=tinysrgb&w=1600\" srcset=\"https://images.pexels.com/photos/17063686/pexels-photo-17063686.jpeg?auto=compress&cs=tinysrgb&w=600 600w, https://images.pexels.com/photos/17063686/pexels-photo-17063686.jpeg?auto=compress&cs=tinysrgb&w=1000 1000w, https://images.pexels.com/photos/17063686/pexels-photo-17063686.jpeg?auto=compress&cs=tinysrgb&w=1600 1600w\" sizes=\"100vw\" alt=\"Handyman\" fetchpriority=\"high\" decoding=\"async\"><div class=\"p-wrap\"><nav class=\"p-crumbs\" aria-label=\"Breadcrumb\"><a href=\"index.html\">Home</a> / <span>Book a pro</span></nav><h1 class=\"p-h1\">Book a pro</h1><p class=\"p-lede\">Send your list and pick a time.</p></div></section><section class=\"p-sec p-sec--soft\"><div class=\"p-wrap\"><div class=\"p-qwrap\"><form class=\"p-qform\" data-quote data-pk=\"{{portal_key}}\" data-thanks=\"thanks.html\" data-kind=\"booking request\" data-title=\"Handyman booking\" data-main=\"svc\" novalidate><input type=\"text\" name=\"_hp\" class=\"hp\" tabindex=\"-1\" autocomplete=\"off\" aria-hidden=\"true\" style=\"position:absolute;left:-9999px\"><div class=\"p-qbar\" aria-hidden=\"true\"><span></span></div><ol class=\"p-qsteps\" style=\"--qn:4\"><li class=is-on>Jobs</li><li>Size</li><li>Details</li><li>Contact</li></ol><fieldset class=\"p-qpane is-on\" data-require=\"svc\" data-msg=\"Pick at least one option.\"><legend>What is on your list?</legend><p class=\"p-qhint\">Pick all that apply.</p><div class=\"p-opts\"><label class=\"p-opt\"><input type=\"checkbox\" name=\"svc\" value=\"Repairs\" data-label=\"Jobs\"><span>Repairs</span></label><label class=\"p-opt\"><input type=\"checkbox\" name=\"svc\" value=\"Furniture assembly\" data-label=\"Jobs\"><span>Furniture assembly</span></label><label class=\"p-opt\"><input type=\"checkbox\" name=\"svc\" value=\"TV mounting\" data-label=\"Jobs\"><span>TV mounting</span></label><label class=\"p-opt\"><input type=\"checkbox\" name=\"svc\" value=\"Drywall patching\" data-label=\"Jobs\"><span>Drywall patching</span></label><label class=\"p-opt\"><input type=\"checkbox\" name=\"svc\" value=\"Painting\" data-label=\"Jobs\"><span>Painting</span></label><label class=\"p-opt\"><input type=\"checkbox\" name=\"svc\" value=\"Light fixtures\" data-label=\"Jobs\"><span>Light fixtures</span></label><label class=\"p-opt\"><input type=\"checkbox\" name=\"svc\" value=\"Shelving\" data-label=\"Jobs\"><span>Shelving</span></label><label class=\"p-opt\"><input type=\"checkbox\" name=\"svc\" value=\"Caulking\" data-label=\"Jobs\"><span>Caulking</span></label><label class=\"p-opt\"><input type=\"checkbox\" name=\"svc\" value=\"Doors\" data-label=\"Jobs\"><span>Doors</span></label></div></fieldset><fieldset class=\"p-qpane\"><legend>How big is the list?</legend><div class=\"p-qrow\"><span class=\"p-qlabel\">Visit length</span><div class=\"p-pills\"><label><input type=\"radio\" name=\"size\" value=\"Two hours\" data-label=\"Visit length\"><span>Two hours</span></label><label><input type=\"radio\" name=\"size\" value=\"Half day\" data-label=\"Visit length\"><span>Half day</span></label><label><input type=\"radio\" name=\"size\" value=\"Full day\" data-label=\"Visit length\"><span>Full day</span></label><label><input type=\"radio\" name=\"size\" value=\"Not sure\" data-label=\"Visit length\"><span>Not sure</span></label></div></div></fieldset><fieldset class=\"p-qpane\"><legend>Tell us more</legend><label class=\"p-field\">Your list (optional)<textarea name=\"notes\" rows=\"4\" placeholder=\"Mount 55-inch TV, fix closet door...\" data-label=\"Your list (optional)\"></textarea></label><div class=\"p-qrow\"><span class=\"p-qlabel\">Best time</span><div class=\"p-pills\"><label><input type=\"radio\" name=\"time\" value=\"Weekday morning\" data-label=\"Best time\"><span>Weekday morning</span></label><label><input type=\"radio\" name=\"time\" value=\"Weekday afternoon\" data-label=\"Best time\"><span>Weekday afternoon</span></label><label><input type=\"radio\" name=\"time\" value=\"Saturday\" data-label=\"Best time\"><span>Saturday</span></label></div></div></fieldset><fieldset class=\"p-qpane\"><legend>How do we reach you?</legend><label class=\"p-field\">Name<input name=\"name\" autocomplete=\"name\"></label><div class=\"p-two\"><label class=\"p-field\">Phone<input name=\"phone\" type=\"tel\" autocomplete=\"tel\" inputmode=\"tel\"></label><label class=\"p-field\">Email<input name=\"email\" type=\"email\" autocomplete=\"email\"></label></div><p class=\"p-qhint\">A phone number or email is enough. We never share your details.</p></fieldset><p class=\"p-qerr\" role=\"status\" aria-live=\"polite\"></p><div class=\"p-qnav\"><button type=\"button\" class=\"p-btn p-back\" data-back hidden>Back</button><button type=\"button\" class=\"p-btn p-btn--solid\" data-next>Next</button><button type=\"submit\" class=\"p-btn p-btn--solid\" data-send hidden>Book my visit</button></div></form><aside class=\"p-qsum\"><div class=\"p-qsum__card\"><h3>Your visit</h3><dl><div><dt>Jobs</dt><dd data-sum=\"svc\" data-empty=\"Pick a job\">Pick a job</dd></div><div><dt>Visit</dt><dd data-sum=\"size\" data-empty=\"Not set yet\">Not set yet</dd></div><div><dt>Time</dt><dd data-sum=\"time\" data-empty=\"Not set yet\">Not set yet</dd></div></dl><p style=\"margin:16px 0 0;font-size:14px;opacity:.75\">Free, with no obligation.</p></div><div class=\"p-qsum__call\"><span>Rather talk?</span><a href=\"{{phone_link}}\">{{phone}}</a></div></aside></div></div></section>"
+   }
+  ],
+  "servicePages": {}
+ }
+}

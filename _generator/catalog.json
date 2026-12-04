@@ -216,6 +216,14 @@
   "active": true
  },
  {
+  "id": "premium_template",
+  "kind": "one_time",
+  "title": "Premium Website Template",
+  "price": 49.0,
+  "every": null,
+  "active": true
+ },
+ {
   "id": "pro",
   "kind": "plan",
   "title": "Pro Plan",
@@ -341,6 +349,14 @@
   "title": "Template Plan",
   "price": 19.0,
   "every": "month",
+  "active": true
+ },
+ {
+  "id": "template_year",
+  "kind": "plan",
+  "title": "Template Plan (yearly)",
+  "price": 228.0,
+  "every": "year",
   "active": true
  },
  {
