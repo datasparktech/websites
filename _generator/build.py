@@ -90,7 +90,7 @@ ICON = {
 }
 def icon(k): return f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{ICON[k]}</svg>'
 
-NAV = [('index.html','Home'),('services.html','Services'),('work.html','Work'),('pricing.html','Pricing'),('process.html','Process'),('about.html','About'),('contact.html','Contact')]
+NAV = [('index.html','Home'),('services.html','Services'),('work.html','Work'),('templates.html','Templates'),('pricing.html','Pricing'),('process.html','Process'),('about.html','About'),('contact.html','Contact')]
 
 def layout(page, title, desc, body):
     M = globals().get('META', {}).get(page, {})
@@ -157,7 +157,7 @@ def layout(page, title, desc, body):
         <p style="max-width:340px">High-quality websites for local businesses, at a price that makes sense. Built in Dallas, TX.</p>
         <p><a href="mailto:{EMAIL}" style="color:#fff;font-weight:600">{EMAIL}</a></p>
       </div>
-      <div><h2 class="fh">Explore</h2><ul><li><a href="services.html">Services</a></li><li><a href="work.html">Our work</a></li><li><a href="templates.html">Free templates</a></li><li><a href="demos.html">Demo sites</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="compare.html">Compare</a></li><li><a href="process.html">Process</a></li><li><a href="preview.html">Free preview</a></li></ul></div>
+      <div><h2 class="fh">Explore</h2><ul><li><a href="services.html">Services</a></li><li><a href="work.html">Our work</a></li><li><a href="templates.html">Templates</a></li><li><a href="demos.html">Demo sites</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="compare.html">Compare</a></li><li><a href="process.html">Process</a></li><li><a href="preview.html">Free preview</a></li></ul></div>
       <div><h2 class="fh">Resources</h2><ul><li><a href="instant-preview.html">See your website instantly</a></li><li><a href="tools.html">Free business tools</a></li><li><a href="audit.html">Free website audit</a></li><li><a href="book-call.html">Book a call</a></li><li><a href="blog.html">Blog</a></li><li><a href="industries.html">Industries</a></li><li><a href="areas.html">Areas we serve</a></li><li><a href="referral.html">Refer &amp; earn $50</a></li><li><a href="partners.html">Partner program</a></li><li><a href="https://domain.datasparktech.com">Domains &amp; business email</a></li><li><a href="https://domain.datasparktech.com/help.html">Help center</a></li><li><a href="status.html">Service status</a></li></ul></div>
       <div><h2 class="fh">Company</h2><ul><li><a href="about.html">About</a></li><li><a href="contact.html">Contact</a></li><li><a href="portal/">Client login</a></li><li><a href="portal/admin.html">Admin login</a></li><li><a href="https://datasparktech.com">datasparktech.com</a></li></ul></div>
       <div><h2 class="fh">Legal</h2><ul><li><a href="terms.html">Terms &amp; Conditions</a></li><li><a href="terms-of-use.html">Terms of Use</a></li><li><a href="privacy.html">Privacy Policy</a></li><li><a href="https://datasparktech.com/accessibility.html">Accessibility</a></li></ul></div>
@@ -453,7 +453,7 @@ f"""<div class="hx">
       <a href="work.html" class="btn btn-line reveal">View all work {ARROW}</a>
     </div>
     <div class="work-grid" data-stagger>{"".join(proj_card(p,i) for i,p in enumerate(PROJECTS))}</div>
-    <p class="reveal" style="margin-top:28px"><a href="templates.html" class="btn btn-glass">Browse free templates {ARROW}</a> <a href="demos.html" class="btn btn-glass">Explore live demo sites {ARROW}</a></p>
+    <p class="reveal" style="margin-top:28px"><a href="templates.html" class="btn btn-glass">Browse templates {ARROW}</a> <a href="demos.html" class="btn btn-glass">Explore live demo sites {ARROW}</a></p>
   </div>
 </section>
 
@@ -626,6 +626,7 @@ page_hero('Pricing', 'Simple pricing. <span class="grad-text">Zero risk.</span>'
     <a class="sale-card reveal" href="flash-sale.html" data-sale-end="2026-12-31T23:59:59-06:00"><span class="sc-tag">Flash sale &middot; ends Dec 31</span><b>Premium website build for $99</b><span>Normally $350. Then $39/month for hosting, updates and support. See the deal {ARROW}</span></a>
     {PLANS}
     <p class="reveal yearly-note"><b>Pay yearly, get 2 months free:</b> Care $390/year or Pro $590/year (plus tax). Choose yearly at checkout on the <a href="pay.html?plan=care">payment page</a>.</p>
+    <p class="reveal yearly-note"><b>On a tighter budget?</b> Start from a ready-made design: <a href="templates.html#premium">premium templates</a> are {PS('premium_template')} one-time, or free with yearly hosting ({PS('template_year')}/year). <a href="templates.html#free">Free templates</a> start at {PS('template')}/month hosting.</p>
     <p class="reveal" style="text-align:center;margin-top:30px;color:var(--ink-soft)">Domain: get your own on <a href="https://domain.datasparktech.com" style="color:var(--violet);font-weight:600">DataSpark Domains</a> from $17.99/year for .com (or anywhere you like), or we register and manage it for you for $30/year. Always in your business name. All plans are subject to our <a href="terms.html" style="color:var(--violet);font-weight:600">Terms &amp; Conditions</a>.</p>
     <div class="sec-head center" style="margin:90px auto 0"><span class="kicker reveal">Add-ons</span><h2 class="split-words" style="font-size:clamp(28px,3.4vw,42px)">Optional extras</h2></div>
     <div class="addons" data-stagger>
