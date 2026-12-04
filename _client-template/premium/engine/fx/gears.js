@@ -1,5 +1,5 @@
 // Auto repair: three meshed metal gears that turn with scroll and spin up on hover.
-import { stage } from './_three.js';
+import { stage } from './stage3d.js';
 function gear(THREE, teeth, r, w, mat) {
   const s = new THREE.Shape(), inner = r * .86, step = Math.PI * 2 / teeth;
   for (let i = 0; i < teeth; i++) {

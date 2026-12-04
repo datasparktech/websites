@@ -1,5 +1,5 @@
 // Chiropractic: a column of vertebrae that starts out of line and straightens into alignment as you scroll.
-import { stage, clamp, ease } from './_three.js';
+import { stage, clamp, ease } from './stage3d.js';
 export default async function (el, { reduce }) {
   const s = await stage(el, { fov: 32, z: 17 }); if (!s) return;
   const { THREE, scene } = s;

@@ -311,7 +311,7 @@ def build(S):
         json.dump(cfg, open(os.path.join(tmp, 'site.config.json'), 'w'), ensure_ascii=False)
         os.makedirs(os.path.join(tmp, 'assets'))
         open(os.path.join(tmp, 'assets', 'custom.css'), 'w').write(custom_css)
-        open(os.path.join(tmp, 'assets', 'custom.js'), 'w').write("// Shared premium engine (one copy for all template previews).\nimport '../../_engine/premium.js';\n")
+        open(os.path.join(tmp, 'assets', 'custom.js'), 'w').write("// Shared premium engine (one copy for all template previews).\nimport '../../engine/premium.js';\n")
         r = subprocess.run(['node', 'build.js'], cwd=tmp, capture_output=True, text=True)
         if r.returncode: print(r.stdout, r.stderr); raise SystemExit(f'build failed: {S["slug"]}')
         warn = [l for l in r.stdout.splitlines() if 'arn' in l]
@@ -322,7 +322,7 @@ def build(S):
         shutil.rmtree(tmp, ignore_errors=True)
 
 def sync_engine():
-    dst = os.path.join(OUT, '_engine'); shutil.rmtree(dst, ignore_errors=True)
+    dst = os.path.join(OUT, 'engine'); shutil.rmtree(dst, ignore_errors=True)
     shutil.copytree(ENGINE, dst, ignore=shutil.ignore_patterns('premium.css'))
 
 def load_specs():

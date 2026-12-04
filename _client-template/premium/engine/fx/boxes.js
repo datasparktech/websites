@@ -1,5 +1,5 @@
 // Moving: cardboard boxes drop in and stack themselves into a neat pile; scroll restacks them, click to drop again.
-import { stage, ease, clamp } from './_three.js';
+import { stage, ease, clamp } from './stage3d.js';
 export default async function (el, { reduce }) {
   const s = await stage(el, { fov: 32, z: 14 }); if (!s) return;
   const { THREE, scene, camera } = s;

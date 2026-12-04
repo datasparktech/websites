@@ -1,5 +1,5 @@
 // Accounting: a 3D bar chart that rises as you scroll, with a trend line drawn across the tops.
-import { stage, clamp } from './_three.js';
+import { stage, clamp } from './stage3d.js';
 export default async function (el, { reduce }) {
   const s = await stage(el, { fov: 30, z: 14 }); if (!s) return;
   const { THREE, scene, camera } = s;

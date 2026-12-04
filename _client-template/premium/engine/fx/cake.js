@@ -1,5 +1,5 @@
 // Bakery: a layered cake builds itself tier by tier, then turns slowly on a cake stand. Drag to spin.
-import { stage, clamp } from './_three.js';
+import { stage, clamp } from './stage3d.js';
 export default async function (el, { reduce }) {
   const s = await stage(el, { fov: 30, z: 11 }); if (!s) return;
   const { THREE, scene, camera } = s;

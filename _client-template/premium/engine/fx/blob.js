@@ -1,5 +1,5 @@
 // Med spa: a slow, glowing liquid gradient (shader) that ripples toward the pointer.
-import { stage } from './_three.js';
+import { stage } from './stage3d.js';
 export default async function (el, { reduce, fine }) {
   const s = await stage(el, { fov: 35, z: 1 }); if (!s) return;
   const { THREE, scene, camera } = s;

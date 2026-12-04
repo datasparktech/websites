@@ -1,5 +1,5 @@
 // Roofing: a 3D house whose roof is laid shingle row by shingle row, finishing as you scroll. Drag to turn it.
-import { stage, ease, clamp } from './_three.js';
+import { stage, ease, clamp } from './stage3d.js';
 export default async function (el, { reduce }) {
   const s = await stage(el, { fov: 30, z: 13 }); if (!s) return;
   const { THREE, scene, camera } = s;

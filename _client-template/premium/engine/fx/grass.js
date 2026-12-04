@@ -1,5 +1,5 @@
 // Landscaping: a field of thousands of grass blades swaying in the wind; the pointer pushes a gust through them.
-import { stage } from './_three.js';
+import { stage } from './stage3d.js';
 export default async function (el, { reduce, fine }) {
   const s = await stage(el, { fov: 40, z: 6, alpha: true }); if (!s) return;
   const { THREE, scene, camera } = s;

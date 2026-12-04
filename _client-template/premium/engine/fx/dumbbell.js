@@ -1,5 +1,5 @@
 // Fitness: a heavy chrome-and-rubber dumbbell that rotates with scroll and follows the pointer.
-import { stage } from './_three.js';
+import { stage } from './stage3d.js';
 export default async function (el, { reduce, fine }) {
   const s = await stage(el, { fov: 30, z: 10 }); if (!s) return;
   const { THREE, scene } = s;
