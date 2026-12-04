@@ -51,7 +51,7 @@
       var hasStore = siteIds.length ? ((await sb.from('st_stores').select('id').in('site_id', siteIds).limit(1)).data || []).length > 0 : false;
       var nav = DS.shell(root, prof, [
         { group: 'My website' }, { id: 'overview', label: sites.length ? 'My website' : 'Overview' }, { id: 'start', label: 'Get started' }, { id: 'health', label: 'Site health' }, { id: 'edit', label: 'Edit content' }, { id: 'files', label: 'Files' },
-        { group: 'Grow my business' }, { id: 'leads', label: 'Leads' }, hasOrdering ? { id: 'ordering', label: 'Online orders' } : null, hasStore ? { id: 'store', label: 'Online store' } : null, { id: 'assistant', label: 'Chat assistant' }, { id: 'reviews', label: 'Review booster' }, { id: 'social', label: 'Social posts' },
+        { group: 'Grow my business' }, { id: 'leads', label: 'Leads' }, hasOrdering ? { id: 'ordering', label: 'Online orders' } : null, hasStore ? { id: 'store', label: 'Online store' } : null, { id: 'assistant', label: 'AI support' }, { id: 'reviews', label: 'Review booster' }, { id: 'social', label: 'Social posts' },
         { id: 'newsletter', label: 'Newsletter', tag: isPro ? null : 'Pro' }, { id: 'invoicing', label: 'Invoice customers', tag: isPro ? null : 'Pro' }, { id: 'report', label: 'Monthly report' },
         { group: 'Billing & services' }, { id: 'services', label: 'Add services' }, { id: 'billing', label: 'Billing & plan' }, { id: 'quotes', label: 'Quotes' }, { id: 'domains', label: 'Domains' }, { id: 'hosting', label: 'Hosting' },
         { group: 'Account' }, { id: 'team', label: 'Team' }, { id: 'logins', label: 'My logins' }, { id: 'referrals', label: 'Refer & earn $50' }, { id: 'account', label: 'Ownership & account' },
@@ -905,6 +905,7 @@
         },
         assistant: async function (main) {
           var list = siteIds.length ? await q(sb.from('site_assistants').select('*').in('site_id', siteIds)) : [];
+          if (list.length) { main.replaceChildren(h('div', { class: 'card' }, h('h2', { text: 'Opening your AI support inbox…' }), h('p', {}, h('a', { href: 'assistant.html', text: 'Open AI support' })))); location.href = 'assistant.html'; return; }
           if (!list.length) {
             return main.replaceChildren(head('Chat assistant', 'An AI assistant on your website that answers visitors 24/7 and sends you leads.'),
               h('div', { class: 'card' }, h('h2', { text: 'Add an AI chat assistant to your website' }),

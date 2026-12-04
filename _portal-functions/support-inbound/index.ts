@@ -68,6 +68,18 @@ Deno.serve(async (req) => {
   const msg = (stripQuoted(full) || full).slice(0, 8000);
   const files = (m.attachments || []).map((a: any) => a.filename).filter(Boolean);
 
+  // Customer emails for a client's AI support assistant (forwarded to assist+<token>@<INBOUND_DOMAIN>).
+  const assist = to.join(" ").match(/assist\+([a-f0-9]{8,20})@/i);
+  if (assist) {
+    const hv = (k: string) => { const h = m.headers || {}; if (Array.isArray(h)) { const f = h.find((x: any) => String(x.name || "").toLowerCase() === k); return f ? String(f.value || "") : ""; } return String(h[k] || h[k.toLowerCase()] || ""); };
+    const auto = /auto-(replied|generated)/i.test(hv("auto-submitted")) || /bulk|junk|list|auto_reply/i.test(hv("precedence")) || !!hv("list-unsubscribe") || !!hv("x-autoreply") || !!hv("x-autorespond");
+    const rawFrom = String(m.from || ev.data.from || "");
+    const r2 = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/client-chat`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}` },
+      body: JSON.stringify({ action: "email_in", to: `assist+${assist[1]}@x`, from, from_name: rawFrom.includes("<") ? rawFrom.replace(/<.*$/, "").replace(/"/g, "").trim() : "", subject, text: msg + (files.length ? `\n\n[The customer attached: ${files.join(", ")}]` : ""), message_id: m.message_id || hv("message-id") || null, email_id: ev.data.email_id, auto }) });
+    const j2 = await r2.json().catch(() => ({}));
+    return json({ ok: true, assistant: j2 });
+  }
+
   const { data: t } = ref ? await db.from("support_tickets").select("id,ref,email,status,topic").eq("ref", ref).maybeSingle() : { data: null };
   if (!t) {
     // Not tied to a ticket: forward to the team inbox so nothing is lost.
