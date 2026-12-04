@@ -1679,6 +1679,7 @@
               h('button', { class: 'btn ghost sm', text: 'Edit site', onclick: function () { siteForm(c.id, s, reload); } }),
               h('button', { class: 'btn ghost sm', text: 'Edit content', onclick: function () { adminEdit(s, reload); } }),
               h('button', { class: 'btn ghost sm', text: 'AI assistant', title: 'Chat assistant add-on for this website', onclick: function () { assistantForm(s, c, reload); } }),
+              h('button', { class: 'btn ghost sm', text: 'Online ordering', title: 'Restaurant ordering add-on: menu, online orders and payments for this website', onclick: function () { orderingForm(s); } }),
               s.repo ? h('button', { class: 'btn sm', text: '\u2728 Custom build with Claude', title: 'Chat with Claude to redesign this preview: custom layouts, pages and copy', onclick: function () { studio(s, c, reload); } }) : null,
               s.repo ? h('button', { class: 'btn ghost sm', text: 'Design style', onclick: function () { styleForm(s, reload); } }) : null,
               s.repo ? h('button', { class: 'btn ghost sm', text: 'Launch SEO', title: 'Set the real domain, allow Google to index it and add the Search Console tag', onclick: function () { seoForm(s, reload); } }) : null,
@@ -2591,6 +2592,17 @@
         m.querySelector('.modal').style.maxWidth = '720px';
       }
 
+      // restaurant ordering add-on: create the store, switch on the site's order page, open the owner app
+      async function orderingForm(s) {
+        var st = (await sb.from('ro_stores').select('id,public_key,active,charges_enabled,accepting').eq('site_id', s.id).maybeSingle()).data;
+        var label = h('input', { value: 'Order online', maxlength: 30 });
+        var m = DS.modal('Online ordering: ' + s.name, h('div', {},
+          st ? h('p', {}, 'Store is ', h('b', { text: st.active ? 'on' : 'off' }), '. Payments: ', h('b', { text: st.charges_enabled ? 'connected' : 'not connected yet' }), '.') : h('p', { class: 'muted', text: 'This creates the ordering store for this client, adds an "Order online" page and button to their website and gives them the order screen in their portal. They connect their own Stripe account to get paid.' }),
+          s.repo ? null : h('p', { class: 'small', style: 'color:#b45309', text: 'This site has no GitHub repo, so the order page will not be added automatically.' }),
+          DS.field('Button label on the website', label)),
+          [st ? h('a', { class: 'btn ghost', href: 'ordering.html', target: '_blank', text: 'Open order screen' }) : null,
+            h('button', { class: 'btn', text: st && st.active ? 'Update website page' : 'Turn on online ordering', onclick: async function (e) { e.target.disabled = true; try { var r = await callFn('ordering', { action: 'enable', site_id: s.id, label: label.value.trim() || 'Order online' }); toast('Online ordering is on. The order page goes live after the site rebuilds.'); m.remove(); void r; } catch (er) { e.target.disabled = false; DS.err(er); } } })]);
+      }
       function siteForm(clientId, s, done) {
         s = s || {};
         var form = h('form', {},

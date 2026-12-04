@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Online Orders | DataSpark Tech LLC</title>
+<link rel="icon" href="../assets/img/favicon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0B0920">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="portal.css?v=24">
+<style>
+.ro-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+@media(max-width:1000px){.ro-board{grid-template-columns:1fr}}
+.ro-col h3{font:600 15px var(--display);margin:0 0 10px;display:flex;justify-content:space-between}
+.ro-ticket{background:#fff;border:1px solid var(--line);border-left:5px solid var(--violet);border-radius:12px;padding:14px;margin-bottom:12px}
+.ro-ticket.new{border-left-color:#dc2626;animation:roPulse 1.6s ease-in-out 3}
+.ro-ticket.accepted{border-left-color:#d97706}.ro-ticket.ready{border-left-color:#16a34a}
+@keyframes roPulse{50%{box-shadow:0 0 0 6px rgba(220,38,38,.18)}}
+@media(prefers-reduced-motion:reduce){.ro-ticket.new{animation:none}}
+.ro-ticket .hd{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ro-ticket .hd b{font:700 20px var(--display)}
+.ro-ticket ul{list-style:none;margin:8px 0;padding:0;font-size:14px}.ro-ticket li{padding:4px 0;border-bottom:1px dashed var(--line)}
+.ro-ticket li small{display:block;color:var(--muted)}
+.ro-meta{font-size:13px;color:var(--muted);line-height:1.5}
+.ro-type{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#efeaff;color:var(--violet)}
+.ro-type.delivery{background:#e0f2fe;color:#0369a1}.ro-type.dinein{background:#dcfce7;color:#15803d}.ro-type.catering{background:#fef3c7;color:#b45309}
+.ro-sched{font-weight:700;color:#b45309}
+.ro-hours td{padding:6px 8px 6px 0}.ro-hours input[type=time]{width:120px}
+.ro-bar{height:10px;border-radius:6px;background:var(--violet);min-width:2px}
+.ro-optgrp{border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}
+.ro-pill{display:inline-flex;gap:8px;align-items:center;font-weight:600}
+.ro-dot{width:10px;height:10px;border-radius:50%;background:#16a34a;display:inline-block}.ro-dot.off{background:#dc2626}
+.ro-qr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}.ro-qr div{text-align:center;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff}.ro-qr img{width:120px;height:120px}
+@media print{.top,.side,.no-print{display:none!important}.shell{display:block}.ro-qr div{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div id="app"><div class="login"><div class="box"><p class="muted">Loading&hellip;</p></div></div></div>
+<script src="vendor/supabase-2.49.4.js"></script>
+<script src="common.js?v=19"></script>
+<script src="ordering-app.js?v=1"></script>
+</body>
+</html>
