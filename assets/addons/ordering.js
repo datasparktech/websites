@@ -109,7 +109,7 @@
 
   function openCart() {
     var f = {}; var errEl = h('div'); var totEl = h('div', { class: 'dso-tot' }); var pay;
-    var close = modal([h('button', { class: 'dso-x', 'aria-label': 'Close', text: '×', onclick: function () { close(); } }), h('h3', { text: 'Your order' }), h('p', { style: 'margin:0 0 6px;opacity:.75', text: TYPES[state.type] + ' · ' + S.name }), lines(), form(), totEl, errEl, pay = h('button', { type: 'button', class: 'dso-btn', style: 'width:100%', text: 'Continue to payment', onclick: go }), h('p', { style: 'font-size:13px;opacity:.65;text-align:center;margin:10px 0 0', text: 'Secure payment by Stripe. You will get a receipt by email.' })]);
+    var close = modal([h('button', { class: 'dso-x', 'aria-label': 'Close', text: '×', onclick: function () { close(); } }), h('h3', { text: 'Your order' }), h('p', { style: 'margin:0 0 6px;opacity:.75', text: TYPES[state.type] + ' · ' + S.name }), lines(), form(), totEl, errEl, pay = h('button', { type: 'button', class: 'dso-btn', style: 'width:100%', text: 'Continue to payment', onclick: go }), h('p', { style: 'font-size:13px;opacity:.65;text-align:center;margin:10px 0 0', text: S.demo ? 'Demo restaurant: no card is charged and nothing is cooked.' : 'Secure payment by Stripe. You will get a receipt by email.' })]);
     function lines() {
       var box = h('div');
       function draw() { box.innerHTML = ''; if (!cart.length) { box.appendChild(h('p', { text: 'Your cart is empty.' })); return; }
@@ -150,7 +150,7 @@
     var qt;
     function requote() { clearTimeout(qt); qt = setTimeout(function () { if (!cart.length) return; api(body(true)).then(function (j) { errEl.innerHTML = ''; totEl.innerHTML = '';
       [['Subtotal', j.subtotal], ['Discount', -j.discount], ['Delivery', j.delivery], ['Tax', j.tax], ['Tip', j.tip]].forEach(function (r) { if (r[1]) totEl.appendChild(h('div', {}, [h('span', { text: r[0] }), h('span', { text: (r[1] < 0 ? '-' : '') + money(Math.abs(r[1])) })])); });
-      totEl.appendChild(h('div', { class: 'big' }, [h('span', { text: 'Total' }), h('span', { text: money(j.total) })])); pay.textContent = 'Pay ' + money(j.total);
+      totEl.appendChild(h('div', { class: 'big' }, [h('span', { text: 'Total' }), h('span', { text: money(j.total) })])); pay.textContent = (S.demo ? 'Place demo order · ' : 'Pay ') + money(j.total);
     }).catch(function (e) { errEl.innerHTML = ''; errEl.appendChild(h('div', { class: 'dso-err', text: e.message })); }); }, 250); }
     function go() { pay.disabled = true; pay.textContent = 'Opening secure payment…'; api(body(false)).then(function (j) { location.href = j.url; }).catch(function (e) { pay.disabled = false; pay.textContent = 'Continue to payment'; errEl.innerHTML = ''; errEl.appendChild(h('div', { class: 'dso-err', text: e.message })); }); }
     requote();
@@ -174,7 +174,7 @@
       root.appendChild(box);
       root.appendChild(h('p', {}, [h('a', { href: location.pathname, class: 'dso-link', text: 'Start a new order' })]));
       if (o.status === 'new' && tries === 0) { cart = []; save(); }
-      if (o.status !== 'completed' && !/cancel|refund|expired/.test(o.status) && tries++ < 400) setTimeout(load, o.status === 'pending_payment' ? 2500 : 10000);
+      if (o.status !== 'completed' && !/cancel|refund|expired/.test(o.status) && tries++ < 400) setTimeout(load, o.status === 'pending_payment' ? 2500 : j.demo ? 5000 : 10000);
     }
     function load() { api({ action: 'status', order_id: id, t: t }).then(draw).catch(function (e) { root.innerHTML = ''; root.appendChild(h('p', { class: 'dso-err', text: e.message })); }); }
     root.innerHTML = '<p>Loading your order…</p>'; load();

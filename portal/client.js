@@ -910,8 +910,8 @@
             return main.replaceChildren(head('Chat assistant', 'An AI assistant on your website that answers visitors 24/7 and sends you leads.'),
               h('div', { class: 'card' }, h('h2', { text: 'Add an AI chat assistant to your website' }),
                 h('p', { text: 'It answers questions about your services, prices and hours any time of day, only talks about your business, and sends you the visitor\'s name and number when they want a quote.' }),
-                h('p', { class: 'muted', text: '$19/month add-on (included free with the Pro plan).' }),
-                h('button', { class: 'btn', text: isPro ? 'Add Sparky (included with Pro)' : 'Add Sparky ($19/month)', onclick: function () { window.__dsOpen = 'assistant'; nav.select('services'); } })));
+                h('p', { class: 'muted', text: '$29/month add-on with 300 conversations a month (included free with the Pro plan).' }),
+                h('button', { class: 'btn', text: isPro ? 'Add Sparky (included with Pro)' : 'Add Sparky ($29/month)', onclick: function () { window.__dsOpen = 'assistant'; nav.select('services'); } })));
           }
           var a = list[0];
           var en = h('input', { type: 'checkbox', checked: a.enabled });

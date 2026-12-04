@@ -1925,6 +1925,14 @@
           answer: { subj: 'Re: ' + biz, body: 'Hi ' + first + ',\n\n' },
           blank: { subj: '', body: 'Hi ' + first + ',\n\n' }
         };
+        // one-line P.S. about the add-on that fits this kind of business
+        var bizText = [l.industry, l.business, l.notes].join(' ');
+        var addonPs = /restaurant|caf[eé]|coffee|bakery|pizza|grill|kitchen|taco|bbq|barbecue|catering|diner|bistro|donut|burger|sushi|thai|indian|mexican|food truck|juice|tea/i.test(bizText)
+          ? '\n\nP.S. We can also add commission-free online ordering to your site (pickup, delivery, table QR and catering, with no per-order fees): https://websites.datasparktech.com/online-ordering.html'
+          : /boutique|shop|store|retail|apparel|clothing|jewel|gift|candle|soap|cosmetic|florist|flower|pet supply|book/i.test(bizText)
+          ? '\n\nP.S. Want to sell online too? We can add an online store to your site, with no fees on your sales: https://websites.datasparktech.com/online-store.html'
+          : '\n\nP.S. Missing customers after hours? Our AI assistant can answer questions and book appointments on your website 24/7: https://websites.datasparktech.com/ai-support.html';
+        ['offer', 'free', 'flash'].forEach(function (k) { TPL[k].body += addonPs; });
         var DFW_RE = /\b(dallas|fort worth|ft\.? worth|dfw|frisco|plano|mckinney|prosper|celina|princeton|wylie|garland|mesquite|rowlett|rockwall|richardson|carrollton|lewisville|flower mound|denton|irving|grand prairie|arlington|mansfield|keller|southlake|grapevine|coppell|addison|lancaster|desoto|cedar hill|duncanville|burleson|forney|little elm|the colony|midlothian|waxahachie|allen|anna|melissa|murphy|sachse|euless|bedford|hurst|colleyville|haltom|north richland hills|weatherford|sunnyvale|balch springs|seagoville|farmers branch|royse city|fate|heath|lucas|fairview|aubrey|argyle|roanoke|trophy club|haslet|crowley|saginaw|azle|cleburne|red oak|glenn heights|ovilla|terrell)\b/i;
         var isDfw = !!((l.details || {}).dfw) || DFW_RE.test([l.city, l.message, l.notes].join(' '));
         var saleOn = Date.now() < Date.parse('2026-12-31T23:59:59-06:00'); // flash sale ends Dec 31
@@ -2715,7 +2723,7 @@
           catch (e) { DS.err(e); }
         };
         var m = DS.modal('AI chat assistant: ' + s.name, h('div', {},
-          h('p', { class: 'muted', text: 'An AI assistant that only answers questions about this business, only runs on its own website, and sends leads to the client\'s portal and email. Add-on: $19/month (included in Pro).' }),
+          h('p', { class: 'muted', text: 'An AI assistant that only answers questions about this business, only runs on its own website, and sends leads to the client\'s portal and email. Add-on: $29/month with 300 conversations, extras $0.10 (included in Pro).' }),
           h('label', { class: 'f' }, h('span', {}, en, ' Turned on (visible on the website)')),
           h('div', { class: 'grid g2' }, F('Assistant name (client can rename)', nm), F('Brand color', col), F('Allowed website domains', doms), F('Email leads to', le), F('Greeting (optional)', gr), F('Free conversations / month', freeC), F('Price per extra conversation (cents)', overC), F('Safety cap (conversations / month)', lim)),
           h('p', { class: 'small muted', text: 'The client manages the inbox, knowledge, documents, booking, email replies and rules in their portal (AI support).' }),

@@ -136,15 +136,16 @@ async function menu(b: any) {
     db.from("ro_items").select("id,category_id,name,description,price_cents,image,sold_out,options,sort").eq("store_id", s.id).eq("active", true).order("sort").order("name"),
   ]);
   const open = openAt(c, new Date());
-  return { ok: true, store: { name: s.name, phone: c.phone, address: c.address, note: c.note, accepting: s.accepting && s.charges_enabled, open, next_open: open ? null : nextOpen(c), timezone: c.timezone, hours: c.hours,
-    types: c.types, prep_minutes: c.prep_minutes, schedule_days: c.schedule_days, delivery: { fee_cents: c.delivery.fee_cents, min_cents: c.delivery.min_cents, zips: c.delivery.zips }, catering: c.catering,
+  return { ok: true, store: { name: s.name, phone: c.phone, address: c.address, note: c.note, accepting: s.accepting && (s.charges_enabled || !!s.settings?.demo), open, next_open: open ? null : nextOpen(c), timezone: c.timezone, hours: c.hours,
+    demo: !!s.settings?.demo, types: c.types, prep_minutes: c.prep_minutes, schedule_days: c.schedule_days, delivery: { fee_cents: c.delivery.fee_cents, min_cents: c.delivery.min_cents, zips: c.delivery.zips }, catering: c.catering,
     tax_rate: c.tax_rate, tips_enabled: c.tips_enabled, tips: c.tips }, categories: cats || [], items: items || [] };
 }
 
 async function checkout(b: any) {
   const s = await storeByKey(b.key);
   if (!s.accepting) throw new Error("We're not taking online orders right now. Please call us.");
-  if (!s.stripe_account || !s.charges_enabled) throw new Error("Online payments aren't switched on yet for this restaurant.");
+  const demo = !!s.settings?.demo; // demo restaurant: no card is charged
+  if (!demo && (!s.stripe_account || !s.charges_enabled)) throw new Error("Online payments aren't switched on yet for this restaurant.");
   const q = await quote(s, b);
   if (b.dry) return { ok: true, subtotal: q.subtotal, discount: q.discount, delivery: q.delivery, tax: q.tax, tip: q.tip, total: q.total, items: q.items };
   const cust = { name: String(b.customer?.name || "").trim().slice(0, 80), phone: String(b.customer?.phone || "").trim().slice(0, 30), email: String(b.customer?.email || "").trim().toLowerCase().slice(0, 120) };
@@ -174,6 +175,7 @@ async function checkout(b: any) {
   }).select().single();
   if (error) throw new Error(error.message);
   const back = (extra: string) => ret + (ret.includes("?") ? "&" : "?") + extra;
+  if (demo) { await db.from("ro_orders").update({ status: "new", paid_at: new Date().toISOString() }).eq("id", o.id); return { ok: true, url: back(`order=${o.id}&t=${o.token}&demo=1`), order_id: o.id, demo: true }; }
   const fee = q.c.platform_fee_pct > 0 ? Math.round(q.total * q.c.platform_fee_pct / 100) : 0;
   const desc = q.items.map((l) => `${l.qty}x ${l.name}`).join(", ").slice(0, 480);
   const sess = await stripe("POST", "/checkout/sessions", {
@@ -209,9 +211,14 @@ async function status(b: any) {
   const { data: o } = await db.from("ro_orders").select("*").eq("id", String(b.order_id || "")).maybeSingle();
   if (!o || o.token !== String(b.t || "")) throw new Error("Order not found.");
   const { data: s } = await db.from("ro_stores").select("*").eq("id", o.store_id).single();
-  const f = await finalize(o, s);
+  let f = await finalize(o, s);
   const c = cfg(s.settings);
-  return { ok: true, order: { number: f.number, status: f.status, type: f.type, items: f.items, subtotal_cents: f.subtotal_cents, discount_cents: f.discount_cents, delivery_cents: f.delivery_cents, tax_cents: f.tax_cents, tip_cents: f.tip_cents, total_cents: f.total_cents,
+  if (s.settings?.demo && !["cancelled", "refunded", "expired"].includes(f.status)) { // demo kitchen moves the order along by itself
+    const age = (Date.now() - Date.parse(f.paid_at || f.created_at)) / 60000;
+    const st = age < 0.5 ? "new" : age < 2 ? "accepted" : age < 4 ? "ready" : "completed";
+    if (st !== f.status) { const patch: any = { status: st }; if (st === "accepted" && !f.prep_minutes) patch.prep_minutes = 2; const { data: u } = await db.from("ro_orders").update(patch).eq("id", f.id).select().single(); if (u) f = u; }
+  }
+  return { ok: true, demo: !!s.settings?.demo, order: { number: f.number, status: f.status, type: f.type, items: f.items, subtotal_cents: f.subtotal_cents, discount_cents: f.discount_cents, delivery_cents: f.delivery_cents, tax_cents: f.tax_cents, tip_cents: f.tip_cents, total_cents: f.total_cents,
     scheduled_for: f.scheduled_for, prep_minutes: f.prep_minutes, accepted_at: f.accepted_at, ready_at: f.ready_at, table_label: f.table_label, created_at: f.created_at }, store: { name: s.name, phone: c.phone, address: c.address } };
 }
 

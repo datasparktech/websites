@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" class="s-fresh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order online | Spice Route Kitchen</title>
+<meta name="description" content="Small-batch curries, tandoori grills and street-food favorites, made fresh daily for dine-in, takeout and catering.">
+<meta name="robots" content="noindex">
+
+
+<meta name="theme-color" content="#9A3412">
+<meta property="og:site_name" content="Spice Route Kitchen">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Spice Route Kitchen | Dine-In &amp; Takeout &amp; Delivery in Dallas, TX">
+<meta property="og:description" content="Small-batch curries, tandoori grills and street-food favorites, made fresh daily for dine-in, takeout and catering.">
+<meta property="og:type" content="website">
+
+<meta property="og:image" content="https://images.unsplash.com/photo-1667388969250-1c7220bf3f37?auto=format&amp;fit=crop&amp;w=1600&amp;q=80"><meta name="twitter:card" content="summary_large_image">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="preload" as="image" href="https://images.unsplash.com/photo-1667388969250-1c7220bf3f37?auto=format&amp;fit=crop&amp;w=900&amp;q=70" media="(max-width:700px)" fetchpriority="high"><link rel="preload" as="image" href="https://images.unsplash.com/photo-1667388969250-1c7220bf3f37?auto=format&amp;fit=crop&amp;w=1600&amp;q=80" media="(min-width:701px)" fetchpriority="high">
+
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="demo-bar">Demo website by <a href="https://websites.datasparktech.com">DataSpark Tech LLC</a>. The business is fictional. <a href="https://websites.datasparktech.com/preview.html">Get your own free preview</a></div>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="index.html"><span>Spice Route Kitchen</span></a>
+    <nav class="links" aria-label="Main">
+      <a href="order.html">Order online</a>
+      <a href="index.html#services">Services</a>
+      <a href="index.html#about">About</a>
+      
+      <a href="index.html#contact">Contact</a>
+    </nav>
+    <a class="btn btn-main call" href="tel:+12145550177">(214) 555-0177</a>
+  </div>
+</header>
+<main id="main">
+<div id="ds-order" data-key="demo-spice-route-kitchen"></div>
+<script src="https://websites.datasparktech.com/assets/addons/ordering.js?v=2" defer></script>
+</main>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <p class="foot-name">Spice Route Kitchen</p>
+      <p>Fresh Indian street food and family dinners in Dallas</p>
+      <p><a href="tel:+12145550177">(214) 555-0177</a><br><a href="mailto:hello@example.com">hello@example.com</a></p>
+      <p>Serving Dallas, TX and nearby</p>
+    </div>
+    <div>
+      <p class="foot-h">Services</p>
+      <ul><li><a href="services/dine-in.html">Dine-In</a></li><li><a href="services/takeout-and-delivery.html">Takeout &amp; Delivery</a></li><li><a href="services/catering.html">Catering</a></li><li><a href="services/weekly-meal-plans.html">Weekly Meal Plans</a></li></ul>
+    </div>
+    <div><p class="foot-h">Hours</p><ul><li>Mon - Thu: 11:00 AM - 9:00 PM</li><li>Fri - Sat: 11:00 AM - 10:00 PM</li><li>Sunday: 12:00 PM - 8:00 PM</li></ul></div>
+  </div>
+  <div class="wrap fine">
+    <span>&copy; 2026 Spice Route Kitchen</span>
+    <a href="https://websites.datasparktech.com">Demo website by DataSpark Tech LLC</a>
+  </div>
+</footer>
+<div class="mobile-bar">
+  <a class="btn btn-main" href="tel:+12145550177">Call now</a>
+  <a class="btn btn-alt" href="order.html">Order online</a>
+</div>
+<script src="site.js" defer></script>
+<script>
+document.querySelectorAll('form[data-portal],form[data-demo]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();
+var note=f.querySelector('.form-note'),btn=f.querySelector('button[type=submit]');
+if(f.dataset.demo){note.textContent='This is a demo website, so the form is turned off. Your real site sends inquiries straight to you.';return;}
+var v=function(n){var el=f.elements[n];return el?el.value.trim():''};
+if(!v('phone')&&!v('email')){note.textContent='Add a phone number or email so we can reach you.';return;}
+btn.disabled=true;note.textContent='Sending...';
+fetch('https://toptsrkvtjckqjeiplfa.supabase.co/functions/v1/intake',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'site',key:f.dataset.portal,_hp:v('_hp'),name:v('name'),phone:v('phone'),email:v('email'),service:v('service'),message:v('message'),page:location.pathname})})
+.then(function(r){if(!r.ok)throw 0;location.href=f.dataset.thanks;}).catch(function(){btn.disabled=false;note.textContent='That did not send. Please call us instead.';});});});
+</script>
+
+
+<script src="https://websites.datasparktech.com/assets/js/assistant.js" data-assistant="ef7adc3f-3c26-4df6-815b-34a75ef5a12e" defer></script>
+</body>
+</html>

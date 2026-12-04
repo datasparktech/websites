@@ -180,7 +180,7 @@
     function requote() { clearTimeout(qt); qt = setTimeout(function () { if (!cart.length) return; api(body(true)).then(function (j) {
       errEl.innerHTML = ''; totEl.innerHTML = '';
       [['Subtotal', j.subtotal], ['Discount', -j.discount], [ful === 'delivery' ? 'Delivery' : 'Shipping', j.fulfillment === 'ship' || j.fulfillment === 'delivery' ? j.shipping : null], ['Tax', j.tax]].forEach(function (r) { if (r[1] == null || (r[1] === 0 && r[0] !== 'Shipping')) return; totEl.appendChild(h('div', {}, [h('span', { text: r[0] }), h('span', { text: r[1] === 0 ? 'Free' : (r[1] < 0 ? '-' : '') + money(Math.abs(r[1])) })])); });
-      totEl.appendChild(h('div', { class: 'big' }, [h('span', { text: 'Total' }), h('span', { text: money(j.total) })])); pay.textContent = 'Pay ' + money(j.total); pay.disabled = !S.accepting;
+      totEl.appendChild(h('div', { class: 'big' }, [h('span', { text: 'Total' }), h('span', { text: money(j.total) })])); pay.textContent = (S.demo ? 'Place demo order · ' : 'Pay ') + money(j.total); pay.disabled = !S.accepting;
     }).catch(function (e) { errEl.innerHTML = ''; errEl.appendChild(err(e)); }); }, 250); }
     pay = h('button', { type: 'button', class: 'dss-btn', style: 'width:100%;margin-top:6px', text: 'Continue to payment', disabled: !S.accepting, onclick: function () {
       pay.disabled = true; pay.textContent = 'Opening secure payment…';
@@ -188,7 +188,7 @@
     } });
     var shipHint = physical && ful === 'ship' && S.shipping.free_over_cents ? h('p', { style: 'font-size:14px;opacity:.75', text: 'Free shipping on orders over ' + money(S.shipping.free_over_cents) + '.' }) : null;
     root.appendChild(h('div', { class: 'dss-two' }, [h('div', {}, [lines, h('div', { class: 'dss-box', style: 'margin-top:18px' }, [!tok() ? h('p', { style: 'margin:0 0 6px;font-size:14px' }, ['Have an account? ', h('a', { href: '#/account', class: 'dss-link', text: 'Sign in' }), ' to see your orders later.']) : null, formBox])]),
-      h('div', { class: 'dss-box', style: 'position:sticky;top:90px' }, [h('h3', { style: 'font-size:20px;margin-bottom:8px', text: 'Order summary' }), shipHint, totEl, errEl, pay, h('p', { style: 'font-size:13px;opacity:.65;text-align:center;margin:10px 0 0', text: 'Secure payment by Stripe. You get a receipt by email.' })])]));
+      h('div', { class: 'dss-box', style: 'position:sticky;top:90px' }, [h('h3', { style: 'font-size:20px;margin-bottom:8px', text: 'Order summary' }), shipHint, totEl, errEl, pay, h('p', { style: 'font-size:13px;opacity:.65;text-align:center;margin:10px 0 0', text: S.demo ? 'Demo shop: no card is charged and nothing ships.' : 'Secure payment by Stripe. You get a receipt by email.' })])]));
     requote();
   }
 
@@ -241,7 +241,7 @@
       if (j.returns.length) root.appendChild(h('div', { class: 'dss-box', style: 'max-width:680px;margin-top:16px' }, [h('h3', { style: 'font-size:18px;margin-bottom:6px', text: 'Returns' })].concat(j.returns.map(function (r) { return h('p', { style: 'margin:6px 0' }, [h('b', { text: { requested: 'Requested', approved: 'Approved', rejected: 'Not accepted', refunded: 'Refunded ' + money(r.refund_cents) }[r.status] }), ' · ' + r.items.map(function (x) { return x.qty + ' × ' + (o.items[x.line] || {}).name; }).join(', '), r.owner_note ? h('small', { style: 'display:block;opacity:.75', text: r.owner_note }) : null]); }))));
       if (j.returnable.length) root.appendChild(h('p', { style: 'margin-top:16px' }, [h('button', { type: 'button', class: 'dss-btn ghost', text: 'Return an item', onclick: function () { returnForm(j); } })]));
       if (o.status !== 'pending_payment' && !cleared) { cleared = true; cart = []; save(); }
-      if (o.status === 'pending_payment' && tries++ < 60) setTimeout(load, 2500);
+      if (o.status === 'pending_payment' && tries++ < 60) setTimeout(load, 2500); else if (Q.get('demo') && /paid|processing/.test(o.status) && tries++ < 80) setTimeout(load, 6000);
     }
     function load() { api({ action: 'status', order_id: id, t: t }).then(draw).catch(function (e) { root.innerHTML = ''; root.appendChild(err(e)); }); }
     function returnForm(j) {

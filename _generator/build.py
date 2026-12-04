@@ -640,12 +640,12 @@ page_hero('Pricing', 'Simple pricing. <span class="grad-text">Zero risk.</span>'
       <div class="addon reveal"><b>$75</b><span>Google Business Profile setup</span></div>
       <div class="addon reveal"><b>$29/mo</b><span><a href="google-business-profile-management.html">Google Profile care</a></span></div>
       <div class="addon reveal"><b>$100</b><span>Rush 48-hour preview</span></div>
-      <div class="addon reveal"><b>$19/mo</b><span>AI chat assistant (free with Pro)</span></div>
+      <div class="addon reveal"><b>{PS("assistant")}/mo</b><span>AI support assistant (free with Pro)</span></div>
       <div class="addon reveal"><b>$19/mo</b><span><a href="templates.html">Free template + hosting</a></span></div>
       <div class="addon reveal"><b>$5/user/mo</b><span>Business email (Zoho Mail)</span></div>
       <div class="addon reveal"><b>$12/user/mo</b><span>Google Workspace or Microsoft 365 email</span></div>
     </div>
-    <div class="ai-addon reveal"><div><span class="sc-tag">New</span><h3>An AI assistant for your website</h3><p>It answers your visitors 24/7 about your services, prices and hours, only talks about your business, and sends you their name and number when they want a quote. $19/month, or included free with the Pro plan.</p><p><a href="demos/plumbing/">Try it on our demo plumbing site {ARROW}</a></p></div></div>
+    <div class="ai-addon reveal"><div><span class="sc-tag">New</span><h3>An AI assistant for your website</h3><p>It answers your customers 24/7 on your website and by email, books appointments, checks orders, and hands off to you when it should. {PS("assistant")}/month with 300 conversations included, or free with the Pro plan.</p><p><a href="ai-support.html">See how it works {ARROW}</a> &nbsp; <a href="demos/salon/">Try it on a demo site {ARROW}</a></p></div></div>
     <div class="ai-addon reveal"><div><h3>Email that matches your website</h3><p>you@yourbusiness.com instead of a Gmail address. Pick Zoho Mail ($5 per user a month), Google Workspace or Microsoft 365 ($12 per user a month). We set up the mailboxes, the DNS records and your phone for free, and bill monthly with no contract.</p><p><a href="contact.html?topic=business-email">Ask us to set up email {ARROW}</a> &nbsp; <a href="https://domain.datasparktech.com">Find a domain {ARROW}</a></p></div></div>
   </div>
 </section>

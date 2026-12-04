@@ -91,7 +91,7 @@ async function catalog(b: any) {
     const { track_stock: _t, ...rest } = p;
     return { ...rest, variants: v, available: v.some((x: any) => x.available) };
   }).filter((p: any) => p.variants.length);
-  return { ok: true, store: { name: s.name, note: c.note, phone: c.phone, email: c.email, accepting: s.accepting && s.charges_enabled,
+  return { ok: true, store: { name: s.name, demo: !!s.settings?.demo, note: c.note, phone: c.phone, email: c.email, accepting: s.accepting && (s.charges_enabled || !!s.settings?.demo),
     shipping: { enabled: !!c.shipping.enabled, flat_cents: c.shipping.flat_cents, free_over_cents: c.shipping.free_over_cents, tiers: c.shipping.tiers },
     pickup: { enabled: !!c.pickup.enabled, address: c.pickup.address, instructions: c.pickup.instructions },
     local_delivery: { enabled: !!c.local_delivery.enabled, fee_cents: c.local_delivery.fee_cents, min_cents: c.local_delivery.min_cents },
@@ -156,7 +156,8 @@ async function quote(s: any, b: any) {
 async function checkout(b: any) {
   const s = await storeByKey(b.key);
   if (!s.accepting) throw err("The shop isn't taking orders right now.");
-  if (!s.stripe_account || !s.charges_enabled) throw err("Online payments aren't switched on yet for this shop.");
+  const demo = !!s.settings?.demo; // demo shop: no card is charged
+  if (!demo && (!s.stripe_account || !s.charges_enabled)) throw err("Online payments aren't switched on yet for this shop.");
   const q = await quote(s, b);
   if (b.dry) return { ok: true, fulfillment: q.ful, subtotal: q.subtotal, discount: q.discount, shipping: q.shipping, tax: q.tax, total: q.total };
   if (q.total < 50) throw err("The order total is too small to pay by card.");
@@ -177,6 +178,11 @@ async function checkout(b: any) {
   }).select().single();
   if (error) throw err(error.message);
   const back = (extra: string) => ret + (ret.includes("?") ? "&" : "?") + extra;
+  if (demo) {
+    const allDigital = q.items.every((l) => l.digital);
+    await db.from("st_orders").update({ status: allDigital ? "completed" : "paid", paid_at: new Date().toISOString() }).eq("id", o.id);
+    return { ok: true, url: back(`order=${o.id}&t=${o.token}&demo=1`), order_id: o.id, demo: true };
+  }
   const fee = q.c.platform_fee_pct > 0 ? Math.round(q.total * q.c.platform_fee_pct / 100) : 0;
   const desc = q.items.map((l) => `${l.qty}x ${l.name}${l.variant ? " (" + l.variant + ")" : ""}`).join(", ").slice(0, 480);
   const sess = await stripe("POST", "/checkout/sessions", {
@@ -236,8 +242,13 @@ function returnable(o: any, c: Cfg, rets: any[]) {
 }
 async function status(b: any) {
   const { o, s } = await orderByToken(b);
-  const f = await finalize(o, s);
+  let f = await finalize(o, s);
   const c = cfg(s.settings);
+  if (s.settings?.demo && f.fulfillment !== "digital" && ["paid", "processing", "shipped", "ready_for_pickup", "out_for_delivery"].includes(f.status)) { // demo shop moves the order along by itself
+    const age = (Date.now() - Date.parse(f.paid_at || f.created_at)) / 60000, done = f.fulfillment === "ship" ? "shipped" : f.fulfillment === "pickup" ? "ready_for_pickup" : "out_for_delivery";
+    const st = age < 1 ? "paid" : age < 3 ? "processing" : done;
+    if (st !== f.status) { const patch: any = { status: st }; if (st === "shipped") { patch.carrier = "USPS"; patch.tracking_number = "DEMO" + String(f.number); patch.shipped_at = new Date().toISOString(); } const { data: u } = await db.from("st_orders").update(patch).eq("id", f.id).select().single(); if (u) f = u; }
+  }
   const { data: rets } = await db.from("st_returns").select("id,items,reason,status,refund_cents,owner_note,created_at").eq("order_id", f.id).order("created_at");
   const paid = !["pending_payment", "expired", "cancelled"].includes(f.status);
   return { ok: true, order: { number: f.number, status: f.status, fulfillment: f.fulfillment, items: (f.items || []).map((l: any, i: number) => ({ ...l, line: i, download: paid && l.digital })),
@@ -259,6 +270,7 @@ async function download(b: any) {
 }
 async function returnRequest(b: any) {
   const { o, s } = await orderByToken(b);
+  if (s.settings?.demo) throw err("This is a demo shop, so returns are switched off here. In your real shop, customers request returns right from this page.");
   const c = cfg(s.settings);
   const { data: rets } = await db.from("st_returns").select("*").eq("order_id", o.id);
   const ok = returnable(o, c, rets || []);
