@@ -51,10 +51,20 @@ const RICH = s.motion === 'rich' || (!!cfg.template && s.motion !== 'off');
 //   custom.order     built-in home sections in a new order: hero, services, pro, about, gallery, reviews, areas, faq
 //   custom.sections  [{ id, after: "top"|"hero"|"services"|"about"|"gallery"|"reviews"|"areas"|"faq"|"contact", html }]
 //   custom.pages     [{ slug, title, description, html, nav }] -> dist/<slug>.html
+//   custom.nav       [{ label, href }] header menu;  custom.servicePages { slug: html } service page bodies
 // Tokens usable inside custom HTML: {{phone}}, {{phone_link}}, {{cta_link}}, {{cta_text}}, {{contact_form}}, {{name}}
 const custom = cfg.custom && typeof cfg.custom === 'object' ? cfg.custom : {};
 custom.sections = Array.isArray(custom.sections) ? custom.sections : [];
+// custom.nav: [{ label, href }] replaces the header menu. href is relative to the site root ("about.html", "index.html#work").
+custom.nav = (Array.isArray(custom.nav) ? custom.nav : []).filter((n) => n && typeof n.label === 'string' && typeof n.href === 'string' && !/^\s*javascript:/i.test(n.href));
+// custom.servicePages: { "<service slug>": html } replaces the body of /services/<slug>.html (SEO tags and schema stay).
+custom.servicePages = custom.servicePages && typeof custom.servicePages === 'object' ? custom.servicePages : {};
 custom.pages = (Array.isArray(custom.pages) ? custom.pages : []).filter((p) => p && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(p.slug || '') && !['index', 'thanks', '404', 'services', 'styles', 'site'].includes(p.slug));
+// Developer-only files (Preview Studio can't write files): assets/custom.css and assets/custom.js are linked on every
+// page when present, and custom.fonts adds a Google Fonts query (e.g. "family=Archivo:wdth,wght@62..125,400..900").
+const HAS_CUSTOM_CSS = fs.existsSync(path.join(__dirname, 'assets', 'custom.css'));
+const HAS_CUSTOM_JS = fs.existsSync(path.join(__dirname, 'assets', 'custom.js'));
+const EXTRA_FONTS = typeof custom.fonts === 'string' && /^[A-Za-z0-9+:;@,.&=_-]{1,400}$/.test(custom.fonts) ? custom.fonts : '';
 // Belt and braces: the studio already sanitizes, but never let scripts or inline handlers through.
 const clean = (h) => String(h || '')
   .replace(/<\s*(script|iframe|object|embed|noscript|template)\b[^>]*>[\s\S]*?<\/\s*\1\s*>/gi, '')
@@ -147,6 +157,8 @@ ${s.logo ? `<link rel="icon" href="${rel}${esc(s.logo)}">` : ''}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?${FONTS.url}&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="${rel}styles.css?v=${BUILD}">
+${EXTRA_FONTS ? `<link href="https://fonts.googleapis.com/css2?${EXTRA_FONTS}&display=swap" rel="stylesheet">` : ''}
+${HAS_CUSTOM_CSS ? `<link rel="stylesheet" href="${rel}assets/custom.css?v=${BUILD}">` : ''}
 ${canonical === '/' && s.heroImage && /^https:/.test(s.heroImage) ? (heroMobile(s.heroImage)
   ? `<link rel="preload" as="image" href="${esc(heroMobile(s.heroImage))}" media="(max-width:700px)" fetchpriority="high"><link rel="preload" as="image" href="${esc(s.heroImage)}" media="(min-width:701px)" fetchpriority="high">`
   : `<link rel="preload" as="image" href="${esc(s.heroImage)}" fetchpriority="high">`) : ''}
@@ -163,11 +175,11 @@ const header = (rel) => `
   <div class="wrap bar">
     <a class="brand" href="${rel}index.html">${s.logo ? `<img src="${rel}${esc(s.logo)}" alt="${esc(b.name)} logo" width="40" height="40">` : ''}<span>${esc(b.name)}</span></a>
     <nav class="links" aria-label="Main">
-      <a href="${rel}index.html#services">Services</a>
+      ${custom.nav.length ? custom.nav.map((n) => `<a href="${/^(https?:|tel:|mailto:|#)/.test(n.href) ? esc(n.href) : rel + esc(n.href)}">${esc(n.label)}</a>`).join('') : `<a href="${rel}index.html#services">Services</a>
       ${HIDE.has('about') ? '' : `<a href="${rel}index.html#about">About</a>`}
       ${reviews.length && !HIDE.has('reviews') ? `<a href="${rel}index.html#reviews">Reviews</a>` : ''}
       ${custom.pages.filter((p) => p.nav !== false).map((p) => `<a href="${rel}${esc(p.slug)}.html">${esc(p.navLabel || p.title)}</a>`).join('')}
-      <a href="${rel}index.html#contact">Contact</a>
+      <a href="${rel}index.html#contact">Contact</a>`}
     </nav>
     <a class="btn btn-main call" href="${tel(b.phone)}">${esc(b.phone)}</a>
   </div>
@@ -186,6 +198,7 @@ const footer = (rel) => `
       <p class="foot-h">Services</p>
       <ul>${cfg.services.map((x) => `<li><a href="${rel}services/${esc(x.slug)}.html">${esc(x.name)}</a></li>`).join('')}</ul>
     </div>
+    ${custom.nav.length ? `<div><p class="foot-h">Explore</p><ul>${custom.nav.map((n) => `<li><a href="${/^(https?:|tel:|mailto:|#)/.test(n.href) ? esc(n.href) : rel + esc(n.href)}">${esc(n.label)}</a></li>`).join('')}</ul></div>` : ''}
     ${b.hours.length ? `<div><p class="foot-h">Hours</p><ul>${b.hours.map((h) => `<li>${esc(h.days)}${h.time ? ': ' + esc(h.time) : ''}</li>`).join('')}</ul></div>` : ''}
   </div>
   <div class="wrap fine">
@@ -198,6 +211,7 @@ const footer = (rel) => `
   <a class="btn btn-alt" href="${rel}index.html#contact">${esc(s.ctaText)}</a>
 </div>
 <script src="${rel}site.js?v=${BUILD}" defer></script>
+${HAS_CUSTOM_JS ? `<script type="module" src="${rel}assets/custom.js?v=${BUILD}"></script>` : ''}
 ${formScript()}
 ${trackScript()}
 ${assistantScript()}
@@ -284,7 +298,8 @@ const proof = () => {
 const fill = (h, rel) => clean(h)
   .replace(/\{\{phone\}\}/g, esc(b.phone)).replace(/\{\{phone_link\}\}/g, tel(b.phone))
   .replace(/\{\{cta_link\}\}/g, esc(ctaHref(rel))).replace(/\{\{cta_text\}\}/g, esc(primaryLabel()))
-  .replace(/\{\{name\}\}/g, esc(b.name)).replace(/\{\{contact_form\}\}/g, () => contactForm(rel));
+  .replace(/\{\{name\}\}/g, esc(b.name)).replace(/\{\{contact_form\}\}/g, () => contactForm(rel))
+  .replace(/\{\{rel\}\}/g, rel).replace(/\{\{portal_key\}\}/g, esc((cfg.contactForm && cfg.contactForm.portalKey) || ''));
 const ctas = (rel) => `<div class="ctas"><a class="btn btn-main" href="${esc(ctaHref(rel))}">${esc(primaryLabel())}</a><a class="btn btn-alt" href="#contact">${s.primaryCta === 'call' ? esc(s.ctaText) : 'Ask a question'}</a></div>`;
 
 const HERO = {
@@ -574,6 +589,10 @@ const servicePage = (x) => {
   const url = `/services/${x.slug}.html`;
   const graph = [businessLd(), { '@type': 'Service', name: x.name, serviceType: x.name, description: x.details || x.short, provider: { '@id': orgId }, areaServed: cfg.serviceAreas.map((a) => ({ '@type': 'City', name: a })), url: domain ? domain + url : undefined },
     crumbsLd([['Home', '/'], [x.name, url]])];
+  if (typeof custom.servicePages[x.slug] === 'string') return head({ title, description: desc, canonical: url, rel, graph }) + header(rel) + `
+<main id="main" class="custom-page">
+${fill(custom.servicePages[x.slug], rel)}
+</main>` + footer(rel);
   return head({ title, description: desc, canonical: url, rel, graph }) + header(rel) + `
 <main id="main">
 <section class="page-hero">
@@ -642,7 +661,7 @@ details{border-bottom:1px solid var(--line);padding:18px 0}summary{cursor:pointe
 .form{padding:28px}.form label{display:block;font-weight:600;font-size:15px;margin-bottom:14px}
 .form input,.form select,.form textarea{display:block;width:100%;margin-top:6px;padding:13px 14px;font:inherit;font-size:16px;color:inherit;background:var(--field);border:1px solid var(--line)}
 .form input:focus,.form select:focus,.form textarea:focus{outline:2px solid var(--a);outline-offset:1px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.small{font-size:14px;text-align:center;margin:12px 0 0;opacity:.8}.hp{display:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.small{font-size:14px;text-align:center;margin:12px 0 0;opacity:.8}.hp,.form .hp{display:none!important}
 .pro{padding:40px 0}.pro-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px}.pro h2{margin:0;font-size:clamp(24px,3vw,34px)}.pro-btns{display:flex;gap:12px;flex-wrap:wrap}
 .page-hero{padding:clamp(56px,8vw,104px) 0 clamp(40px,5vw,64px)}.page-hero h1{font-size:clamp(36px,5.4vw,64px);max-width:16ch}.crumbs{font-size:15px;margin-bottom:18px;opacity:.8}.crumbs a{text-decoration:none}
 .prose p{max-width:62ch}.big-price{font:700 30px var(--fd)}

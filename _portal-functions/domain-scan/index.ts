@@ -3,7 +3,7 @@
 // records an email address the business publishes on its own site. Those become leads (source prospecting,
 // details.origin new_domain_scan); a scheduled Claude task then writes drafts in Zoho Mail for the owner to send.
 // Never uses WHOIS/registrant data. Actions: run {date?, limit?} (list stage), check (one batch of site checks;
-// pg_cron job domain-scan-checks calls it each minute while rows are queued), report {date?}.
+// pg_cron job domain-scan-checks calls it each minute while rows are queued), report {date?}, probe {domain} (test one site).
 import { admin, cors, json, isCron } from "./mini.ts";
 import { unzipSync, strFromU8 } from "npm:fflate@0.8.2";
 
@@ -38,6 +38,9 @@ const DFW_AREA = /\b\(?(214|469|972|945|817|682|940)\)?[\s.-]?\d{3}[\s.-]?\d{4}\
 const DFW_TEXT = /\b(dallas|fort worth|dfw|frisco|plano|mckinney|prosper|celina|princeton|wylie|garland|mesquite|rowlett|rockwall|richardson|carrollton|lewisville|flower mound|denton|irving|grand prairie|arlington|mansfield|keller|southlake|grapevine|coppell|addison|lancaster|desoto|cedar hill|burleson|forney|little elm|the colony|midlothian|waxahachie|allen|anna|melissa|murphy|sachse)\s*,?\s*(tx|texas)\b|\b(dallas|fort worth|dfw)\b/i;
 const PARKED = /(domain (is )?(for sale|parked|registered)|this domain|buy this domain|parkingcrew|sedoparking|sedo\.com|afternic|dan\.com|hugedomains|godaddy\.com\/domainsearch|domain name is for sale|coming soon|under construction|website is coming|launching soon|future home of|parked free|this page is parked|namecheap\.com|domain has been registered|site not found|account suspended|default web page|welcome to nginx|apache2 ubuntu default|index of \/)/i;
 const BAD_EMAIL = /(example\.|sentry|wixpress|godaddy|domainsbyproxy|privacy|whois|registrar|namecheap|cloudflare|squarespace|wix\.com|weebly|shopify|wordpress|gravatar|schema\.org|w3\.org|jquery|\.(png|jpe?g|gif|svg|webp|css|js)$|@2x|noreply|no-reply|donotreply|abuse@|postmaster@|hostmaster@|webmaster@|admin@|root@|test@|user@|email@|name@|your@|you@|info@domain|filler|lorem)/i;
+const STATES = new Set("AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(" "));
+const FOREIGN = /\b(australia|new zealand|canada|qu[eé]bec|ontario|british columbia|united kingdom|england|scotland|ireland|uae|dubai|abu dhabi|saudi|qatar|m[eé]xico|espa[nñ]a|spain|portugal|india|nigeria|ghana|kenya|south africa|philippines|pakistan|bangladesh|germany|deutschland|france|italia|italy|netherlands|perth|sydney|melbourne|brisbane|toronto|montr[eé]al|vancouver|calgary|london|manchester)\b/i;
+const NOT_LOCAL = /(manufacturer|wholesale|factory|supplier|exporter|software|for mac|for windows|download the app|directory|marketplace|compare .{0,30}(near|in your|by city)|find (a|an|the best|local)|top \d+ |lenders in|leads for|affiliate|dropshipping)/i;
 const FREEMAIL = /@(gmail|yahoo|outlook|hotmail|icloud|aol|live|msn|proton|protonmail|ymail|me)\.(com|net)$/i;
 
 const TRADE_RE = new RegExp(TRADES.map(([k]) => k).join("|"));
@@ -102,11 +105,18 @@ async function check(domain: string) {
   }
   const phone = (text.match(/\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/) || [])[0] || null;
   out.phone = phone;
-  const cm = text.match(/\b([A-Z][a-zA-Z]+(?: [A-Z][a-zA-Z]+)?),\s?(TX|Texas|[A-Z]{2})\b/);
-  out.city = cm ? `${cm[1]}, ${cm[2] === "Texas" ? "TX" : cm[2]}` : null;
+  let cm: RegExpMatchArray | null = null;
+  for (const m of text.matchAll(/\b([A-Z][a-zA-Z]+(?: [A-Z][a-zA-Z]+)?),\s?(Texas|[A-Z]{2})\b/g)) { if (m[2] === "Texas" || STATES.has(m[2])) { cm = m; break; } }
+  out.city = cm ? `${cm[1].replace(/^(Address|Located in|Serving|Based in)\s+/i, "")}, ${cm[2] === "Texas" ? "TX" : cm[2]}` : null;
+  const lang = ((page.html.match(/<html[^>]*\slang=["']?([a-zA-Z-]+)/i) || [])[1] || "en").toLowerCase();
+  const usPhone = !!phone && /^\(?[2-9]\d{2}\)?[\s.-]?[2-9]\d{2}[\s.-]?\d{4}$/.test(phone.trim());
+  out.us = !lang.startsWith("es") && !lang.startsWith("fr") && !lang.startsWith("pt") && !lang.startsWith("de") && !FOREIGN.test(out.title + " " + text.slice(0, 6000)) && (!!cm || usPhone);
+  out.local = !NOT_LOCAL.test(out.title + " " + out.description + " " + text.slice(0, 1500));
   const otherState = out.city && !/, TX$/.test(out.city);
   out.dfw = !otherState && (DFW_TEXT.test(text) || (phone ? DFW_AREA.test(phone) : false));
   if (!emails.length) { out.status = "no_email"; return out; }
+  if (!out.us) { out.status = "skipped"; out.note = "not a US business"; out.email = emails[0]; return out; }
+  if (!out.local) { out.status = "skipped"; out.note = "not a local service business"; out.email = emails[0]; return out; }
   out.status = "lead"; out.email = emails[0]; out.email_source = `${src} of ${domain}`;
   return out;
 }
@@ -176,6 +186,7 @@ Deno.serve(async (req) => {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(b.date || "") ? b.date : new Date(Date.now() - 864e5).toISOString().slice(0, 10);
   const limit = Math.min(Math.max(Number(b.limit) || 200, 10), 500);
   const round = Number(b.round) || 0;
+  if (b.action === "probe" && typeof b.domain === "string") return json({ ok: true, domain: b.domain, result: await check(b.domain.toLowerCase().trim()) });
   if (b.action === "report") {
     const { data } = await db.from("domain_candidates").select("status").eq("list_date", date);
     const t: Record<string, number> = {}; (data || []).forEach((x: any) => t[x.status] = (t[x.status] || 0) + 1);
