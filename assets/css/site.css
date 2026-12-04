@@ -901,3 +901,12 @@ html,body{overflow-x:clip}
 .inv-meta{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0 0 6px;font-size:14px}
 .inv-meta dt{color:var(--muted)}.inv-meta dd{margin:0;font-weight:600;color:var(--ink);text-align:right}
 .pc-break td small{display:block;color:var(--muted);font-size:12.5px}
+
+/* ---- Dec 2026 refresh: inner pages match the new homepage (violet + cyan glow, perspective grid floor) ---- */
+.page-hero,.cta-band{background-color:#07061A;background-image:radial-gradient(760px 420px at 88% 0%,rgba(122,77,240,.32),transparent 70%),radial-gradient(620px 360px at 4% 100%,rgba(0,194,209,.16),transparent 70%)}
+.page-hero{position:relative;overflow:hidden}
+.page-hero .aurora,.cta-band .aurora{opacity:.45}
+.aurora i:nth-child(2){background:radial-gradient(circle,rgba(0,194,209,.55),transparent 65%)}
+.aurora i:nth-child(3){background:radial-gradient(circle,rgba(122,77,240,.5),transparent 65%)}
+.page-hero .gridlines,.cta-band .gridlines{inset:auto -12% -8% -12%;height:62%;background-image:linear-gradient(rgba(122,77,240,.3) 1px,transparent 1px),linear-gradient(90deg,rgba(122,77,240,.3) 1px,transparent 1px);background-size:64px 64px;transform:perspective(700px) rotateX(64deg);transform-origin:50% 100%;-webkit-mask-image:linear-gradient(to top,#000 5%,transparent 80%);mask-image:linear-gradient(to top,#000 5%,transparent 80%)}
+.page-hero h1{letter-spacing:-.035em}

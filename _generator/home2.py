@@ -105,4 +105,14 @@ _cur = PAGES['index.html'][2]
 _start = _cur.index('<section class="hx-sec hx-proof"')
 HOME2_BODY += _cur[_start:]
 
-PAGES['home-preview.html'] = (PAGES['index.html'][0], PAGES['index.html'][1], HOME2_BODY)
+PAGES['index.html'] = (PAGES['index.html'][0], PAGES['index.html'][1], HOME2_BODY)
+
+# Services page: lead with the full set of 12 services (same cards as the homepage ring, as a grid).
+_t, _d, _b = PAGES['services.html']
+_grid = f'''<section class="sec svc-all" aria-labelledby="svc-all-h"><div class="wrap">
+  <div class="sec-head center"><span class="kicker reveal">Everything we do</span><h2 class="split-words" id="svc-all-h">Twelve services, one team.</h2>
+  <p class="sub center reveal">Pick one, or let them work together. Every price comes from our live price list.</p></div>
+  <div class="svc-all-grid" data-stagger>{''.join(_svc_card(i, *x).replace('class="sv-card"', 'class="sv-card reveal"') for i, x in enumerate(SERVICES_RING))}</div>
+</div></section>'''
+_i = _b.index('<section class="sec">')
+PAGES['services.html'] = (_t, _d, _b[:_i] + _grid + _b[_i:])
