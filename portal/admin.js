@@ -127,7 +127,7 @@
       var nav = DS.shell(root, prof, [
         { group: 'Work' }, { id: 'today', label: 'Today' }, { id: 'support', label: 'Support inbox' }, { id: 'approvals', label: 'Approvals' }, { id: 'edits', label: 'Content edits' }, { id: 'tasks', label: 'Tasks' }, { id: 'calendar', label: 'Calendar' },
         { group: 'Sales' }, { id: 'dash', label: 'Dashboard' }, { id: 'business', label: 'Business numbers' }, { id: 'leads', label: 'Leads' }, { id: 'sales', label: 'Sales assistant' }, { id: 'quotes', label: 'Quotes' }, { id: 'offers', label: 'Special offers' }, { id: 'referrals', label: 'Referrals' }, { id: 'partners', label: 'Partners' },
-        { group: 'Clients' }, { id: 'clients', label: 'Clients' }, { id: 'domains', label: 'Domains' }, { id: 'hosting', label: 'Hosting' }, { id: 'reviews', label: 'Reviews' }, { id: 'showcase', label: 'Showcase' }, { id: 'phones', label: 'Phone lines' }, { id: 'blog', label: 'Blog' },
+        { group: 'Clients' }, { id: 'clients', label: 'Clients' }, { id: 'domains', label: 'Domains' }, { id: 'hosting', label: 'Hosting' }, { id: 'reviews', label: 'Reviews' }, { id: 'showcase', label: 'Showcase' }, { id: 'phones', label: 'Phone lines' }, { id: 'addons', label: 'Add-ons' }, { id: 'blog', label: 'Blog' },
         { group: 'Money' }, { id: 'invoices', label: 'Invoices' }, { id: 'payments', label: 'Payments' }, { id: 'expenses', label: 'Expenses' }, { id: 'time', label: 'Time' }, { id: 'reports', label: 'Reports' }, { id: 'prices', label: 'Prices' }, { id: 'accounting', label: 'Sales tax & books' },
         { group: 'System' }, { id: 'audit', label: 'Audit log' }, { id: 'setup', label: 'Setup & rules' }
       ], function (id, main) {
@@ -989,6 +989,52 @@
               ['Line', function (c) { return (c.phone_lines || {}).label || fmt((c.phone_lines || {}).number); }],
               ['Result', function (c) { return [DS.badge(c.status), c.texted_back ? h('span', { class: 'small muted', text: ' texted back' }) : null]; }],
               ['Summary', function (c) { return h('span', { class: 'small', text: (c.summary || '').slice(0, 120) }); }]], calls) : h('p', { class: 'empty', text: 'No calls yet.' })));
+        },
+
+        // ================= ADD-ONS (online ordering, online store, AI support) =================
+        addons: async function (main) {
+          var R = await Promise.all([
+            q(sb.from('service_orders').select('*, clients(business_name,email)').in('item', ['ordering', 'online_store', 'assistant']).neq('status', 'pending').order('created_at', { ascending: false }).limit(300)),
+            q(sb.from('ro_stores').select('id,site_id,client_id,active,accepting,charges_enabled,settings')),
+            q(sb.from('st_stores').select('id,site_id,client_id,active,accepting,charges_enabled,settings')),
+            q(sb.from('site_assistants').select('id,site_id,client_id,enabled,conversations_this_month,free_conversations,month'))
+          ]);
+          var ords = R[0] || [], ro = R[1] || [], st = R[2] || [], as = R[3] || [];
+          var NAME = { ordering: 'Online ordering', online_store: 'Online store', assistant: 'AI support' };
+          var live = function (o) { return ['paid', 'included', 'active'].indexOf(o.status) >= 0; };
+          var bySite = function (list, o) { return list.find(function (x) { return (o.site_id && x.site_id === o.site_id) || (!o.site_id && x.client_id === o.client_id); }); };
+          function state(o) {
+            var it = o.intake || {};
+            if (o.status === 'cancelled') return it.deprovisioned_at ? ['muted', 'Switched off ' + DS.date(it.deprovisioned_at)] : it.provisioned_at ? ['warn', 'Ended, not switched off yet'] : ['muted', 'Cancelled'];
+            if (it.cancel_at) return ['warn', 'Cancelled, ends ' + DS.date(it.cancel_at)];
+            if (!it.provisioned_at) return ['warn', it.provision_note || 'Not set up yet'];
+            return ['ok', o.status === 'included' ? 'Included' : 'Active'];
+          }
+          function setup(o) {
+            if (o.item === 'assistant') { var a = bySite(as, o); return a ? (a.enabled ? 'On' : 'Off') + ' · ' + (a.conversations_this_month || 0) + '/' + (a.free_conversations || 300) + ' conversations' : 'No assistant'; }
+            var x = bySite(o.item === 'ordering' ? ro : st, o); if (!x) return 'No store';
+            return (x.active ? 'On' : 'Off') + (x.settings && x.settings.demo ? ' · demo' : x.charges_enabled ? ' · Stripe connected' : ' · Stripe not connected');
+          }
+          async function run(o, action) {
+            try { var j = await callFn('addon-provision', { order_id: o.id, action: action, force: true }); DS.toast(j.skipped ? 'Skipped: ' + j.skipped : action === 'deprovision' ? 'Switched off' : 'Set up again'); V.addons(main); }
+            catch (e) { DS.toast(e.message, true); }
+          }
+          var active = ords.filter(live), mrr = active.filter(function (o) { return o.status !== 'included'; }).reduce(function (t, o) { return t + Number(o.price || 0); }, 0);
+          var counts = Object.keys(NAME).map(function (k) { return NAME[k] + ': ' + active.filter(function (o) { return o.item === k; }).length; }).join(' · ');
+          main.replaceChildren(head('Add-ons', 'Add-ons switch on by themselves when paid (portal shop or website order form) and switch off at the end of the paid month after a cancel. Data is kept.'),
+            h('div', { class: 'card' }, h('h2', { text: active.length + ' active · $' + mrr.toFixed(0) + '/month' }), h('p', { class: 'small muted', text: counts })),
+            h('div', { class: 'card' }, ords.length ? table([
+              ['Client', function (o) { return [h('b', { text: (o.clients || {}).business_name || '-' }), h('div', { class: 'small muted', text: (o.clients || {}).email || '' })]; }],
+              ['Add-on', function (o) { return [NAME[o.item], h('div', { class: 'small muted', text: o.status === 'included' ? 'Included in plan' : '$' + Number(o.price || 0) + '/mo' + (o.note ? ' · ' + o.note : '') })]; }],
+              ['Status', function (o) { var s0 = state(o); return h('span', { class: 'badge ' + s0[0], text: s0[1] }); }],
+              ['Setup', function (o) { return h('span', { class: 'small', text: setup(o) }); }],
+              ['Since', function (o) { return DS.date(o.paid_at || o.created_at); }],
+              ['', function (o) {
+                var b = [];
+                if (live(o)) b.push(h('button', { class: 'btn ghost sm', text: (o.intake || {}).provisioned_at ? 'Run setup again' : 'Set up now', onclick: function () { run(o, 'provision'); } }));
+                if (o.status === 'cancelled' && (o.intake || {}).provisioned_at && !(o.intake || {}).deprovisioned_at) b.push(h('button', { class: 'btn ghost sm', text: 'Switch off now', onclick: function () { run(o, 'deprovision'); } }));
+                return b;
+              }]], ords) : h('p', { class: 'empty', text: 'No add-on orders yet.' })));
         },
 
         // ================= CONTENT EDITS =================

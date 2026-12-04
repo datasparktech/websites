@@ -148,7 +148,7 @@ async function checkout(b: any) {
   if (!demo && (!s.stripe_account || !s.charges_enabled)) throw new Error("Online payments aren't switched on yet for this restaurant.");
   const q = await quote(s, b);
   if (b.dry) return { ok: true, subtotal: q.subtotal, discount: q.discount, delivery: q.delivery, tax: q.tax, tip: q.tip, total: q.total, items: q.items };
-  const cust = { name: String(b.customer?.name || "").trim().slice(0, 80), phone: String(b.customer?.phone || "").trim().slice(0, 30), email: String(b.customer?.email || "").trim().toLowerCase().slice(0, 120) };
+  const cust = { name: String(b.customer?.name || "").trim().slice(0, 80), phone: String(b.customer?.phone || "").trim().slice(0, 30), email: String(b.customer?.email || "").trim().toLowerCase().slice(0, 120), marketing: b.customer?.marketing === true };
   if (!cust.name || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(cust.email) || cust.phone.replace(/\D/g, "").length < 10) throw new Error("Add your name, email and phone number.");
   // when: ASAP needs the restaurant open now; scheduled must fall in opening hours and the allowed window
   let when: Date | null = b.scheduled_for ? new Date(b.scheduled_for) : null;
@@ -166,6 +166,7 @@ async function checkout(b: any) {
   if (addr && (!addr.line1 || !addr.zip)) throw new Error("Add your delivery address.");
   const ret = String(b.return_url || "");
   if (!/^https:\/\/[^\s]+$/i.test(ret)) throw new Error("Bad return address.");
+  (cust as any).page = ret.split(/[?#]/)[0].slice(0, 300); // for the "your order is waiting" reminder
 
   const { data: num } = await db.rpc("ro_next_number", { p_store: s.id });
   const { data: o, error } = await db.from("ro_orders").insert({

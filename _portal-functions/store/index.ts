@@ -161,7 +161,7 @@ async function checkout(b: any) {
   const q = await quote(s, b);
   if (b.dry) return { ok: true, fulfillment: q.ful, subtotal: q.subtotal, discount: q.discount, shipping: q.shipping, tax: q.tax, total: q.total };
   if (q.total < 50) throw err("The order total is too small to pay by card.");
-  const cust = { name: String(b.customer?.name || "").trim().slice(0, 80), phone: String(b.customer?.phone || "").trim().slice(0, 30), email: String(b.customer?.email || "").trim().toLowerCase().slice(0, 120) };
+  const cust = { name: String(b.customer?.name || "").trim().slice(0, 80), phone: String(b.customer?.phone || "").trim().slice(0, 30), email: String(b.customer?.email || "").trim().toLowerCase().slice(0, 120), marketing: b.customer?.marketing === true };
   if (!cust.name || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(cust.email)) throw err("Add your name and email.");
   if ((q.ful === "pickup" || q.ful === "delivery") && cust.phone.replace(/\D/g, "").length < 10) throw err("Add a phone number so the shop can reach you.");
   const a = b.address || {};

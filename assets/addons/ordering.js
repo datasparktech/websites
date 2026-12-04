@@ -130,6 +130,8 @@
       wrap.appendChild(inp('name', 'Your name', { autocomplete: 'name' }));
       wrap.appendChild(h('div', { class: 'dso-two' }, [inp('phone', 'Phone', { type: 'tel', autocomplete: 'tel' }), inp('email', 'Email for receipt', { type: 'email', autocomplete: 'email' })]));
       wrap.appendChild(inp('notes', 'Notes for the restaurant (optional)', { tag: 'textarea', rows: 2, maxlength: 500 }));
+      var mkt = h('input', { type: 'checkbox', style: 'width:auto;margin:3px 0 0;flex:none' });
+      wrap.appendChild(h('label', { style: 'display:flex;gap:8px;align-items:flex-start;font-weight:400;cursor:pointer' }, [mkt, h('span', { text: 'Email me offers and news from ' + S.name + '. Unsubscribe any time.' })]));
       var promo = h('input', { name: 'promo', placeholder: 'Promo code', value: state.promo, style: 'text-transform:uppercase' }); f.promo = promo;
       wrap.appendChild(h('label', {}, ['Promo code', h('div', { style: 'display:flex;gap:8px' }, [promo, h('button', { type: 'button', class: 'dso-chip', text: 'Apply', onclick: function () { state.promo = promo.value.trim(); requote(); } })])]));
       if (S.tips_enabled) {
@@ -145,7 +147,7 @@
       var tip = state.tip === 'c' ? { cents: Math.round((parseFloat(state.tipCustom) || 0) * 100) } : state.tip ? { pct: state.tip } : null;
       return { action: dry ? 'quote' : 'checkout', type: state.type, cart: cart.map(function (l) { return { item_id: l.item_id, qty: l.qty, options: l.options, note: l.note }; }), promo: state.promo, tip: tip,
         scheduled_for: state.when === 'asap' ? null : state.when, table: v('table'), address: { line1: v('line1'), line2: v('line2'), city: v('city'), zip: v('zip') },
-        customer: { name: v('name'), phone: v('phone'), email: v('email') }, notes: v('notes'), return_url: location.origin + location.pathname };
+        customer: { name: v('name'), phone: v('phone'), email: v('email'), marketing: !!(mkt && mkt.checked) }, notes: v('notes'), return_url: location.origin + location.pathname };
     }
     var qt;
     function requote() { clearTimeout(qt); qt = setTimeout(function () { if (!cart.length) return; api(body(true)).then(function (j) { errEl.innerHTML = ''; totEl.innerHTML = '';

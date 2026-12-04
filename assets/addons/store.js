@@ -167,6 +167,8 @@
         formBox.appendChild(h('div', { class: 'dss-g3' }, [inp('city', 'City', { autocomplete: 'address-level2', value: a.city }), inp('state', 'State', { autocomplete: 'address-level1', maxlength: 20, value: a.state || 'TX' }), inp('zip', 'ZIP', { autocomplete: 'postal-code', inputmode: 'numeric', maxlength: 10, value: a.zip })]));
       }
       formBox.appendChild(inp('notes', 'Order notes (optional)', { tag: 'textarea', rows: 2, maxlength: 500 }));
+      var mkt = h('input', { type: 'checkbox', style: 'width:auto;margin:3px 0 0;flex:none' });
+      formBox.appendChild(h('label', { style: 'display:flex;gap:8px;align-items:flex-start;font-weight:400;cursor:pointer;margin-top:10px' }, [mkt, h('span', { text: 'Email me offers and news from ' + S.name + '. Unsubscribe any time.' })]));
       var pr = h('input', { placeholder: 'Discount code', value: promo, style: 'text-transform:uppercase;flex:1' });
       formBox.appendChild(h('label', {}, ['Discount code', h('div', { style: 'display:flex;gap:8px' }, [pr, h('button', { type: 'button', class: 'dss-chip', text: 'Apply', onclick: function () { promo = pr.value.trim(); requote(); } })])]));
     }
@@ -174,7 +176,7 @@
     function body(dry) {
       var v = function (k) { return f[k] ? f[k].value.trim() : ''; };
       return { action: dry ? 'quote' : 'checkout', cart: cart.map(function (l) { return { variant_id: l.variant_id, qty: l.qty }; }), fulfillment: physical ? ful : 'digital', promo: promo, token: tok() || undefined,
-        address: { line1: v('line1'), line2: v('line2'), city: v('city'), state: v('state'), zip: v('zip') }, customer: { name: v('name'), email: v('email'), phone: v('phone') }, notes: v('notes'), return_url: location.origin + location.pathname };
+        address: { line1: v('line1'), line2: v('line2'), city: v('city'), state: v('state'), zip: v('zip') }, customer: { name: v('name'), email: v('email'), phone: v('phone'), marketing: !!(mkt && mkt.checked) }, notes: v('notes'), return_url: location.origin + location.pathname };
     }
     var qt;
     function requote() { clearTimeout(qt); qt = setTimeout(function () { if (!cart.length) return; api(body(true)).then(function (j) {

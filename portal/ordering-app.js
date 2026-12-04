@@ -35,7 +35,7 @@
     var want = localStorage.getItem('ro_store'); store = stores.filter(function (s) { return s.id === want; })[0] || stores[0];
     var picker = stores.length > 1 ? h('select', { style: 'margin-left:14px;max-width:240px', onchange: function () { localStorage.setItem('ro_store', picker.value); location.reload(); } }, stores.map(function (s) { var o = h('option', { value: s.id, text: s.name }); if (s.id === store.id) o.selected = true; return o; })) : h('span', { style: 'margin-left:14px;font-weight:600', text: store.name });
     if (store.site_id) site = (await sb.from('sites').select('domain,live_url,preview_url').eq('id', store.site_id).maybeSingle()).data;
-    nav = DS.shell(root, prof, [{ group: 'Kitchen' }, { id: 'orders', label: 'Live orders' }, { id: 'history', label: 'Order history' }, { group: 'Setup' }, { id: 'menu', label: 'Menu' }, { id: 'promos', label: 'Promo codes' }, { id: 'settings', label: 'Hours & settings' }, { id: 'payments', label: 'Payments' }, { id: 'tables', label: 'Table QR codes' }, { group: 'Business' }, { id: 'reports', label: 'Sales reports' }],
+    nav = DS.shell(root, prof, [{ group: 'Kitchen' }, { id: 'orders', label: 'Live orders' }, { id: 'history', label: 'Order history' }, { group: 'Setup' }, { id: 'menu', label: 'Menu' }, { id: 'promos', label: 'Promo codes' }, { id: 'settings', label: 'Hours & settings' }, { id: 'payments', label: 'Payments' }, { id: 'tables', label: 'Table QR codes' }, { group: 'Business' }, { id: 'reports', label: 'Sales reports' }, { id: 'marketing', label: 'Bring customers back' }],
       function (id, view) { clearTimers(); return VIEWS[id](view); }, h('span', {}, picker, h('a', { href: 'index.html', class: 'small', style: 'margin-left:14px', text: 'Back to portal' })));
     if (/stripe=done|stripe=refresh/.test(location.search)) { history.replaceState(null, '', location.pathname + '#payments'); nav.select('payments'); }
   } });
@@ -80,6 +80,7 @@
 
   // ---------- views ----------
   var VIEWS = {};
+  VIEWS.marketing = function (view) { return DSMarketing(view, 'ro', store); };
   VIEWS.orders = async function (view) {
     var seen = null, board = h('div', { class: 'ro-board' }), info = h('span', { class: 'small muted' });
     var pause = h('button', { class: 'btn sm ' + (store.accepting ? 'ghost' : 'ok'), onclick: async function () { try { await q(sb.from('ro_stores').update({ accepting: !store.accepting }).eq('id', store.id)); await reloadStore(); nav.select('orders'); } catch (e) { DS.err(e); } } }, store.accepting ? 'Pause online orders' : 'Resume online orders');

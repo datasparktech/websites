@@ -28,6 +28,7 @@ const ONE_TIME: Record<string, { name: string; price: number }> = {};
 const ADDONS: Record<string, { name: string; price: number; max: number }> = {};
 const PLANS: Record<string, { name: string; price: number; min?: number; site?: boolean; interval?: "month" | "year" }> = {};
 const INACTIVE = new Set<string>();
+const ADDON_AUTO = ["ordering", "online_store", "assistant"]; // switched on/off automatically by addon-provision
 let catalogAt = 0;
 async function loadCatalog() {
   if (Date.now() - catalogAt < 30000) return;
@@ -65,7 +66,7 @@ const CHECKLIST: Record<string, string[]> = {}; // filled from the price list (c
 
 // Service pages on websites.datasparktech.com that can start a checkout (used for the cancel/back link).
 const SERVICE_PAGES = ["online-store", "online-booking", "local-seo", "google-business-profile-management", "branding", "website-care", "website-migration",
-  "new-business-starter", "ai-receptionist", "reviews-reputation", "social-media-management", "blog-content", "business-listings", "ads-management", "website-accessibility", "google-workspace-microsoft-365", "templates"];
+  "new-business-starter", "ai-receptionist", "reviews-reputation", "social-media-management", "blog-content", "business-listings", "ads-management", "website-accessibility", "google-workspace-microsoft-365", "templates", "online-ordering", "ai-support"];
 const SERVICE_ITEMS: string[] = []; // filled from the price list (service_order = true)
 export const HOSTING: Record<string, { name: string; month: number }> = {
   free: { name: "Free", month: 0 },
@@ -524,6 +525,13 @@ async function fulfillSession(s: any) {
     await db.from("sites").update({ stripe_subscription_id: s.subscription, stripe_customer_id: s.customer, subscription_status: "active" }).eq("id", siteId);
   }
   if (clientId && s.customer) await db.from("clients").update({ stripe_customer_id: s.customer }).eq("id", clientId).is("stripe_customer_id", null);
+  // Add-ons bought from a public order form: record them like portal purchases so they switch on automatically
+  // (the service_orders trigger calls addon-provision) and switch off when the subscription ends.
+  if (ADDON_AUTO.includes(m.item) && clientId) {
+    const { data: dup } = await db.from("service_orders").select("id").eq("stripe_session_id", s.id).maybeSingle();
+    if (!dup) await db.from("service_orders").insert({ client_id: clientId, site_id: siteId, item: m.item, name: PLANS[m.item]?.name || m.desc || m.item, price: PLANS[m.item]?.price ?? amount,
+      recurring: sub ? "month" : null, status: "paid", stripe_session_id: s.id, stripe_subscription_id: typeof s.subscription === "string" ? s.subscription : s.subscription?.id || null, paid_at: new Date().toISOString(), amount_paid: amount, note: "Bought on the website order form" });
+  }
   if (SERVICE_ITEMS.includes(m.item) || m.template) {
     // New service order: open a support ticket so onboarding is tracked (reply promised within 1 business day).
     await db.from("support_tickets").insert({ ref: "DS-" + Math.random().toString(36).slice(2, 8).toUpperCase(), name: m.business || null, email: s.customer_details?.email || "unknown", topic: "New order",
@@ -606,6 +614,12 @@ async function handleEvent(ev: any) {
     return; // Stripe retries automatically; we only act when the subscription is finally cancelled
   }
 
+  // Cancelled in the billing portal: Stripe keeps it running to the end of the paid month. Show the end date on the order.
+  if (type === "customer.subscription.updated" && !["unpaid", "canceled"].includes(o.status)) {
+    const { data: ords } = await db.from("service_orders").select("id,intake").eq("stripe_subscription_id", o.id).in("status", ["paid", "active"]);
+    const endsAt = o.cancel_at_period_end || o.cancel_at ? new Date(((o.cancel_at || o.current_period_end || o.items?.data?.[0]?.current_period_end) || 0) * 1000).toISOString() : null;
+    for (const r of ords || []) if ((r.intake?.cancel_at || null) !== endsAt) await db.from("service_orders").update({ intake: { ...(r.intake || {}), cancel_at: endsAt } }).eq("id", r.id);
+  }
   if (type === "customer.subscription.deleted" || (type === "customer.subscription.updated" && ["unpaid", "canceled"].includes(o.status))) {
     // services bought in the client portal shop: show them as cancelled in the client's orders
     await db.from("service_orders").update({ status: "cancelled" }).eq("stripe_subscription_id", o.id).in("status", ["paid", "active"]);

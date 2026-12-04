@@ -38,7 +38,7 @@
     var want = localStorage.getItem('st_store'); store = stores.filter(function (s) { return s.id === want; })[0] || stores[0];
     var picker = stores.length > 1 ? h('select', { style: 'margin-left:14px;max-width:240px', onchange: function () { localStorage.setItem('st_store', picker.value); location.reload(); } }, stores.map(function (s) { var o = h('option', { value: s.id, text: s.name }); if (s.id === store.id) o.selected = true; return o; })) : h('span', { style: 'margin-left:14px;font-weight:600', text: store.name });
     if (store.site_id) site = (await sb.from('sites').select('domain,live_url,preview_url').eq('id', store.site_id).maybeSingle()).data;
-    nav = DS.shell(root, prof, [{ group: 'Store' }, { id: 'home', label: 'Dashboard' }, { id: 'orders', label: 'Orders' }, { id: 'returns', label: 'Returns' }, { id: 'customers', label: 'Customers' },
+    nav = DS.shell(root, prof, [{ group: 'Store' }, { id: 'home', label: 'Dashboard' }, { id: 'orders', label: 'Orders' }, { id: 'returns', label: 'Returns' }, { id: 'customers', label: 'Customers' }, { id: 'marketing', label: 'Bring customers back' },
       { group: 'Catalog' }, { id: 'products', label: 'Products' }, { id: 'inventory', label: 'Inventory' }, { id: 'collections', label: 'Collections' }, { id: 'discounts', label: 'Discount codes' },
       { group: 'Setup' }, { id: 'settings', label: 'Shipping & settings' }, { id: 'payments', label: 'Payments' }],
       function (id, view) { timers.forEach(clearInterval); timers = []; return VIEWS[id](view); }, h('span', {}, picker, siteUrl() ? h('a', { href: siteUrl() + '/shop.html', target: '_blank', rel: 'noopener', class: 'small', style: 'margin-left:14px', text: 'View shop' }) : null, h('a', { href: 'index.html', class: 'small', style: 'margin-left:14px', text: 'Back to portal' })));
@@ -53,6 +53,7 @@
   }
 
   var VIEWS = {};
+  VIEWS.marketing = function (view) { return DSMarketing(view, 'st', store); };
   // ---------- dashboard ----------
   VIEWS.home = async function (view) {
     await fn({ action: 'sync' }).catch(function () { });
