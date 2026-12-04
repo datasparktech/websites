@@ -1925,7 +1925,8 @@
         };
         var DFW_RE = /\b(dallas|fort worth|ft\.? worth|dfw|frisco|plano|mckinney|prosper|celina|princeton|wylie|garland|mesquite|rowlett|rockwall|richardson|carrollton|lewisville|flower mound|denton|irving|grand prairie|arlington|mansfield|keller|southlake|grapevine|coppell|addison|lancaster|desoto|cedar hill|duncanville|burleson|forney|little elm|the colony|midlothian|waxahachie|allen|anna|melissa|murphy|sachse|euless|bedford|hurst|colleyville|haltom|north richland hills|weatherford|sunnyvale|balch springs|seagoville|farmers branch|royse city|fate|heath|lucas|fairview|aubrey|argyle|roanoke|trophy club|haslet|crowley|saginaw|azle|cleburne|red oak|glenn heights|ovilla|terrell)\b/i;
         var isDfw = !!((l.details || {}).dfw) || DFW_RE.test([l.city, l.message, l.notes].join(' '));
-        var first0 = isDfw ? 'free' : 'offer';
+        var saleOn = Date.now() < Date.parse('2026-12-31T23:59:59-06:00'); // flash sale ends Dec 31
+        var first0 = isDfw ? 'free' : saleOn ? 'flash' : 'offer';
         var subj = h('input', { value: TPL[first0].subj, maxlength: 200 });
         var body = h('textarea', { style: 'min-height:320px' }); body.value = TPL[first0].body;
         var pick = h('select', { onchange: function () { var t = TPL[pick.value]; if (body.value.trim() && !window.confirm('Replace the current message with this draft?')) { pick.value = pick.dataset.cur; return; } pick.dataset.cur = pick.value; subj.value = t.subj; body.value = t.body; } },
