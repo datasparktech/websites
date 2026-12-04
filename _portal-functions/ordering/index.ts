@@ -3,6 +3,7 @@
 // Owner (signed-in client member or admin): connect (Stripe Connect onboarding), connect_check, stripe_dashboard, sync, refund.
 // Admin: enable (create the store for a site and switch the order page on in its repo).
 // Payments are direct charges on the restaurant's own Stripe account (Stripe Connect), so the money goes straight to them.
+// Connected accounts: full Stripe Dashboard, Stripe-hosted onboarding, Stripe carries negative-balance losses (platform setup Dec 4, 2026).
 // Secrets: STRIPE_SECRET_KEY, RESEND_API_KEY, GITHUB_TOKEN.
 import { admin, cors, json } from "./mini.ts";
 
@@ -306,7 +307,7 @@ Deno.serve(async (req) => {
         let acct = s.stripe_account;
         if (!acct) {
           const { data: cl } = await db.from("clients").select("email,business_name").eq("id", s.client_id).single();
-          const a = await stripe("POST", "/accounts", { type: "express", country: "US", email: cl?.email || undefined, business_type: "company", business_profile: { name: s.name, mcc: "5812", product_description: "Restaurant online orders" }, capabilities: { card_payments: { requested: true }, transfers: { requested: true } }, metadata: { store_id: s.id, client_id: s.client_id } }, undefined, `ro-acct-${s.id}`);
+          const a = await stripe("POST", "/accounts", { controller: { stripe_dashboard: { type: "full" }, fees: { payer: "account" }, losses: { payments: "stripe" }, requirement_collection: "stripe" }, country: "US", email: cl?.email || undefined, business_profile: { name: s.name, mcc: "5812", product_description: "Restaurant online orders" }, capabilities: { card_payments: { requested: true }, transfers: { requested: true } }, metadata: { store_id: s.id, client_id: s.client_id } }, undefined, `ro-acct-${s.id}`);
           acct = a.id; await db.from("ro_stores").update({ stripe_account: acct }).eq("id", s.id);
         }
         const link = await stripe("POST", "/account_links", { account: acct, refresh_url: ret + (ret.includes("?") ? "&" : "?") + "stripe=refresh", return_url: ret + (ret.includes("?") ? "&" : "?") + "stripe=done", type: "account_onboarding" });
@@ -322,8 +323,7 @@ Deno.serve(async (req) => {
       case "stripe_dashboard": {
         const { s } = await owner(req, b.store_id);
         if (!s.stripe_account) throw new Error("Connect Stripe first");
-        const l = await stripe("POST", `/accounts/${s.stripe_account}/login_links`);
-        return json({ ok: true, url: l.url });
+        return json({ ok: true, url: "https://dashboard.stripe.com/" }); // their own full Stripe Dashboard (they sign in there)
       }
       case "sync": { // the order screen calls this: confirm payments for recent pending orders
         const { s } = await owner(req, b.store_id);

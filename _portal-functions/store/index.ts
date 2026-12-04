@@ -495,7 +495,7 @@ Deno.serve(async (req) => {
         let acct = s.stripe_account;
         if (!acct) {
           const { data: cl } = await db.from("clients").select("email").eq("id", s.client_id).single();
-          const a = await stripe("POST", "/accounts", { type: "express", country: "US", email: cl?.email || undefined, business_profile: { name: s.name, mcc: "5999", product_description: "Online store orders" }, capabilities: { card_payments: { requested: true }, transfers: { requested: true } }, metadata: { store_id: s.id, client_id: s.client_id, kind: "store" } }, undefined, `st-acct-${s.id}`);
+          const a = await stripe("POST", "/accounts", { controller: { stripe_dashboard: { type: "full" }, fees: { payer: "account" }, losses: { payments: "stripe" }, requirement_collection: "stripe" }, country: "US", email: cl?.email || undefined, business_profile: { name: s.name, mcc: "5999", product_description: "Online store orders" }, capabilities: { card_payments: { requested: true }, transfers: { requested: true } }, metadata: { store_id: s.id, client_id: s.client_id, kind: "store" } }, undefined, `st-acct-${s.id}`);
           acct = a.id; await db.from("st_stores").update({ stripe_account: acct }).eq("id", s.id);
         }
         const link = await stripe("POST", "/account_links", { account: acct, refresh_url: ret + (ret.includes("?") ? "&" : "?") + "stripe=refresh", return_url: ret + (ret.includes("?") ? "&" : "?") + "stripe=done", type: "account_onboarding" });
@@ -509,8 +509,7 @@ Deno.serve(async (req) => {
       }
       case "stripe_dashboard": {
         if (!s.stripe_account) throw err("Connect Stripe first");
-        const l = await stripe("POST", `/accounts/${s.stripe_account}/login_links`);
-        return json({ ok: true, url: l.url });
+        return json({ ok: true, url: "https://dashboard.stripe.com/" }); // their own full Stripe Dashboard (they sign in there)
       }
       case "sync": {
         const { data: pend } = await db.from("st_orders").select("*").eq("store_id", s.id).eq("status", "pending_payment").not("stripe_session", "is", null).gte("created_at", new Date(Date.now() - 26 * 3600000).toISOString()).limit(30);
