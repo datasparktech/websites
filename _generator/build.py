@@ -92,6 +92,8 @@ def icon(k): return f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 
 NAV = [('index.html','Home'),('services.html','Services'),('work.html','Work'),('templates.html','Templates'),('pricing.html','Pricing'),('process.html','Process'),('about.html','About'),('contact.html','Contact')]
 
+HOME_PAGES = {'index.html', 'home-preview.html'}
+HOME2_PAGES = {'home-preview.html'}
 def layout(page, title, desc, body):
     M = globals().get('META', {}).get(page, {})
     title = tidy_title(title)
@@ -128,7 +130,7 @@ def layout(page, title, desc, body):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://images.unsplash.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/site.css?v={ver('assets/css/site.css')}">{f'<link rel="stylesheet" href="assets/css/home.css?v={ver("assets/css/home.css")}">' if page == 'index.html' else ''}
+<link rel="stylesheet" href="assets/css/site.css?v={ver('assets/css/site.css')}">{f'<link rel="stylesheet" href="assets/css/home.css?v={ver("assets/css/home.css")}">' if page in HOME_PAGES else ''}{f'<link rel="stylesheet" href="assets/css/home2.css?v={ver("assets/css/home2.css")}">' if page in HOME2_PAGES else ''}
 <script type="application/ld+json">{schema(page, title, desc, body, M)}</script>
 </head>
 <body>
@@ -168,7 +170,7 @@ def layout(page, title, desc, body):
 </footer>
 <div class="mobile-cta"><a href="preview.html" class="btn btn-primary">Get my free preview {ARROW}</a></div>
 <script src="assets/js/site.js?v={ver('assets/js/site.js')}" defer></script>
-<script src="assets/js/growth.js?v={ver('assets/js/growth.js')}" defer></script>{f'<script src="assets/js/home.js?v={ver("assets/js/home.js")}" defer></script>' if page == 'index.html' else ''}
+<script src="assets/js/growth.js?v={ver('assets/js/growth.js')}" defer></script>{f'<script src="assets/js/home.js?v={ver("assets/js/home.js")}" defer></script>' if page in HOME_PAGES else ''}{f'<script type="module" src="assets/js/home2.js?v={ver("assets/js/home2.js")}"></script>' if page in HOME2_PAGES else ''}
 {'' if page == 'flash-sale.html' else '<a class="sale-pill" id="sale-pill" href="flash-sale.html" hidden><span class="sp-dot"></span><span><b>Flash sale:</b> premium website $99</span><span class="sp-cta">Ends Dec 31</span></a><script>(function(){{if(Date.now()>Date.parse("2026-12-31T23:59:59-06:00"))return;var p=document.getElementById("sale-pill");try{{if(sessionStorage.getItem("ds_sale_x"))return;}}catch(e){{}}p.hidden=false;var x=document.createElement("button");x.type="button";x.className="sp-x";x.setAttribute("aria-label","Hide sale banner");x.textContent="\u00d7";x.onclick=function(e){{e.preventDefault();p.remove();try{{sessionStorage.setItem("ds_sale_x","1")}}catch(_){{}}}};p.appendChild(x);}})();</script>'}
 </body>
 </html>
@@ -1108,6 +1110,7 @@ exec(open(os.path.join(SRC, 'free.py')).read())
 exec(open(os.path.join(SRC, 'status.py')).read())
 exec(open(os.path.join(SRC, 'svc.py')).read())
 exec(open(os.path.join(SRC, 'tools.py')).read())
+exec(open(os.path.join(SRC, 'home2.py')).read())
 for _p in ('index.html', 'work.html'):
     t, d, b = PAGES[_p]; i = b.rfind(CTA)
     PAGES[_p] = (t, d, (b[:i] + '''<section class="sec tint" id="reviews-sec" hidden><div class="wrap"><div class="sec-head center"><span class="kicker">Reviews</span><h2>What our clients say</h2></div><div class="grid-3 reviews-grid"></div></div></section>''' + b[i:]) if i > -1 else b + '''<section class="sec tint" id="reviews-sec" hidden><div class="wrap"><div class="sec-head center"><span class="kicker">Reviews</span><h2>What our clients say</h2></div><div class="grid-3 reviews-grid"></div></div></section>''')
@@ -1172,7 +1175,7 @@ FLASH_BODY = f'''<section class="dark page-hero pay-hero sale-hero">
 (function(){{var end=Date.parse("{SALE_END}"),c=document.querySelector(".sale-count");function t(){{var r=end-Date.now();if(r<=0){{document.querySelectorAll(".sale-live,.sale-count").forEach(function(e){{e.hidden=true}});document.querySelector(".sale-ended").hidden=false;return;}}var u={{d:Math.floor(r/864e5),h:Math.floor(r/36e5)%24,m:Math.floor(r/6e4)%60,s:Math.floor(r/1e3)%60}};Object.keys(u).forEach(function(k){{c.querySelector("[data-u="+k+"]").textContent=u[k]}});setTimeout(t,1000);}}t();}})();</script>
 <script src="assets/js/pay.js?v={ver('assets/js/pay.js')}" defer></script>'''
 PAGES['flash-sale.html'] = ('Flash Sale: Premium Website for $99 | DataSpark Tech', 'Get a premium custom website for your local business for $99 (normally $350) through December 31. Free preview first, then $39/month hosting and support.', FLASH_BODY)
-NOINDEX = {'pay.html', 'payment-thanks.html', 'offer.html', 'invoice.html', '404.html', 'post.html', 'unsubscribe.html'}
+NOINDEX = {'home-preview.html', 'pay.html', 'payment-thanks.html', 'offer.html', 'invoice.html', '404.html', 'post.html', 'unsubscribe.html'}
 exec(open(os.path.join(SRC, 'seo.py')).read())
 
 # ------------------------------------------------------------------ write
