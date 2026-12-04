@@ -44,13 +44,14 @@ function visibleText(html: string) {
 function normImg(u: string): string {
   if (!/^https:\/\//i.test(u)) return "";
   let x = u.replace(/&amp;/g, "&");
-  const wix = x.match(/^(https:\/\/static\.wixstatic\.com\/media\/[^/?#]+)/i); if (wix) return wix[1];
+  const wix = x.match(/^https:\/\/static\.wixstatic\.com\/media\/([^/?#]+)/i); if (wix) return `https://static.wixstatic.com/media/${wix[1]}/v1/fit/w_1600,h_1600,q_85,enc_auto/${wix[1]}`;
   if (/images\.squarespace-cdn\.com/i.test(x)) return x.split("?")[0] + "?format=1500w";
   if (/cdn\.shopify\.com/i.test(x)) x = x.replace(/_(\d+x\d*|\d*x\d+)(?=\.[a-z]+(\?|$))/i, "");
   if (/\/wp-content\/uploads\//i.test(x)) x = x.split("?")[0];
   return x;
 }
-const bestSrcset = (ss: string) => { let best = "", bw = 0; for (const part of ss.split(",")) { const [u, d] = part.trim().split(/\s+/); const w = parseFloat(d || "1") * (/x$/.test(d || "") ? 1000 : 1); if (u && w >= bw) { best = u; bw = w; } } return best; };
+// candidates are separated by a comma + space (Wix URLs contain bare commas)
+const bestSrcset = (ss: string) => { let best = "", bw = 0; for (const part of ss.split(/,\s+/)) { const [u, d] = part.trim().split(/\s+/); const w = parseFloat(d || "1") * (/x$/.test(d || "") ? 1000 : 1); if (u && w >= bw) { best = u; bw = w; } } return best; };
 const JUNK = /(icon|sprite|pixel|spacer|blank|avatar|badge|spinner|loader|loading|emoji|flag|payment|visa|mastercard|amex|discover|paypal|btn_|button|facebook|instagram|twitter|yelp|google|pinterest|tiktok|youtube|linkedin|grey circle|gray circle|social|arrow|chevron|star-rating|stars|captcha|\.svg|\.gif|data:)/i;
 
 function pageImages(p: { url: string; html: string }): { list: string[]; tags: { src: string; meta: string; inHeader: boolean; homeLink: boolean }[] } {

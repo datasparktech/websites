@@ -46,7 +46,10 @@ function buildConfig(lead: any, client: any, site: any, tpl: any, styleOverride?
   const city = (list(d.areas)[0] || lead?.city || "").replace(/,?\s*(tx|texas)$/i, "").trim();
   const svcLines = lines(d.services);
   const MAXSVC = 16; // one page per service, up to 16 (the portal editor's limit); the rest go on the prices page
-  const services = (svcLines.length ? svcLines.slice(0, MAXSVC).map((l) => { const [n, ...rest] = l.split(/\s[-–:]\s|:\s/); return [n.trim(), rest.join(" - ").trim()]; }) : P.services)
+  const split = (l: string) => { const [n, ...rest] = l.split(/\s[-–:]\s|:\s/); return [n.trim(), rest.join(" - ").trim()]; };
+  // intake answers win; otherwise the services read from their site (kept whole, so a description with ";" stays one service)
+  const svcPairs: string[][] = lead?.details?.services ? lines(lead.details.services).map(split) : imp?.services?.length ? imp.services.map((x) => [x.name, String(x.description || "").replace(/\s+/g, " ").trim()]) : svcLines.length ? svcLines.map(split) : P.services;
+  const services = svcPairs.slice(0, MAXSVC)
     .map(([n, desc]) => ({ name: n.slice(0, 80), slug: slug(n), short: (desc || `Professional ${n.toLowerCase()}${city ? " in " + city : ""}.`).slice(0, 200), details: (desc || "").slice(0, 1500) || `Ask us about ${n.toLowerCase()}${city ? " in " + city + " and nearby areas" : ""}. We'll give you a clear price before any work starts.`, price: "" }));
   const cols = hexes(d.colors);
   const hours = lines(d.hours).slice(0, 7).map((h) => { const m = h.match(/^([A-Za-z\- ,&]+?)[:\s]+(\d.*)$/); return m ? { days: m[1].trim(), time: m[2].trim() } : { days: h, time: "" }; });
@@ -104,6 +107,10 @@ function buildConfig(lead: any, client: any, site: any, tpl: any, styleOverride?
     const sl = /^about/i.test(p.navLabel) || p.kind === "about" ? (used.has("about") ? uniq(p.navLabel) : (used.add("about"), "about")) : isGal && !used.has("gallery") ? (used.add("gallery"), "gallery") : uniq(p.navLabel || p.title);
     outPages.push({ slug: sl, title: p.title, navLabel: p.navLabel, description: (p.intro || `${p.title} at ${name}`).slice(0, 160), nav: true, imported: true, html });
   }
+  // menu order: what they sell first, then about/gallery/info, forms and policies last
+  const RANK: Record<string, number> = { products: 0, services: 0, menu: 0, about: 2, gallery: 3, areas: 4, faq: 5, other: 5, form: 7, policy: 8 };
+  const kindOf = new Map((imp?.pages || []).map((p) => [p.title, p.kind]));
+  outPages.sort((a, b) => (RANK[kindOf.get(a.title) || "other"] ?? 5) - (RANK[kindOf.get(b.title) || "other"] ?? 5));
   // full menu / price list -> its own page, every item (plus services that didn't fit as service pages)
   const sections = [...(imp?.menu || [])];
   const extra = (imp?.services || []).slice(MAXSVC);
