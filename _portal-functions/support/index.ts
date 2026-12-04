@@ -135,11 +135,13 @@ function plainEmail(bodyHtml: string, brand?: string | null, footer?: string) {
 </table></td></tr></table></body></html>`;
 }
 async function handleLeadEmail(b: any, who: { id: string; email: string }) {
-  const { data: l } = await db.from("leads").select("id,name,business,email,stage").eq("id", String(b.lead_id || "")).maybeSingle();
+  const { data: l } = await db.from("leads").select("id,name,business,email,stage,details").eq("id", String(b.lead_id || "")).maybeSingle();
   if (!l) return json({ error: "Lead not found" }, 404);
   if (b.action === "lead_emails") {
-    const { data } = await db.from("agent_log").select("created_at,detail").eq("lead_id", l.id).eq("action", "lead_email").order("created_at", { ascending: false }).limit(20);
-    return json({ ok: true, emails: data || [] });
+    // the whole conversation: emails we sent (portal or Claude's auto-replies) and replies the lead sent to connect@
+    const { data } = await db.from("agent_log").select("created_at,action,detail").eq("lead_id", l.id).in("action", ["lead_email", "lead_reply"]).order("created_at", { ascending: true }).limit(60);
+    const thread = (data || []).map((x: any) => ({ dir: x.action === "lead_reply" ? "in" : "out", at: x.detail?.received_at || x.created_at, subject: x.detail?.subject || "", body: x.detail?.body || "", by: x.action === "lead_reply" ? (x.detail?.from || l.email) : (x.detail?.by || ""), message_id: x.detail?.message_id || null })).sort((a: any, b: any) => (Date.parse(a.at) || 0) - (Date.parse(b.at) || 0));
+    return json({ ok: true, thread, emails: (data || []).filter((x: any) => x.action === "lead_email").reverse() });
   }
   const to = String(l.email || "").trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(to)) return json({ error: "This lead has no valid email address. Add one and save first." }, 400);
@@ -147,18 +149,21 @@ async function handleLeadEmail(b: any, who: { id: string; email: string }) {
   if (opt) return json({ error: "This address unsubscribed, so it can't be emailed." }, 409);
   const subject = String(b.subject || "").trim().slice(0, 200), body = String(b.body || "").trim().slice(0, 10000);
   if (subject.length < 2 || body.length < 2) return json({ error: "Add a subject and a message." }, 400);
+  // answering their reply: thread it under their message (Message-ID from the logged reply)
+  const irt = /^<[^<>\s]{3,300}>$/.test(String(b.in_reply_to || "")) ? String(b.in_reply_to) : "";
   const key = Deno.env.get("RESEND_API_KEY");
   if (!key) return json({ error: "Email isn't set up (RESEND_API_KEY)." }, 500);
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: "DataSpark Tech <connect@datasparktech.com>", to: [to], reply_to: "connect@datasparktech.com", subject, html: plainEmail(toHtml(body)), text: `${body}\n\nDataSpark Tech\nwebsites.datasparktech.com - connect@datasparktech.com`, tags: [{ name: "kind", value: "lead_email" }] }),
+    body: JSON.stringify({ from: "DataSpark Tech <connect@datasparktech.com>", to: [to], reply_to: "connect@datasparktech.com", subject, html: plainEmail(toHtml(body)), text: `${body}\n\nDataSpark Tech\nwebsites.datasparktech.com - connect@datasparktech.com`, tags: [{ name: "kind", value: "lead_email" }], ...(irt ? { headers: { "In-Reply-To": irt, References: irt } } : {}) }),
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
     await db.from("agent_log").insert({ lead_id: l.id, action: "lead_email_failed", detail: { to, subject, error: j.message || r.status, by: who.email } });
     return json({ error: `Email didn't send: ${j.message || r.status}` }, 502);
   }
-  await db.from("agent_log").insert({ lead_id: l.id, action: "lead_email", detail: { to, subject, body: body.slice(0, 2000), id: j.id || null, by: who.email } });
+  await db.from("agent_log").insert({ lead_id: l.id, action: "lead_email", detail: { to, subject, body: body.slice(0, 2000), id: j.id || null, by: who.email, ...(irt ? { in_reply_to: irt } : {}) } });
+  if (l.details?.needs_reply) await db.from("leads").update({ details: { ...l.details, needs_reply: false, answered_at: new Date().toISOString() } }).eq("id", l.id);
   if (l.stage === "new") await db.from("leads").update({ stage: "contacted" }).eq("id", l.id);
   return json({ ok: true, id: j.id, to });
 }

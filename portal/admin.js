@@ -194,7 +194,8 @@
           soft(sb.from('leads').select('id,created_at').eq('stage', 'new').lt('created_at', new Date(now - 2 * 864e5).toISOString())),
           soft(sb.from('email_outbox').select('id,kind,to_email,last_error,created_at').eq('status', 'failed').gte('created_at', d7)),
           soft(sb.from('sites').select('id,name,client_id,suspended_reason,suspended_at').eq('status', 'suspended')),
-          soft(sb.from('leads').select('*').eq('stage', 'new').gte('created_at', d7).in('source', ['preview_form', 'free_site', 'call', 'audit', 'referral']).order('created_at', { ascending: false }).limit(25))
+          soft(sb.from('leads').select('*').eq('stage', 'new').gte('created_at', d7).in('source', ['preview_form', 'free_site', 'call', 'audit', 'referral']).order('created_at', { ascending: false }).limit(25)),
+          soft(sb.from('leads').select('*').eq('details->>needs_reply', 'true').limit(50))
         ]);
         var out = [], push = function (o) { o.late = !!(o.due && o.due.getTime() < now); out.push(o); };
         R[0].forEach(function (x) { var due = x.urgent ? new Date(new Date(x.updated_at || x.created_at).getTime() + 4 * 36e5) : replyDue(x.updated_at || x.created_at);
@@ -210,6 +211,7 @@
         R[7].forEach(function (x) { push({ key: 'ta' + x.id + ':' + x.due_date, kind: 'Task', tone: x.priority === 'high' ? 'bad' : '', title: x.title, sub: (x.clients || {}).business_name || '', due: new Date(x.due_date + 'T17:00:00'), open: function () { nav.select('tasks'); } }); });
         if (R[8].length) push({ key: 'ld' + R[8].length + ':' + t0, kind: 'Leads', tone: 'warn', title: R[8].length + ' new lead' + (R[8].length > 1 ? 's' : '') + ' waiting more than 2 days', sub: 'Contact them or move them along', due: null, open: function () { nav.select('leads'); } });
         if (R[9].length) push({ key: 'em' + R[9].length + ':' + t0, kind: 'Email', tone: 'warn', title: R[9].length + ' client email' + (R[9].length > 1 ? 's' : '') + ' failed this week', sub: R[9].slice(0, 3).map(function (x) { return x.kind + ' to ' + x.to_email; }).join(', '), due: null, open: function () { DS.modal('Failed emails (last 7 days)', h('div', {}, R[9].map(function (x) { return h('p', { class: 'small' }, h('b', { text: x.kind + ' → ' + x.to_email }), h('br'), x.last_error || ''); })), []); } });
+        (R[12] || []).forEach(function (l) { var d = l.details || {}; push({ key: 'lr' + l.id + ':' + d.last_reply_at, kind: 'Lead replied', tone: 'warn', title: (l.business || l.name || l.email) + ' replied', sub: (d.last_reply_snippet || '').slice(0, 120), due: replyDue(d.last_reply_at || l.created_at), open: function () { leadEmailForm(l, function () { nav.select('today'); }); } }); });
         R[10].forEach(function (x) { push({ key: 'su' + x.id + ':' + x.suspended_at, kind: 'Site offline', tone: 'warn', title: x.name + ' is suspended', sub: x.suspended_reason === 'payment' ? 'Past-due payment' : 'Suspended by hand', due: null, open: function () { openClient(x.client_id, 'sites'); } }); });
         // Hot leads: people who just asked for something. Reply within 1 business day (claims of the $99 deal: within 2 hours).
         R[11].forEach(function (l) {
@@ -723,7 +725,7 @@
             var late = l.next_follow_up && l.next_follow_up <= today() && ['won', 'lost'].indexOf(l.stage) < 0;
             return h('div', { class: 'lead-card', draggable: 'true', 'data-id': l.id, onclick: function () { leadForm(l, function () { V.leads(main); }); } },
               h('b', { text: l.business || l.name || l.email || 'Lead' }), h('div', { class: 'small muted', text: [l.name, l.city, l.industry].filter(Boolean).join(' · ') }),
-              h('div', { class: 'row', style: 'margin-top:6px;gap:6px' }, h('span', { class: 'badge muted', text: l.source.replace('_', ' ') }), l.est_value ? h('span', { class: 'badge ok', text: DS.money(l.est_value) }) : null, late ? h('span', { class: 'badge bad', text: 'follow up' }) : null),
+              h('div', { class: 'row', style: 'margin-top:6px;gap:6px' }, h('span', { class: 'badge muted', text: l.source.replace('_', ' ') }), l.est_value ? h('span', { class: 'badge ok', text: DS.money(l.est_value) }) : null, late ? h('span', { class: 'badge bad', text: 'follow up' }) : null, l.details && l.details.needs_reply ? h('span', { class: 'badge warn', text: '💬 replied' }) : null),
               h('div', { class: 'small muted', style: 'margin-top:4px', text: DS.when(l.created_at) }));
           }
           function draw() {
@@ -1857,6 +1859,10 @@
           F('Stage', h('select', { name: 'stage' }, opt(['new', 'contacted', 'preview_building', 'preview_sent', 'approved', 'won', 'lost'], l.stage || 'new'))),
           F('Estimated value', inp('est_value', l.est_value, 'number', { step: '0.01', min: '0', placeholder: '350 or 468 (12 x $39)' })),
           F('Next follow-up', inp('next_follow_up', l.next_follow_up, 'date')), F('Lost reason', inp('lost_reason', l.lost_reason))),
+          l.details && l.details.last_reply_at ? h('div', { class: 'note small', style: 'margin:6px 0 12px' },
+            h('b', { text: '💬 They replied ' + DS.when(l.details.last_reply_at) + (l.details.needs_reply ? ' · waiting for you' : l.details.auto_replied_at ? ' · Claude answered' : ' · answered') }), h('br'),
+            (l.details.last_reply_subject ? l.details.last_reply_subject + ': ' : '') + (l.details.last_reply_snippet || ''), ' ',
+            l.email ? h('a', { href: '#', text: 'Open conversation', onclick: function (ev) { ev.preventDefault(); leadEmailForm(l, function () { done && done(); }); } }) : null) : null,
           l.details && l.details.researched_at ? h('div', { class: 'note small', style: 'margin:6px 0 12px' },
             h('b', { text: 'Research (' + DS.when(l.details.researched_at) + ')' }), h('br'),
             'Email: ' + (l.email ? l.email + (l.details.email_source ? ' (from ' + l.details.email_source + ')' : '') : 'none found') + ' · Website: ' + (l.website || 'none found') + (l.details.facebook ? ' · Facebook: ' + l.details.facebook : ''), h('br'),
@@ -1892,7 +1898,7 @@
             leadForm(fresh, done);
           } catch (e) { DS.err(e); btn.disabled = false; btn.textContent = '🔎 Research'; }
         } }));
-        if (l.id && l.email) actions.push(h('button', { class: 'btn ghost', text: 'Send email', onclick: function () { leadEmailForm(l, function () { done && done(); }); } }));
+        if (l.id && l.email) actions.push(h('button', { class: 'btn ghost', text: l.details && l.details.last_reply_at ? 'Conversation' : 'Send email', onclick: function () { leadEmailForm(l, function () { done && done(); }); } }));
         actions.push(h('button', { class: 'btn', text: 'Save', onclick: async function () {
           var d = nullify(DS.formData(form));
           if (!d.email && !d.phone) return DS.toast('Add an email or phone', true);
@@ -1914,7 +1920,8 @@
         var TPL = {
           offer: { subj: 'A website for ' + biz + ': $75 for the first year', body: 'Hi ' + first + ',\n\nI\'m with DataSpark Tech, a small web design team in Dallas. ' + hook + '\n\nHere\'s our offer: a custom website for ' + biz + ' for $75. That includes hosting, your domain name and a business email address (like you@yourbusiness.com) for the first year.\n\nAfter the first year it renews at our regular rates, or you\'re free to move the site to another provider. No long contract.\n\nWe design it first and send you a private preview, so you see it before you pay anything.' + (trade ? '\n\nHere\'s an example of a site we built for this kind of business:\nhttps://websites.datasparktech.com/templates/premium/' + trade + '/' : '') + '\n\nWould you like us to put one together? Just reply to this email.\n\nThe DataSpark team' + addr + '\n\nNot interested? Reply "no thanks" and we won\'t email you again.' },
           free: { subj: 'A free website for ' + biz, body: 'Hi ' + first + ',\n\nI\'m with DataSpark Tech, a small web design team in Dallas. ' + hook + '\n\nWe\'re building our local portfolio, so we\'re making fully custom websites for 10 Dallas-Fort Worth small businesses at no cost: up to 5 pages, designed from scratch and written with you, with free hosting on a DataSpark web address and free SSL. No plan, no contract, no card.\n\nIf you later want it on your own domain, that\'s optional (a domain is about $17.99 a year and hosting is $5 a month).' + (trade ? '\n\nHere\'s an example of a site we built for this kind of business:\nhttps://websites.datasparktech.com/templates/premium/' + trade + '/' : '') + '\n\nYou can grab one of the spots here: https://websites.datasparktech.com/free-website.html\nOr just reply to this email and we\'ll take it from there.\n\nThe DataSpark team' + addr + '\n\nNot interested? Reply "no thanks" and we won\'t email you again.' },
-          reply: { subj: 'Your free website preview - DataSpark Tech', body: 'Hi ' + first + ',\n\nThanks for reaching out to DataSpark Tech' + (l.business ? ' about ' + l.business : '') + '. \n\n' },
+          thanks: { subj: 'Your free website preview - DataSpark Tech', body: 'Hi ' + first + ',\n\nThanks for reaching out to DataSpark Tech' + (l.business ? ' about ' + l.business : '') + '. \n\n' },
+          answer: { subj: 'Re: ' + biz, body: 'Hi ' + first + ',\n\n\n\nThe DataSpark team' + addr },
           blank: { subj: '', body: 'Hi ' + first + ',\n\n' }
         };
         var DFW_RE = /\b(dallas|fort worth|ft\.? worth|dfw|frisco|plano|mckinney|prosper|celina|princeton|wylie|garland|mesquite|rowlett|rockwall|richardson|carrollton|lewisville|flower mound|denton|irving|grand prairie|arlington|mansfield|keller|southlake|grapevine|coppell|addison|lancaster|desoto|cedar hill|duncanville|burleson|forney|little elm|the colony|midlothian|waxahachie|allen|anna|melissa|murphy|sachse|euless|bedford|hurst|colleyville|haltom|north richland hills|weatherford|sunnyvale|balch springs|seagoville|farmers branch|royse city|fate|heath|lucas|fairview|aubrey|argyle|roanoke|trophy club|haslet|crowley|saginaw|azle|cleburne|red oak|glenn heights|ovilla|terrell)\b/i;
@@ -1923,15 +1930,32 @@
         var subj = h('input', { value: TPL[first0].subj, maxlength: 200 });
         var body = h('textarea', { style: 'min-height:320px' }); body.value = TPL[first0].body;
         var pick = h('select', { onchange: function () { var t = TPL[pick.value]; if (body.value.trim() && !window.confirm('Replace the current message with this draft?')) { pick.value = pick.dataset.cur; return; } pick.dataset.cur = pick.value; subj.value = t.subj; body.value = t.body; } },
-          h('option', { value: 'free', text: 'Free DFW website (10 portfolio spots)' + (isDfw ? ' · looks like DFW' : '') }), h('option', { value: 'offer', text: 'Offer: custom website for $75 (first year)' }), h('option', { value: 'reply', text: 'Reply: thanks for reaching out' }), h('option', { value: 'blank', text: 'Blank message' }));
+          h('option', { value: 'free', text: 'Free DFW website (10 portfolio spots)' + (isDfw ? ' · looks like DFW' : '') }), h('option', { value: 'offer', text: 'Offer: custom website for $75 (first year)' }), h('option', { value: 'thanks', text: 'Reply: thanks for reaching out' }), h('option', { value: 'blank', text: 'Blank message' }));
         pick.value = first0; pick.dataset.cur = first0;
-        var hist = h('div', { class: 'small muted', text: 'Loading past emails…' });
+        var inReplyTo = '';
+        var hist = h('div', { class: 'small muted', text: 'Loading the conversation…' });
         callFn('support', { action: 'lead_emails', lead_id: l.id }).then(function (j) {
-          hist.replaceChildren(j.emails.length ? h('div', {}, h('b', { text: 'Sent before' }), j.emails.map(function (e) { return h('div', { style: 'margin-top:6px' }, DS.when(e.created_at) + ' · ' + ((e.detail || {}).subject || '') + ' · by ' + ((e.detail || {}).by || '')); })) : 'No emails sent to this lead from the portal yet.');
+          var th = j.thread || [];
+          if (!th.length) return hist.replaceChildren('No emails with this lead yet.');
+          hist.replaceChildren(h('div', {}, h('b', { text: 'Conversation (' + th.length + ')' }), th.map(function (e, i) {
+            var me = e.dir === 'out', last = i === th.length - 1;
+            var full = h('div', { style: 'white-space:pre-wrap;margin-top:4px;color:var(--ink,#1d1a2b)', text: e.body || '' });
+            var box = h('details', Object.assign({ style: 'margin-top:8px;padding:8px 10px;border-radius:10px;border:1px solid ' + (me ? '#e6e1f3;background:#faf9fd' : '#cfe8dc;background:#f3fbf7') + (me ? ';margin-left:28px' : ';margin-right:28px') }, last ? { open: true } : {}),
+              h('summary', { style: 'cursor:pointer' }, h('b', { text: me ? 'We wrote' : 'They wrote' }), ' · ' + DS.when(e.at) + ' · ' + (e.subject || '') + (me && e.by ? ' · by ' + e.by : '')), full);
+            return box;
+          })));
+          // their message is the latest one: open a reply to it, threaded under their email
+          var lastIn = th[th.length - 1];
+          if (lastIn && lastIn.dir === 'in') {
+            TPL.answer.subj = /^re:/i.test(lastIn.subject || '') ? lastIn.subject : 'Re: ' + (lastIn.subject || biz);
+            inReplyTo = lastIn.message_id || '';
+            pick.insertBefore(h('option', { value: 'answer', text: 'Reply to their message' }), pick.firstChild);
+            if (body.value === TPL[pick.dataset.cur].body) { pick.value = 'answer'; pick.dataset.cur = 'answer'; subj.value = TPL.answer.subj; body.value = TPL.answer.body; }
+          }
         }).catch(function () { hist.textContent = ''; });
         var send = h('button', { class: 'btn', text: 'Send email', onclick: async function () {
           send.disabled = true; send.textContent = 'Sending…';
-          try { var j = await callFn('support', { action: 'lead_email', lead_id: l.id, subject: subj.value, body: body.value }); m.remove(); DS.toast('Email sent to ' + j.to); counts(); done && done(); }
+          try { var j = await callFn('support', { action: 'lead_email', lead_id: l.id, subject: subj.value, body: body.value, in_reply_to: pick.value === 'answer' ? inReplyTo : '' }); m.remove(); DS.toast('Email sent to ' + j.to); counts(); done && done(); }
           catch (e) { DS.err(e); send.disabled = false; send.textContent = 'Send email'; }
         } });
         var m = DS.modal('Email ' + (l.business || l.name || l.email), h('div', {},
