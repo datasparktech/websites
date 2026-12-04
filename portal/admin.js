@@ -1863,6 +1863,7 @@
             h('b', { text: '💬 They replied ' + DS.when(l.details.last_reply_at) + (l.details.needs_reply ? ' · waiting for you' : l.details.auto_replied_at ? ' · Claude answered' : ' · answered') }), h('br'),
             (l.details.last_reply_subject ? l.details.last_reply_subject + ': ' : '') + (l.details.last_reply_snippet || ''), ' ',
             l.email ? h('a', { href: '#', text: 'Open conversation', onclick: function (ev) { ev.preventDefault(); leadEmailForm(l, function () { done && done(); }); } }) : null) : null,
+          l.details && l.details.research_requested ? h('div', { class: 'note small', style: 'margin:6px 0 12px' }, '🔎 Research queued ' + DS.when(l.details.research_requested_at) + '. Claude picks it up on the next hourly run.') : null,
           l.details && l.details.researched_at ? h('div', { class: 'note small', style: 'margin:6px 0 12px' },
             h('b', { text: 'Research (' + DS.when(l.details.researched_at) + ')' }), h('br'),
             'Email: ' + (l.email ? l.email + (l.details.email_source ? ' (from ' + l.details.email_source + ')' : '') : 'none found') + ' · Website: ' + (l.website || 'none found') + (l.details.facebook ? ' · Facebook: ' + l.details.facebook : ''), h('br'),
@@ -1885,18 +1886,15 @@
         } }));
         if (l.id && l.email) actions.push(h('button', { class: 'btn ghost', text: '⚡ Build preview', title: 'Create the repo, prefill the site from their answers and publish a preview link', onclick: function () { m.remove(); launchPreview({ lead_id: l.id }, function () { counts(); nav.select('leads'); }); } }));
         if (l.client_id) actions.push(h('button', { class: 'btn ghost', text: 'Open client', onclick: function () { m.remove(); openClient(l.client_id); } }));
-        if (l.id) actions.push(h('button', { class: 'btn ghost', text: '🔎 Research', title: 'Search the web for their public email, phone, Facebook page and whether they have a real website, to decide if we should approach them', onclick: async function (ev) {
-          var btn = ev.target; btn.disabled = true; btn.textContent = 'Researching… (about 30 sec)';
+        if (l.id) actions.push(h('button', { class: 'btn ghost', text: l.details && l.details.research_requested ? '🔎 Research queued' : '🔎 Research', title: 'Queue a web search for their public email, phone, Facebook page and website. Claude does it on the hourly run (no API credits); results show here within about an hour.', onclick: async function (ev) {
+          var btn = ev.target; btn.disabled = true;
           try {
-            var j = await callFn('sales-agent', { action: 'research', lead_id: l.id });
-            var fresh = (await q(sb.from('leads').select('*').eq('id', l.id).single()));
-            m.remove(); counts();
-            if (!fresh.email && window.confirm('No public email found for ' + (fresh.business || 'this lead') + '. Leads need an email to stay in the pipeline. Move it to Lost ("no public email")?')) {
-              await q(sb.from('leads').update({ stage: 'lost', lost_reason: 'no public email' }).eq('id', l.id)); fresh.stage = 'lost'; fresh.lost_reason = 'no public email';
-            }
-            DS.toast(j.saved_email ? 'Found email: ' + j.saved_email : fresh.email ? 'Research saved' : 'No public email found');
-            leadForm(fresh, done);
-          } catch (e) { DS.err(e); btn.disabled = false; btn.textContent = '🔎 Research'; }
+            var fresh = await q(sb.from('leads').select('details').eq('id', l.id).single());
+            var det = Object.assign({}, fresh.details || {}, { research_requested: true, research_requested_at: new Date().toISOString() });
+            await q(sb.from('leads').update({ details: det }).eq('id', l.id));
+            l.details = det; btn.textContent = '🔎 Research queued';
+            DS.toast('Queued. Claude researches it on the next hourly run (no API credits).');
+          } catch (e) { DS.err(e); btn.disabled = false; }
         } }));
         if (l.id && l.email) actions.push(h('button', { class: 'btn ghost', text: l.details && l.details.last_reply_at ? 'Conversation' : 'Send email', onclick: function () { leadEmailForm(l, function () { done && done(); }); } }));
         actions.push(h('button', { class: 'btn', text: 'Save', onclick: async function () {
