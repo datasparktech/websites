@@ -1,9 +1,10 @@
 // Admin: turn a lead (or client) into a live preview in about a minute.
 //  1) client record (created from the lead if needed)   2) private repo from datasparktech/client-template
-//  3) site.config.json prefilled from the lead's intake answers   4) Cloudflare Pages project, built on every push
+//  3) site.config.json prefilled from the lead's intake answers, plus their current website if they have one   4) Cloudflare Pages project, built on every push
 //  5) site saved with staging_url (the client is NOT notified until you click "Send preview to client")
 // Secrets: GITHUB_TOKEN, CLOUDFLARE_API_TOKEN (Pages: Edit). Optional: CLOUDFLARE_ACCOUNT_ID.
 import { admin, cors, json, isCron, denied } from "./mini.ts";
+import { importSite, usableSite, type Imported } from "./siteimport.ts";
 
 const ACCT = Deno.env.get("CLOUDFLARE_ACCOUNT_ID") || "545c891bed4be11b4a9f23fceb7d822b";
 const OWNER = Deno.env.get("GITHUB_OWNER") || "datasparktech";
@@ -34,33 +35,36 @@ const PRESETS: Record<string, { kw: RegExp; theme: [string, string, string]; cta
 
 function hexes(v: unknown) { return (String(v || "").match(/#[0-9a-f]{6}\b/gi) || []); }
 
-function buildConfig(lead: any, client: any, site: any, tpl: any, styleOverride?: string) {
-  const d = lead?.details || {};
-  const text = [lead?.industry, d.industry, client.business_name].join(" ");
+function buildConfig(lead: any, client: any, site: any, tpl: any, styleOverride?: string, imp?: Imported | null) {
+  // intake answers win; the current website fills anything they left blank
+  const d: Record<string, any> = { ...(imp?.fields || {}) };
+  for (const [k, v] of Object.entries(lead?.details || {})) if (v !== null && v !== undefined && String(v).trim() !== "") d[k] = v;
+  const text = [lead?.industry, d.industry, client.business_name, imp?.fields?.tagline].join(" ");
   const key = Object.keys(PRESETS).find((k) => k !== "generic" && PRESETS[k].kw.test(text)) || "generic";
   const P = PRESETS[key];
-  const name = d.business || lead?.business || client.business_name;
+  const name = lead?.details?.business || lead?.business || client.business_name || d.business;
   const city = (list(d.areas)[0] || lead?.city || "").replace(/,?\s*(tx|texas)$/i, "").trim();
   const svcLines = lines(d.services);
-  const services = (svcLines.length ? svcLines.slice(0, 8).map((l) => { const [n, ...rest] = l.split(/\s[-–:]\s|:\s/); return [n.trim(), rest.join(" - ").trim()]; }) : P.services)
+  const MAXSVC = 16; // one page per service, up to 16 (the portal editor's limit); the rest go on the prices page
+  const services = (svcLines.length ? svcLines.slice(0, MAXSVC).map((l) => { const [n, ...rest] = l.split(/\s[-–:]\s|:\s/); return [n.trim(), rest.join(" - ").trim()]; }) : P.services)
     .map(([n, desc]) => ({ name: n.slice(0, 80), slug: slug(n), short: (desc || `Professional ${n.toLowerCase()}${city ? " in " + city : ""}.`).slice(0, 200), details: (desc || "").slice(0, 1500) || `Ask us about ${n.toLowerCase()}${city ? " in " + city + " and nearby areas" : ""}. We'll give you a clear price before any work starts.`, price: "" }));
   const cols = hexes(d.colors);
   const hours = lines(d.hours).slice(0, 7).map((h) => { const m = h.match(/^([A-Za-z\- ,&]+?)[:\s]+(\d.*)$/); return m ? { days: m[1].trim(), time: m[2].trim() } : { days: h, time: "" }; });
   const badges = [...list(d.offers), ...lines(d.credentials)].slice(0, 6).map((x) => x.slice(0, 60));
   const areas = list(d.areas).slice(0, 20);
   const cfg = structuredClone(tpl);
-  cfg._note = "Prefilled automatically from the intake form. Review everything before sending the preview. Never add reviews the client didn't receive.";
+  cfg._note = "Prefilled automatically from the intake form" + (imp?.ok ? ` and their current website (${imp.from}): ${imp.imported.join(", ")}` : "") + ". Review everything before sending the preview. Never add reviews the client didn't receive.";
   cfg.business = { ...tpl.business, name, tagline: (d.tagline || `${P.services[0][0]}${city ? " in " + city : ""} you can count on`).slice(0, 200),
     description: (d.different || lead?.message || `${name} serves ${city || "local"} customers with ${services.map((s: any) => s.name.toLowerCase()).slice(0, 3).join(", ")}.`).slice(0, 600),
     phone: d.public_phone || lead?.phone || client.phone || "", email: d.public_email || lead?.email || client.email || "",
     address: { street: "", city: city || "", state: "TX", zip: "" }, showAddress: false, hours: hours.length ? hours : [], yearFounded: Number(d.founded) || undefined,
-    badges: badges.length ? badges : ["Free estimates", "Locally owned"], social: { google: /^https:/.test(d.google_profile || "") ? d.google_profile : "", facebook: "", instagram: "", yelp: "" } };
-  cfg.site = { ...tpl.site, domain: "", ctaText: P.cta, primaryCta: /book/i.test(String(d.main_goal)) ? "book" : /quote/i.test(String(d.main_goal)) ? "quote" : P.primaryCta, logo: "", heroImage: "",
+    badges: badges.length ? badges : ["Free estimates", "Locally owned"], social: { google: /^https:/.test(d.google_profile || "") ? d.google_profile : (imp?.social.google || ""), facebook: imp?.social.facebook || "", instagram: imp?.social.instagram || "", yelp: imp?.social.yelp || "" } };
+  cfg.site = { ...tpl.site, domain: "", ctaText: P.cta, primaryCta: /book/i.test(String(d.main_goal)) ? "book" : /quote/i.test(String(d.main_goal)) ? "quote" : P.primaryCta, logo: imp?.images.logo || "", heroImage: imp?.images.hero || "",
     theme: { ...tpl.site.theme, primary: cols[0] || P.theme[0], accent: cols[1] || P.theme[1], dark: P.theme[2] } };
   cfg.services = services;
   cfg.about = { heading: `About ${name}`, text: (d.story || d.different || `${name} is a local business${city ? " serving " + city : ""}. We treat every customer like a neighbor and stand behind our work.`).slice(0, 2000), image: "" };
   cfg.serviceAreas = areas.length ? areas : (city ? [city] : []);
-  cfg.reviews = []; delete cfg.reviewSummary; cfg.gallery = [];
+  cfg.reviews = []; delete cfg.reviewSummary; cfg.gallery = (imp?.images.gallery || []).map((src) => ({ src, alt: `${name} photo` }));
   cfg.faq = (tpl.faq || []).slice(0, 0);
   cfg.contactForm = { ...tpl.contactForm, portalKey: site.public_key };
   cfg.demo = false;
@@ -69,6 +73,21 @@ function buildConfig(lead: any, client: any, site: any, tpl: any, styleOverride?
   const [style, bizType] = STYLE_OF[key] || STYLE_OF.generic;
   cfg.site.style = ["aurora", "motion", "luxe", "fresh"].includes(String(styleOverride)) ? styleOverride : style;
   cfg.seo = { ...(tpl.seo || {}), businessType: bizType };
+  // their published prices on service cards (only from their own site, never invented)
+  if (imp?.services?.length && !lead?.details?.services) cfg.services.forEach((x: any, i: number) => { const s = imp.services[i]; if (s && s.name.slice(0, 80) === x.name && s.price) x.price = s.price; });
+  // full menu / price list -> its own page, every item (plus services that didn't fit as service pages)
+  const sections = [...(imp?.menu || [])];
+  const extra = (imp?.services || []).slice(MAXSVC);
+  if (extra.length) sections.push({ category: "More services", items: extra.map((x) => ({ name: x.name, price: x.price, description: x.description })) });
+  if (sections.length) {
+    const isMenu = imp?.menuKind === "menu";
+    const e = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+    const html = `<style>.ds-menu{width:100%;max-width:980px;margin:0 auto;box-sizing:border-box;padding:clamp(110px,12vw,150px) 22px 80px}.ds-menu h1{margin:0 0 8px}.ds-menu .lead{opacity:.75;margin:0 0 40px}.ds-menu section{margin:0 0 44px}.ds-menu h2{font-size:clamp(22px,2.6vw,30px);margin:0 0 16px;padding-bottom:10px;border-bottom:2px solid var(--p,currentColor)}.ds-menu ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:4px 40px}.ds-menu li{padding:12px 0;border-bottom:1px dashed rgba(127,127,127,.3)}.ds-menu .row{display:flex;gap:12px;align-items:baseline}.ds-menu .row b{font-weight:600}.ds-menu .row i{flex:1;border-bottom:1px dotted rgba(127,127,127,.5);transform:translateY(-4px)}.ds-menu .row span{font-weight:700;white-space:nowrap}.ds-menu p{margin:4px 0 0;opacity:.72;font-size:15px}</style>
+<div class="ds-menu"><h1>${isMenu ? "Our menu" : "Services & prices"}</h1><p class="lead">${isMenu ? "Ask about today's specials." : "Call or send a request for an exact quote."}</p>
+${sections.map((c) => `<section><h2>${e(c.category)}</h2><ul>${c.items.map((i) => `<li><div class="row"><b>${e(i.name)}</b><i></i>${i.price ? `<span>${e(i.price)}</span>` : ""}</div>${i.description ? `<p>${e(i.description)}</p>` : ""}</li>`).join("")}</ul></section>`).join("\n")}
+<p style="margin-top:30px"><a class="btn" href="{{cta_link}}">{{cta_text}}</a></p></div>`;
+    cfg.custom = { ...(tpl.custom || {}), pages: [...((tpl.custom || {}).pages || []).filter((p: any) => p.slug !== "menu" && p.slug !== "prices"), { slug: isMenu ? "menu" : "prices", title: isMenu ? "Menu" : "Prices", navLabel: isMenu ? "Menu" : "Prices", description: `${isMenu ? "Menu" : "Services and prices"} at ${name}${city ? " in " + city : ""}.`, nav: true, html }] };
+  }
   return { cfg, preset: key, style: cfg.site.style };
 }
 
@@ -81,7 +100,7 @@ async function cf(path: string, init: RequestInit = {}) {
   return { ok: r.ok, status: r.status, j: await r.json().catch(() => ({})) };
 }
 
-type Built = { ok: true; client: any; site: any; lead: any; repo: string; staging: string; preset: string; style: string } | { ok: false; error: string; status: number; repo?: string; site_id?: string };
+type Built = { ok: true; client: any; site: any; lead: any; repo: string; staging: string; preset: string; style: string; imp: Imported | null } | { ok: false; error: string; status: number; repo?: string; site_id?: string };
 
 async function build(db: any, b: any, actor: string | null): Promise<Built> {
   // 1) lead + client
@@ -97,6 +116,11 @@ async function build(db: any, b: any, actor: string | null): Promise<Built> {
   }
   if (!client) return { ok: false, status: 400, error: "Pick a lead or client" };
   if (!lead) lead = (await db.from("leads").select("*").eq("client_id", client.id).order("created_at", { ascending: false }).limit(1).maybeSingle()).data;
+
+  // 1b) if they already have a website, read it so the preview starts from their real content (best effort).
+  //     Runs while GitHub copies the template, so it adds little or no time.
+  const current = usableSite(lead?.website) ? lead.website : usableSite(client.website) ? client.website : null;
+  const impP: Promise<Imported | null> = current ? importSite(current).catch(() => null) : Promise.resolve(null);
 
   // 2) repo from template
   const base = slug(b.repo_name || client.business_name) || "client-site";
@@ -118,7 +142,8 @@ async function build(db: any, b: any, actor: string | null): Promise<Built> {
   let file: any = null;
   for (let i = 0; i < 15 && !file; i++) { await sleep(1500); const f = await gh(`/repos/${repo}/contents/site.config.json`); if (f.ok) file = f.j; }
   if (!file) return { ok: false, status: 504, error: "GitHub is still copying the template. Try again in a minute.", repo, site_id: site.id };
-  const { cfg, preset, style } = buildConfig(lead, client, site, JSON.parse(unb64(file.content)), b.style);
+  const imp = await impP;
+  const { cfg, preset, style } = buildConfig(lead, client, site, JSON.parse(unb64(file.content)), b.style, imp);
 
   // 5) Cloudflare Pages project connected to the repo
   let project = slug(repoName).slice(0, 55), pages: any = null;
@@ -138,14 +163,14 @@ async function build(db: any, b: any, actor: string | null): Promise<Built> {
   const staging = `https://${sub}`;
 
   // 6) push the prefilled config (this commit triggers the first build)
-  const put = await gh(`/repos/${repo}/contents/site.config.json`, { method: "PUT", body: JSON.stringify({ message: "Prefill site from intake form", content: b64(JSON.stringify(cfg, null, 2) + "\n"), sha: file.sha }) });
+  const put = await gh(`/repos/${repo}/contents/site.config.json`, { method: "PUT", body: JSON.stringify({ message: imp?.ok ? `Prefill site from intake form and ${imp.from}` : "Prefill site from intake form", content: b64(JSON.stringify(cfg, null, 2) + "\n"), sha: file.sha }) });
   if (!put.ok) await cf(`/pages/projects/${project}/deployments`, { method: "POST" });
 
   await db.from("sites").update({ staging_url: staging, pages_project: project, hosting_project: project, content: cfg }).eq("id", site.id);
   if (lead) await db.from("leads").update({ stage: "preview_building" }).eq("id", lead.id);
   await db.from("tasks").insert({ client_id: client.id, site_id: site.id, title: `Review & polish preview for ${client.business_name}, then send it`, due_date: new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10), priority: "high" });
-  await db.from("activity").insert({ client_id: client.id, site_id: site.id, actor, action: actor ? "preview_launched" : "preview_auto_built", detail: { repo, staging, preset, style } });
-  return { ok: true, client, site, lead, repo, staging, preset, style };
+  await db.from("activity").insert({ client_id: client.id, site_id: site.id, actor, action: actor ? "preview_launched" : "preview_auto_built", detail: { repo, staging, preset, style, imported: imp ? { from: imp.from || current, fields: imp.imported, note: imp.note || null } : null } });
+  return { ok: true, client, site, lead, repo, staging, preset, style, imp };
 }
 
 // ---------- automatic drafts ----------
@@ -184,7 +209,7 @@ async function auto(db: any) {
   await db.from("approval_queue").insert({
     kind: "preview_send", title: `Preview ready: ${r.client.business_name}`, target: r.client.email,
     subject: `Your website preview for ${r.client.business_name}`,
-    body: `${r.client.business_name} asked for a website on ${from}. I built a first draft automatically from their answers (${r.preset} layout, ${r.style} style). The first build takes 1-2 minutes after this note was created.\n\nCheck the wording, phone and services before sending. Use Edit content on the client page to fix anything. Nothing has been sent to them yet.`,
+    body: `${r.client.business_name} asked for a website on ${from}. I built a first draft automatically from their answers${r.imp?.ok ? ` and their current website (imported: ${r.imp.imported.join(", ")})` : ""} (${r.preset} layout, ${r.style} style). The first build takes 1-2 minutes after this note was created.\n\nCheck the wording, phone and services before sending. Use Edit content on the client page to fix anything. Nothing has been sent to them yet.`,
     context: `Lead from ${from}`, created_by: "auto-preview", status: "pending",
     meta: { site_id: r.site.id, client_id: r.client.id, lead_id: lead.id, staging: r.staging, repo: r.repo },
   });
@@ -208,7 +233,7 @@ Deno.serve(async (req) => {
     if (prof?.role !== "admin" || aal !== "aal2") return json({ error: "Admins only (with two-step verification)" }, 403);
     const r = await build(db, b, u.user.id);
     if (!r.ok) return json({ error: r.error, repo: r.repo, site_id: r.site_id }, r.status);
-    return json({ ok: true, client_id: r.client.id, site_id: r.site.id, repo: r.repo, staging_url: r.staging, preset: r.preset, style: r.style, note: "The first build takes about 1-2 minutes." });
+    return json({ ok: true, client_id: r.client.id, site_id: r.site.id, repo: r.repo, staging_url: r.staging, preset: r.preset, style: r.style, imported: r.imp ? { ok: r.imp.ok, from: r.imp.from || null, fields: r.imp.imported, note: r.imp.note || null } : null, note: "The first build takes about 1-2 minutes." });
   } catch (e) {
     return json({ error: String((e as Error).message || e) }, 500);
   }

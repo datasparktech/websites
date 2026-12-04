@@ -79,7 +79,8 @@ ${body.split(/\n{2,}/).map((p: string) => `<p style="margin:0 0 14px">${esc(p).r
 async function importProspects(list: any[]) {
   let added = 0, skipped = 0;
   for (const p of list || []) {
-    if (!p.business) { skipped++; continue; }
+    // rule: a lead needs a published email (phone is optional); without one it isn't added
+    if (!p.business || !p.email || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(String(p.email))) { skipped++; continue; }
     const { data: dup } = await db.from("leads").select("id").ilike("business", p.business).limit(1);
     if (dup?.length) { skipped++; continue; }
     const { error } = await db.from("leads").insert({
@@ -101,10 +102,10 @@ async function findProspects(trade: string, city: string, n: number) {
     "You find real small local businesses for a web designer's outreach. Use web search (Google Maps listings, Yelp, Facebook pages, BBB, Nextdoor, local directories). " +
     "Only include businesses you actually found in a source, with details copied from that source. Never invent a business, phone number, email or rating. " +
     "Prefer independent owner-run businesses with no website of their own (only a Facebook page or directory listing) or a clearly broken/outdated site. " +
-    "Skip franchises and chains. Reply with only <json>{...}</json>.",
+    "Skip franchises and chains. ONLY include a business if you found an email address it publishes (on its Google listing, Facebook page, Yelp, a directory or its own site); skip any business without one. Reply with only <json>{...}</json>.",
     `Find up to ${n} ${trade} businesses in or near ${city}, Texas (Dallas-Fort Worth area) that have no real website.\n` +
     `Return <json>{"prospects":[{"business": string, "industry": string, "city": string, "phone": string|null, "email": string|null, "rating": number|null, "reviews": number|null, "website": string|null, "source": string, "notes": string}]}</json>\n` +
-    `"website" is null unless they have their own site (a Facebook or Yelp page is not a website; put it in notes). "email" only if the business publishes it.`,
+    `"website" is null unless they have their own site (a Facebook or Yelp page is not a website; put it in notes). "email" is required: only list businesses that publish one, copied exactly from the source.`,
     { search: true, max: 4000, uses: 8 },
   );
   const list = (Array.isArray(r.prospects) ? r.prospects : []).filter((p: any) => p && p.business && p.source).map((p: any) => ({
@@ -122,18 +123,19 @@ async function research(lead_id: string) {
   const r = await claude(
     "You research small local businesses for a web designer's sales outreach. Use web search. Only report contact details the business itself publishes " +
     "(Google listing, Facebook page, Yelp, BBB, their own site). Never guess or construct an email address. Reply with only <json>{...}</json>.",
-    `${leadFacts(l)}\nPhone: ${l.phone || "unknown"}\n\nFind: (1) a public business email, (2) their Facebook page URL, (3) whether they have a real website ` +
-    `(not just a directory listing), (4) one or two specific, friendly details useful for a personal email (years in business, services, recent reviews).\n` +
-    `Return <json>{"email": string|null, "email_source": string|null, "facebook": string|null, "website": string|null, "notes": string}</json>`,
+    `${leadFacts(l)}\nPhone: ${l.phone || "unknown"}\n\nFind: (1) a public business email, (2) their public phone number, (3) their Facebook page URL, (4) whether they have a real website ` +
+    `(not just a directory listing), (5) one or two specific, friendly details useful for a personal email (years in business, services, recent reviews).\n` +
+    `Return <json>{"email": string|null, "email_source": string|null, "phone": string|null, "facebook": string|null, "website": string|null, "notes": string}</json>`,
     { search: true, max: 2500 },
   );
   const details = { ...(l.details || {}), facebook: r.facebook || l.details?.facebook || null, research: r.notes || null, email_source: r.email_source || null, researched_at: new Date().toISOString() };
   const patch: Record<string, unknown> = { details };
   if (r.email && !l.email && /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(r.email)) patch.email = String(r.email).toLowerCase();
   if (r.website && !l.website) patch.website = r.website;
+  if (r.phone && !l.phone) patch.phone = String(r.phone).slice(0, 40);
   await db.from("leads").update(patch).eq("id", lead_id);
   await log(lead_id, "research", r);
-  return { ...r, saved_email: patch.email || null };
+  return { ...r, saved_email: patch.email || null, saved_phone: patch.phone || null };
 }
 
 async function draft(lead_id: string) {

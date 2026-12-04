@@ -728,7 +728,7 @@
           }
           function draw() {
             bar.replaceChildren(chips([['board', 'Board'], ['table', 'Table']], view, function (v) { view = v; draw(); }));
-            sbar.replaceChildren(chips([['all', 'All sources'], ['preview_form', 'Preview form'], ['contact', 'Contact'], ['audit', 'Audit'], ['call', 'Call'], ['chat', 'Chat'], ['referral', 'Referral'], ['manual', 'Manual']], src, function (v) { src = v; draw(); }));
+            sbar.replaceChildren(chips([['all', 'All sources'], ['preview_form', 'Preview form'], ['contact', 'Contact'], ['audit', 'Audit'], ['call', 'Call'], ['chat', 'Chat'], ['referral', 'Referral'], ['manual', 'Manual'], ['prospecting', 'Prospecting']], src, function (v) { src = v; draw(); }));
             var rows = list.filter(function (l) { return (src === 'all' || l.source === src) && (!term || [l.name, l.business, l.email, l.phone, l.city, l.industry].join(' ').toLowerCase().indexOf(term) > -1); });
             if (view === 'board') {
               box.replaceChildren(h('div', { class: 'board' }, STAGES.map(function (st) {
@@ -1857,6 +1857,11 @@
           F('Stage', h('select', { name: 'stage' }, opt(['new', 'contacted', 'preview_building', 'preview_sent', 'approved', 'won', 'lost'], l.stage || 'new'))),
           F('Estimated value', inp('est_value', l.est_value, 'number', { step: '0.01', min: '0', placeholder: '350 or 468 (12 x $39)' })),
           F('Next follow-up', inp('next_follow_up', l.next_follow_up, 'date')), F('Lost reason', inp('lost_reason', l.lost_reason))),
+          l.details && l.details.researched_at ? h('div', { class: 'note small', style: 'margin:6px 0 12px' },
+            h('b', { text: 'Research (' + DS.when(l.details.researched_at) + ')' }), h('br'),
+            'Email: ' + (l.email ? l.email + (l.details.email_source ? ' (from ' + l.details.email_source + ')' : '') : 'none found') + ' · Website: ' + (l.website || 'none found') + (l.details.facebook ? ' · Facebook: ' + l.details.facebook : ''), h('br'),
+            l.details.research ? l.details.research : '', h('br'),
+            h('b', { text: !l.email ? 'Not ready: no email to approach them with.' : l.website ? 'Approach with a redesign: they have a site; the preview builder will import it.' : 'Good fit: no website of their own.' })) : null,
           F('Their message', msg), F('Private notes', notes),
           l.details && Object.keys(l.details).length ? h('details', {}, h('summary', { class: 'small', text: 'All submitted details' }), h('pre', { class: 'diff', text: Object.keys(l.details).map(function (k) { return k + ': ' + l.details[k]; }).join('\n') })) : null);
         var actions = [];
@@ -1874,6 +1879,19 @@
         } }));
         if (l.id && l.email) actions.push(h('button', { class: 'btn ghost', text: '⚡ Build preview', title: 'Create the repo, prefill the site from their answers and publish a preview link', onclick: function () { m.remove(); launchPreview({ lead_id: l.id }, function () { counts(); nav.select('leads'); }); } }));
         if (l.client_id) actions.push(h('button', { class: 'btn ghost', text: 'Open client', onclick: function () { m.remove(); openClient(l.client_id); } }));
+        if (l.id) actions.push(h('button', { class: 'btn ghost', text: '🔎 Research', title: 'Search the web for their public email, phone, Facebook page and whether they have a real website, to decide if we should approach them', onclick: async function (ev) {
+          var btn = ev.target; btn.disabled = true; btn.textContent = 'Researching… (about 30 sec)';
+          try {
+            var j = await callFn('sales-agent', { action: 'research', lead_id: l.id });
+            var fresh = (await q(sb.from('leads').select('*').eq('id', l.id).single()));
+            m.remove(); counts();
+            if (!fresh.email && window.confirm('No public email found for ' + (fresh.business || 'this lead') + '. Leads need an email to stay in the pipeline. Move it to Lost ("no public email")?')) {
+              await q(sb.from('leads').update({ stage: 'lost', lost_reason: 'no public email' }).eq('id', l.id)); fresh.stage = 'lost'; fresh.lost_reason = 'no public email';
+            }
+            DS.toast(j.saved_email ? 'Found email: ' + j.saved_email : fresh.email ? 'Research saved' : 'No public email found');
+            leadForm(fresh, done);
+          } catch (e) { DS.err(e); btn.disabled = false; btn.textContent = '🔎 Research'; }
+        } }));
         if (l.id && l.email) actions.push(h('button', { class: 'btn ghost', text: 'Send email', onclick: function () { leadEmailForm(l, function () { done && done(); }); } }));
         actions.push(h('button', { class: 'btn', text: 'Save', onclick: async function () {
           var d = nullify(DS.formData(form));
@@ -1887,8 +1905,22 @@
       // Email a lead from the portal (sent from connect@datasparktech.com, logged on the lead; no mail app needed).
       async function leadEmailForm(l, done) {
         var first = String(l.name || '').trim().split(/\s+/)[0] || 'there';
-        var subj = h('input', { value: 'Your free website preview - DataSpark Tech', maxlength: 200 });
-        var body = h('textarea', { style: 'min-height:200px' }); body.value = 'Hi ' + first + ',\n\nThanks for reaching out to DataSpark Tech' + (l.business ? ' about ' + l.business : '') + '. \n\n';
+        var biz = l.business || 'your business';
+        var site = l.website && !/facebook|yelp|instagram|google|thumbtack|angi|homeadvisor/i.test(l.website) ? String(l.website).replace(/^https?:\/\//, '').replace(/\/$/, '') : '';
+        var TRADES = [[/plumb|drain/i, 'plumbing'], [/hvac|air cond|heating|\bac\b/i, 'hvac'], [/roof/i, 'roofing'], [/electric/i, 'electrician'], [/pressure|power wash/i, 'pressure-washing'], [/clean|maid|janitor/i, 'cleaning'], [/lawn|landscap|yard|tree/i, 'landscaping'], [/detail/i, 'auto-detailing'], [/auto|mechanic|tire|collision|car repair/i, 'auto-repair'], [/pest|extermin|termite/i, 'pest-control'], [/mov(ing|ers)/i, 'moving'], [/handyman|repair/i, 'handyman'], [/paint|drywall/i, 'painting'], [/dent/i, 'dental'], [/chiro/i, 'chiropractor'], [/med ?spa|botox|aesthetic/i, 'med-spa'], [/salon|hair|barber|nail|beauty|lash|brow/i, 'salon'], [/groom|pet/i, 'pet-grooming'], [/fitness|gym|trainer|yoga|pilates/i, 'fitness'], [/bakery|bake|cake|pastry/i, 'bakery'], [/restaurant|food|cafe|kitchen|grill|taco|pizza|bbq|catering/i, 'restaurant'], [/real estate|realtor|realty/i, 'real-estate'], [/account|tax|bookkeep|cpa/i, 'accountant'], [/photo/i, 'photographer'], [/law|attorney|legal/i, 'law-firm']];
+        var trade = (TRADES.filter(function (t) { return t[0].test([l.industry, l.business].join(' ')); })[0] || [])[1];
+        var addr = ''; try { var st = await q(sb.from('agent_settings').select('postal_address').eq('id', 1).maybeSingle()); addr = st && st.postal_address ? '\nDataSpark Tech LLC · ' + st.postal_address : ''; } catch (e) { /* settings not readable: send without it */ }
+        var hook = site ? 'I came across ' + site + ' and think we could give ' + biz + ' a faster, more modern website that turns more visitors into calls.' : 'I noticed ' + biz + ' doesn\'t have a website of its own yet, and we\'d love to help with that.';
+        var TPL = {
+          offer: { subj: 'A website for ' + biz + ': $75 for the first year', body: 'Hi ' + first + ',\n\nI\'m with DataSpark Tech, a small web design team in Dallas. ' + hook + '\n\nHere\'s our offer: a custom website for ' + biz + ' for $75. That includes hosting, your domain name and a business email address (like you@yourbusiness.com) for the first year.\n\nAfter the first year it renews at our regular rates, or you\'re free to move the site to another provider. No long contract.\n\nWe design it first and send you a private preview, so you see it before you pay anything.' + (trade ? '\n\nHere\'s an example of a site we built for this kind of business:\nhttps://websites.datasparktech.com/templates/premium/' + trade + '/' : '') + '\n\nWould you like us to put one together? Just reply to this email.\n\nThe DataSpark team' + addr + '\n\nNot interested? Reply "no thanks" and we won\'t email you again.' },
+          reply: { subj: 'Your free website preview - DataSpark Tech', body: 'Hi ' + first + ',\n\nThanks for reaching out to DataSpark Tech' + (l.business ? ' about ' + l.business : '') + '. \n\n' },
+          blank: { subj: '', body: 'Hi ' + first + ',\n\n' }
+        };
+        var subj = h('input', { value: TPL.offer.subj, maxlength: 200 });
+        var body = h('textarea', { style: 'min-height:320px' }); body.value = TPL.offer.body;
+        var pick = h('select', { onchange: function () { var t = TPL[pick.value]; if (body.value.trim() && !window.confirm('Replace the current message with this draft?')) { pick.value = pick.dataset.cur; return; } pick.dataset.cur = pick.value; subj.value = t.subj; body.value = t.body; } },
+          h('option', { value: 'offer', text: 'Offer: custom website for $75 (first year)' }), h('option', { value: 'reply', text: 'Reply: thanks for reaching out' }), h('option', { value: 'blank', text: 'Blank message' }));
+        pick.dataset.cur = 'offer';
         var hist = h('div', { class: 'small muted', text: 'Loading past emails…' });
         callFn('support', { action: 'lead_emails', lead_id: l.id }).then(function (j) {
           hist.replaceChildren(j.emails.length ? h('div', {}, h('b', { text: 'Sent before' }), j.emails.map(function (e) { return h('div', { style: 'margin-top:6px' }, DS.when(e.created_at) + ' · ' + ((e.detail || {}).subject || '') + ' · by ' + ((e.detail || {}).by || '')); })) : 'No emails sent to this lead from the portal yet.');
@@ -1900,8 +1932,8 @@
         } });
         var m = DS.modal('Email ' + (l.business || l.name || l.email), h('div', {},
           h('p', { class: 'small muted', text: 'To ' + l.email + ' · from DataSpark Tech <connect@datasparktech.com> · replies come to connect@datasparktech.com' }),
-          F('Subject', subj), F('Message', body), hist), [send]);
-        setTimeout(function () { body.focus(); body.setSelectionRange(body.value.length, body.value.length); }, 50);
+          F('Draft', pick), F('Subject', subj), F('Message', body), hist), [send]);
+        setTimeout(function () { subj.focus(); }, 50);
       }
 
       async function quoteForm(clientId, x, done) {
