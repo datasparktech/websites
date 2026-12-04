@@ -145,9 +145,10 @@ function cleanCss(c: unknown, allowed: Set<string>) {
 function okImg(u: string, allowed: Set<string>) {
   u = String(u || "").trim();
   if (!u || u === "#") return true;
-  if (/^(assets\/|\.\/assets\/|\/assets\/)/.test(u)) return true;
+  if (/^(assets\/|\.\/assets\/|\/assets\/|\.\.\/assets\/|\{\{rel\}\}assets\/)/.test(u)) return true;
   return allowed.has(u);
 }
+const HOLD = /^\s*\[kept: \d+ characters of HTML/;
 const slugOk = (s: unknown) => typeof s === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s) && s.length <= 60;
 function cleanCustom(c: any, allowed: Set<string>) {
   if (!isObj(c)) return undefined;
@@ -157,7 +158,10 @@ function cleanCustom(c: any, allowed: Set<string>) {
   if (c.home) out.home = cleanHtml(c.home, allowed);
   if (Array.isArray(c.order)) out.order = c.order.filter((k: unknown) => ["hero", "services", "pro", "about", "gallery", "reviews", "areas", "faq"].includes(String(k)));
   if (Array.isArray(c.sections)) out.sections = c.sections.slice(0, 12).filter(isObj).map((x: any) => ({ id: slugOk(x.id) ? x.id : undefined, after: ["top", "hero", "services", "about", "gallery", "reviews", "areas", "faq", "contact"].includes(x.after) ? x.after : "faq", html: cleanHtml(x.html, allowed) })).filter((x: any) => x.html.trim());
-  if (Array.isArray(c.pages)) out.pages = c.pages.slice(0, 8).filter((p: any) => isObj(p) && slugOk(p.slug) && !["index", "thanks", "404", "services", "styles", "site"].includes(p.slug)).map((p: any) => ({ slug: p.slug, title: String(p.title || p.slug).slice(0, 80), navLabel: p.navLabel ? String(p.navLabel).slice(0, 30) : undefined, description: String(p.description || "").slice(0, 300), nav: p.nav !== false, html: cleanHtml(p.html, allowed) }));
+  if (typeof c.fonts === "string" && /^[A-Za-z0-9+:;@,.&=_-]{1,400}$/.test(c.fonts)) out.fonts = c.fonts;
+  if (Array.isArray(c.nav)) out.nav = c.nav.slice(0, 10).filter((n: any) => isObj(n) && typeof n.label === "string" && typeof n.href === "string" && !/^\s*javascript:/i.test(n.href)).map((n: any) => ({ label: n.label.slice(0, 30), href: n.href.slice(0, 200) }));
+  if (isObj(c.servicePages)) { out.servicePages = {}; for (const [k, v] of Object.entries(c.servicePages)) if (slugOk(k) && typeof v === "string") out.servicePages[k] = cleanHtml(v, allowed); }
+  if (Array.isArray(c.pages)) out.pages = c.pages.slice(0, 16).filter((p: any) => isObj(p) && slugOk(p.slug) && !["index", "thanks", "404", "services", "styles", "site"].includes(p.slug)).map((p: any) => ({ slug: p.slug, title: String(p.title || p.slug).slice(0, 80), navLabel: p.navLabel ? String(p.navLabel).slice(0, 30) : undefined, description: String(p.description || "").slice(0, 300), nav: p.nav !== false, html: cleanHtml(p.html, allowed) }));
   return out;
 }
 function imageSet(cfg: any, sources: any[]) {
@@ -178,7 +182,17 @@ function applyChanges(cur: any, input: any, allowed: Set<string>) {
   const next = merge(cur, patch);
   for (const k of PROTECTED) { if (k in cur) next[k] = cur[k]; else delete next[k]; }
   if (cur.site?.domain !== undefined) next.site = { ...(next.site || {}), domain: cur.site.domain };
-  if ("custom" in input) { const c = input.custom === null ? undefined : cleanCustom(input.custom, allowed); if (c && Object.keys(c).length) next.custom = c; else delete next.custom; }
+  if ("custom" in input) {
+    const c = input.custom === null ? undefined : cleanCustom(input.custom, allowed);
+    // keys Claude left out of its block (often ones it was never shown) are kept from the current config
+    if (c && isObj(cur.custom)) for (const k of ["fonts", "nav", "servicePages", "pages", "css", "home", "hero", "order", "sections"]) if (!(k in input.custom) && k in cur.custom) c[k] = cur.custom[k];
+    // HTML Claude saw only as a placeholder comes back unchanged
+    if (c && isObj(cur.custom)) {
+      if (Array.isArray(c.pages)) c.pages = c.pages.map((pg: any) => HOLD.test(pg.html) ? { ...pg, html: (cur.custom.pages || []).find((o: any) => o.slug === pg.slug)?.html || "" } : pg).filter((pg: any) => pg.html.trim());
+      if (isObj(c.servicePages)) for (const [k, v] of Object.entries(c.servicePages)) if (HOLD.test(String(v))) { if (cur.custom.servicePages?.[k]) c.servicePages[k] = cur.custom.servicePages[k]; else delete c.servicePages[k]; }
+    }
+    if (c && Object.keys(c).length) next.custom = c; else delete next.custom;
+  }
   else if (cur.custom) next.custom = cur.custom;
   // image fields: only known URLs
   const img = (u: unknown, was?: unknown) => typeof u === "string" && (u === "" || okImg(u, allowed)) ? u : (typeof was === "string" ? was : "");
@@ -212,6 +226,7 @@ How the site works:
   custom.order: built-in home sections in a new order: hero, services, pro, about, gallery, reviews, areas, faq (omit one to drop it).
   custom.sections: [{id, after:"top"|"hero"|"services"|"about"|"gallery"|"reviews"|"areas"|"faq"|"contact", html}] extra home sections (each is wrapped in <section class="band custom-band">).
   custom.pages: [{slug, title, navLabel, description, html, nav}] extra pages with the site header and footer, linked in the menu.
+  custom.nav: [{label, href}] replaces the header menu. custom.servicePages: {"<service slug>": html} replaces a service page body. custom.fonts: extra Google Fonts family string. Leave out any custom key you are not changing and it is kept as it is.
   Tokens inside custom HTML: {{name}} {{phone}} {{phone_link}} {{cta_link}} {{cta_text}} {{contact_form}} (the working contact form; use it instead of writing a form).
   Design tokens available in CSS: var(--p) primary, var(--a) accent, var(--d) dark, var(--bg), var(--ink), var(--muted), var(--line), var(--panel), var(--fd) display font, var(--fb) body font. Helper classes: .wrap (centered container), .narrow, .split (two columns), .band (section spacing), .btn .btn-main, .btn .btn-alt, .sec-head.
   Prefix your own CSS classes with "x-" so they never collide with the design. Write responsive CSS (mobile first, test widths 360px and 1280px in your head), visible focus states, and respect prefers-reduced-motion. Scripts, iframes, forms and inline event handlers are stripped, so build with HTML and CSS only (details/summary, :hover, CSS animations are fine).
@@ -220,7 +235,7 @@ Rules (these protect the agency; never break them):
 - Use only facts from the admin's message, the current config, or the provided sources. Never invent reviews, ratings, review counts, licenses, awards, years in business, prices, guarantees, certifications or statistics. Reviews may be added only when copied from a source, with the reviewer's name as shown.
 - Images: use only image URLs that appear in the current config or in the sources list. Never make up an image URL. If no suitable photo exists, design without one and say so in missing.
 - Write plain, specific copy that a local customer understands. Include the city name naturally in service copy for local SEO. No hype words (revolutionary, world-class, unparalleled).
-- Make the smallest change that does what the admin asked; keep everything else as it is. "changes" is a deep-merge patch: objects merge, arrays replace entirely, null deletes a key. Send "custom" only when you change it, and then send the complete custom block (it replaces the old one); send custom: null to remove all custom layout.
+- Make the smallest change that does what the admin asked; keep everything else as it is. "changes" is a deep-merge patch: objects merge, arrays replace entirely, null deletes a key. Send "custom" only when you change it. Inside it, include only the keys you change (a key you leave out is kept; set a key to null to remove it); send custom: null to remove all custom layout. Page HTML shown as a [kept: ...] placeholder stays as it is if you send the placeholder back or leave the key out.
 - You cannot change contact form settings, analytics, launch or search-engine settings, the domain, or Pro features; tell the admin if they ask.
 - summary: 1-3 short sentences to the admin saying what you changed. missing: facts or photos you'd need from the client to finish (empty if none). If the request is unclear, make your best reasonable attempt and note the open question in missing.`;
 
@@ -232,7 +247,7 @@ const TOOL = {
     properties: {
       summary: { type: "string", description: "1-3 sentences to the admin: what changed." },
       changes: { type: "object", description: "Deep-merge patch for site.config.json (not including custom). Objects merge, arrays replace, null deletes. Use {} for none." },
-      custom: { type: ["object", "null"], description: "The complete new custom block, only when you change it. null removes all custom layout." },
+      custom: { type: ["object", "null"], description: "Only the custom keys you change (others are kept; a key set to null is removed). null removes all custom layout." },
       missing: { type: "array", items: { type: "string" }, description: "What you still need from the client." },
     },
     required: ["summary", "changes", "missing"],
@@ -241,6 +256,12 @@ const TOOL = {
 
 async function askClaude(cfg: any, message: string, history: any[], sources: any[]) {
   const shown = structuredClone(cfg); for (const k of PROTECTED) delete shown[k];
+  // long page HTML is shown as a placeholder so the config fits; sending a placeholder back keeps that HTML
+  const hold = (h: unknown) => `[kept: ${String(h || "").length} characters of HTML. Send this placeholder back unchanged to keep it.]`;
+  if (isObj(shown.custom)) {
+    if (Array.isArray(shown.custom.pages)) shown.custom.pages = shown.custom.pages.map((pg: any) => ({ ...pg, html: hold(pg.html) }));
+    if (isObj(shown.custom.servicePages)) for (const k of Object.keys(shown.custom.servicePages)) shown.custom.servicePages[k] = hold(shown.custom.servicePages[k]);
+  }
   const parts: string[] = [];
   if (history.length) parts.push("Earlier versions in this chat (oldest first):\n" + history.map((h) => `v${h.version}: admin asked "${String(h.prompt).slice(0, 400)}" -> ${String(h.summary || "").slice(0, 300)}`).join("\n"));
   parts.push("Current site.config.json:\n```json\n" + JSON.stringify(shown, null, 1).slice(0, 90000) + "\n```");
