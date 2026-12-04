@@ -151,11 +151,16 @@ async function handleLeadEmail(b: any, who: { id: string; email: string }) {
   if (subject.length < 2 || body.length < 2) return json({ error: "Add a subject and a message." }, 400);
   // answering their reply: thread it under their message (Message-ID from the logged reply)
   const irt = /^<[^<>\s]{3,300}>$/.test(String(b.in_reply_to || "")) ? String(b.in_reply_to) : "";
+  // branded email: logo header, signature, and a footer with the business address + opt-out line (the draft's own sign-off is dropped)
+  const { data: st } = await db.from("agent_settings").select("postal_address").eq("id", 1).maybeSingle();
+  const postal = String(st?.postal_address || "").trim();
+  const clean = body.replace(/\n+\s*Not interested\?[^\n]*$/i, "").replace(/\n+\s*DataSpark Tech LLC[^\n]*$/i, "").replace(/\n+\s*(The DataSpark (Tech )?team|DataSpark Tech( LLC)?)\s*$/i, "").trim();
+  const footer = `DataSpark Tech LLC${postal ? " &middot; " + esc(postal) : ""}<br>Not interested? Just reply \"no thanks\" and we won't email you again.`;
   const key = Deno.env.get("RESEND_API_KEY");
   if (!key) return json({ error: "Email isn't set up (RESEND_API_KEY)." }, 500);
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: "DataSpark Tech <connect@datasparktech.com>", to: [to], reply_to: "connect@datasparktech.com", subject, html: plainEmail(toHtml(body)), text: `${body}\n\nDataSpark Tech\nwebsites.datasparktech.com - connect@datasparktech.com`, tags: [{ name: "kind", value: "lead_email" }], ...(irt ? { headers: { "In-Reply-To": irt, References: irt } } : {}) }),
+    body: JSON.stringify({ from: "DataSpark Tech <connect@datasparktech.com>", to: [to], reply_to: "connect@datasparktech.com", subject, html: plainEmail(toHtml(clean), null, footer), text: `${clean}\n\nDataSpark Tech\nwebsites.datasparktech.com - connect@datasparktech.com\n\n--\nDataSpark Tech LLC${postal ? " - " + postal : ""}\nNot interested? Just reply "no thanks" and we won't email you again.`, tags: [{ name: "kind", value: "lead_email" }], ...(irt ? { headers: { "In-Reply-To": irt, References: irt } } : {}) }),
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {

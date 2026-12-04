@@ -73,6 +73,8 @@ const clean = (h) => String(h || '')
   .replace(/(href|src|action|formaction)\s*=\s*(["']?)\s*javascript:[^"'\s>]*\2/gi, '$1="#"');
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// image paths: absolute URLs (imported from the client's current site) stay as they are; repo files get the page's relative prefix
+const asrc = (u, rel) => /^(https?:)?\/\//i.test(String(u || '')) || /^data:/i.test(String(u || '')) ? String(u) : rel + String(u || '');
 const tel = (p) => 'tel:+1' + String(p || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
 const domain = (s.domain || '').replace(/\/$/, '');
 const cityState = [b.address.city, b.address.state].filter(Boolean).join(', ');
@@ -152,7 +154,7 @@ ${seo.googleVerification ? `<meta name="google-site-verification" content="${esc
 <meta property="og:type" content="website">
 ${domain ? `<meta property="og:url" content="${esc(domain + canonical)}">` : ''}
 ${s.heroImage ? `<meta property="og:image" content="${esc(abs(s.heroImage))}"><meta name="twitter:card" content="summary_large_image">` : '<meta name="twitter:card" content="summary">'}
-${s.logo ? `<link rel="icon" href="${rel}${esc(s.logo)}">` : ''}
+${s.logo ? `<link rel="icon" href="${esc(asrc(s.logo, rel))}">` : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?${FONTS.url}&display=swap" rel="stylesheet">
@@ -170,20 +172,32 @@ ${cfg.analytics && cfg.analytics.googleAnalyticsId ? `<script async src="https:/
 <a class="skip" href="#main">Skip to content</a>
 ${cfg.template && cfg.templateTier === 'premium' ? `<div class="demo-bar">Premium template: <b>${esc(cfg.templateLabel || '')}</b>. Sample business, real design. <a href="https://websites.datasparktech.com/templates.html#buy-${esc(cfg.templateSlug || '')}">Get this template</a></div>` : cfg.template ? `<div class="demo-bar">Free template: <b>${esc(cfg.templateLabel || '')}</b>. Sample business, real design. <a href="https://websites.datasparktech.com/templates.html#use-${esc(cfg.templateSlug || '')}">Use this template free</a></div>` : cfg.demo ? `<div class="demo-bar">Demo website by <a href="https://websites.datasparktech.com">DataSpark Tech LLC</a>. The business is fictional. <a href="https://websites.datasparktech.com/preview.html">Get your own free preview</a></div>` : ''}`;
 
-const header = (rel) => `
+// main menu: up to 5 links in the bar, the rest under "More"; a full-screen menu on phones
+const navLinks = (rel) => {
+  if (custom.nav.length) return custom.nav.map((n) => [/^(https?:|tel:|mailto:|#)/.test(n.href) ? n.href : rel + n.href, n.label]);
+  const L = [[`${rel}index.html#services`, custom.servicesLabel || 'Services']];
+  const pageSlugs = new Set(custom.pages.filter((p) => p.nav !== false).map((p) => p.slug));
+  if (!HIDE.has('about') && ![...pageSlugs].some((x) => /^about/.test(x))) L.push([`${rel}index.html#about`, 'About']);
+  if (reviews.length && !HIDE.has('reviews')) L.push([`${rel}index.html#reviews`, 'Reviews']);
+  custom.pages.filter((p) => p.nav !== false).forEach((p) => L.push([`${rel}${p.slug}.html`, p.navLabel || p.title]));
+  return L;
+};
+const header = (rel) => {
+  const L = navLinks(rel), contact = custom.nav.length ? null : [`${rel}index.html#contact`, 'Contact'];
+  const MAXN = 5, inline = L.length > MAXN + 1 ? L.slice(0, MAXN) : L, more = L.slice(inline.length);
+  const a = (x) => `<a href="${esc(x[0])}">${esc(x[1])}</a>`;
+  return `
 <header class="top">
   <div class="wrap bar">
-    <a class="brand" href="${rel}index.html">${s.logo ? `<img src="${rel}${esc(s.logo)}" alt="${esc(b.name)} logo" width="40" height="40">` : ''}<span>${esc(b.name)}</span></a>
+    <a class="brand" href="${rel}index.html">${s.logo ? `<img src="${esc(asrc(s.logo, rel))}" alt="${esc(b.name)} logo" height="44">` : ''}<span>${esc(b.name)}</span></a>
     <nav class="links" aria-label="Main">
-      ${custom.nav.length ? custom.nav.map((n) => `<a href="${/^(https?:|tel:|mailto:|#)/.test(n.href) ? esc(n.href) : rel + esc(n.href)}">${esc(n.label)}</a>`).join('') : `<a href="${rel}index.html#services">Services</a>
-      ${HIDE.has('about') ? '' : `<a href="${rel}index.html#about">About</a>`}
-      ${reviews.length && !HIDE.has('reviews') ? `<a href="${rel}index.html#reviews">Reviews</a>` : ''}
-      ${custom.pages.filter((p) => p.nav !== false).map((p) => `<a href="${rel}${esc(p.slug)}.html">${esc(p.navLabel || p.title)}</a>`).join('')}
-      <a href="${rel}index.html#contact">Contact</a>`}
+      ${inline.map(a).join('')}${more.length ? `<div class="more"><button type="button" class="more-btn" aria-expanded="false">More</button><div class="more-menu">${more.map(a).join('')}</div></div>` : ''}${contact ? a(contact) : ''}
     </nav>
     <a class="btn btn-main call" href="${tel(b.phone)}">${esc(b.phone)}</a>
+    <details class="mnav"><summary aria-label="Menu"><span></span></summary><nav class="mnav-panel" aria-label="Menu">${[...L, ...(contact ? [contact] : [])].map(a).join('')}<a class="btn btn-main" href="${tel(b.phone)}">Call ${esc(b.phone)}</a></nav></details>
   </div>
 </header>`;
+};
 
 const footer = (rel) => `
 <footer class="foot">
@@ -671,6 +685,32 @@ details{border-bottom:1px solid var(--line);padding:18px 0}summary{cursor:pointe
 .mobile-bar{display:none}
 .art{background:linear-gradient(135deg,var(--d),var(--p));min-height:360px}
 [data-reveal]{opacity:0;transform:translateY(24px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}[data-reveal].in{opacity:1;transform:none}
+/* logo, More menu, phone menu */
+.brand img{height:44px;width:auto;max-width:200px;object-fit:contain}.brand.logo-wide img{height:50px;max-width:240px}.brand.logo-wide span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.links{align-items:center}.more{position:relative}.more-btn{background:none;border:0;padding:0;font:inherit;font-weight:500;color:inherit;cursor:pointer}.links .more-btn{color:inherit}.more-btn::after{content:"";display:inline-block;width:6px;height:6px;margin-left:8px;border-right:2px solid;border-bottom:2px solid;transform:translateY(-3px) rotate(45deg)}
+.more-menu{position:absolute;right:0;top:calc(100% + 16px);min-width:230px;padding:8px;display:none;flex-direction:column;background:var(--panel,var(--bg,#fff));border:1px solid var(--line);border-radius:14px;box-shadow:0 26px 50px -22px rgba(0,0,0,.4);z-index:60}.more-menu::before{content:"";position:absolute;left:0;right:0;top:-16px;height:16px}
+.more:hover .more-menu,.more:focus-within .more-menu,.more.open .more-menu{display:flex}.links .more-menu a{padding:10px 12px;border-radius:9px;color:var(--ink)}.links .more-menu a:hover{background:color-mix(in srgb,var(--p) 12%,transparent)}
+.mnav{display:none;border:0;padding:0}.mnav summary{width:46px;height:46px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;color:inherit}.mnav summary::after{display:none}.mnav summary span{width:20px;height:2px;background:currentColor;box-shadow:0 -6px 0 currentColor,0 6px 0 currentColor;transition:transform .25s}
+.mnav[open] summary span{box-shadow:none;transform:rotate(45deg)}.mnav[open] summary span::after{content:"";display:block;width:20px;height:2px;background:currentColor;transform:rotate(-90deg)}
+.mnav-panel{position:fixed;left:0;right:0;top:72px;bottom:0;overflow:auto;display:flex;flex-direction:column;padding:12px clamp(18px,4vw,32px) 120px;background:var(--panel,var(--bg,#fff));z-index:60;animation:mnav .25s ease-out}.mnav-panel a{padding:15px 4px;font-size:20px;font-weight:600;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--line)}.mnav-panel .btn{margin-top:22px;border-bottom:0;color:#fff}
+@keyframes mnav{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+/* pages rebuilt from the client's current site */
+.ds-page{width:100%}.ds-page .wrap{width:100%;box-sizing:border-box}
+.ds-hero{padding:clamp(64px,9vw,120px) 0 clamp(44px,6vw,72px);background:radial-gradient(900px 420px at 85% 0%,color-mix(in srgb,var(--a) 22%,transparent),transparent 70%),linear-gradient(160deg,color-mix(in srgb,var(--p) 13%,var(--bg,#fff)),var(--bg,#fff))}
+.ds-hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(28px,5vw,64px);align-items:center}.ds-hero.no-img .wrap{grid-template-columns:minmax(0,860px)}
+.ds-kicker{display:inline-block;font-size:14px;font-weight:600;letter-spacing:.02em;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--p) 14%,transparent);margin-bottom:16px}
+.ds-hero h1{font-size:clamp(38px,5.6vw,70px);line-height:1.04;margin:0 0 18px;max-width:17ch}.ds-hero p{font-size:clamp(17px,1.6vw,20px);max-width:58ch;opacity:.86}
+.ds-hero img,.ds-media img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:24px;box-shadow:0 44px 80px -44px rgba(0,0,0,.5);display:block}
+.ds-sec{padding:clamp(52px,7vw,96px) 0}.ds-sec.alt{background:color-mix(in srgb,var(--p) 6%,var(--bg,#fff))}
+.ds-sec .wrap{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,72px);align-items:center}.ds-sec.no-img .wrap{grid-template-columns:minmax(0,860px)}.ds-sec.flip .ds-media{order:-1}
+.ds-sec h2{margin:0 0 16px}.ds-sec p{max-width:62ch}.ds-sec .checks{margin-top:18px}
+.ds-cards{list-style:none;padding:0;margin:26px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}.ds-cards li{padding:20px 22px;border:1px solid var(--line);border-radius:16px;background:var(--panel,transparent)}.ds-cards b{display:block;margin-bottom:4px}
+.ds-gallery{columns:3 260px;column-gap:14px}.ds-gallery a{display:block;margin:0 0 14px;break-inside:avoid;border-radius:16px;overflow:hidden;cursor:zoom-in}.ds-gallery img{width:100%;height:auto;display:block;transition:transform .6s cubic-bezier(.2,.7,.2,1)}.ds-gallery a:hover img{transform:scale(1.05)}
+.ds-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:28px}.ds-strip a{display:block;border-radius:14px;overflow:hidden;cursor:zoom-in}.ds-strip img{width:100%;aspect-ratio:1;object-fit:cover;display:block;transition:transform .5s}.ds-strip a:hover img{transform:scale(1.06)}
+.ds-faq{max-width:860px}.ds-note{padding:18px 20px;border-radius:14px;border:1px dashed var(--line);margin-top:18px}
+.ds-cta{padding:clamp(56px,8vw,104px) 0;text-align:center;background:linear-gradient(135deg,var(--d,#111),color-mix(in srgb,var(--p) 70%,#000));color:#fff}.ds-cta h2{color:#fff;margin:0 0 12px}.ds-cta p{opacity:.85;margin:0 auto 6px;max-width:56ch}.ds-cta .ctas{justify-content:center}
+.lb{position:fixed;inset:0;z-index:200;background:rgba(5,5,8,.9);display:none;place-items:center;padding:24px}.lb.on{display:grid}.lb img{max-width:100%;max-height:88vh;border-radius:12px;box-shadow:0 30px 80px rgba(0,0,0,.6)}.lb button{position:absolute;top:14px;right:20px;font-size:42px;line-height:1;color:#fff;background:none;border:0;cursor:pointer}
+@media(max-width:900px){.mnav{display:block}.ds-hero .wrap,.ds-sec .wrap{grid-template-columns:1fr}.ds-sec.flip .ds-media{order:0}}
 @media(max-width:900px){.links,.call{display:none}.split,.foot-grid{grid-template-columns:1fr}
 .mobile-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:fixed;left:0;right:0;bottom:0;padding:10px;z-index:50;background:var(--bg);border-top:1px solid var(--line)}.foot{padding-bottom:90px}.gallery{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.two{grid-template-columns:1fr}.areas{columns:1}.gallery .wide{grid-column:span 2;grid-row:auto}}
@@ -1061,6 +1101,9 @@ var bar=document.createElement('div');bar.className='scroll-bar';document.body.a
 `;
 /* ---------- behaviour (small, one signature moment per style) ---------- */
 const js = `(function(){var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;var S=document.documentElement.className;
+var bi=document.querySelector('.brand img');function bw(){if(bi.naturalWidth>bi.naturalHeight*1.9)bi.parentNode.classList.add('logo-wide');}if(bi){if(bi.complete&&bi.naturalWidth)bw();else bi.addEventListener('load',bw);}
+document.querySelectorAll('.more-btn').forEach(function(b){b.addEventListener('click',function(){var o=b.parentNode.classList.toggle('open');b.setAttribute('aria-expanded',o);});});
+var lbs=document.querySelectorAll('a[data-lb]');if(lbs.length){var ov=document.createElement('div');ov.className='lb';ov.innerHTML='<button type="button" aria-label="Close">&times;</button><img alt="">';document.body.appendChild(ov);var oi=ov.querySelector('img');lbs.forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();oi.src=a.getAttribute('href');oi.alt=(a.querySelector('img')||{}).alt||'';ov.classList.add('on');});});ov.addEventListener('click',function(){ov.classList.remove('on');});addEventListener('keydown',function(e){if(e.key==='Escape')ov.classList.remove('on');});}
 ${STYLE === 'aurora' ? `var h=document.querySelector('.hero');if(h&&!RM){h.addEventListener('pointermove',function(e){var r=h.getBoundingClientRect();h.style.setProperty('--mx',(e.clientX-r.left)+'px');h.style.setProperty('--my',(e.clientY-r.top)+'px');});}
 document.querySelectorAll('.svc-item').forEach(function(c){c.addEventListener('pointermove',function(e){var r=c.getBoundingClientRect();c.style.setProperty('--x',(e.clientX-r.left)+'px');c.style.setProperty('--y',(e.clientY-r.top)+'px');});});` : ''}
 ${STYLE === 'motion' ? `var m=document.querySelector('.mega'),im=document.querySelector('.hero-img'),tk=false;function mv(){tk=false;var y=window.scrollY;if(m)m.style.setProperty('--shift',(-y*0.6)+'px');if(im)im.style.transform='scale(1.08) translateY('+(y*0.18)+'px)';}

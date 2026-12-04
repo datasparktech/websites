@@ -64,7 +64,7 @@ function buildConfig(lead: any, client: any, site: any, tpl: any, styleOverride?
   cfg.services = services;
   cfg.about = { heading: `About ${name}`, text: (d.story || d.different || `${name} is a local business${city ? " serving " + city : ""}. We treat every customer like a neighbor and stand behind our work.`).slice(0, 2000), image: "" };
   cfg.serviceAreas = areas.length ? areas : (city ? [city] : []);
-  cfg.reviews = []; delete cfg.reviewSummary; cfg.gallery = (imp?.images.gallery || []).map((src) => ({ src, alt: `${name} photo` }));
+  cfg.reviews = []; delete cfg.reviewSummary; cfg.gallery = (imp?.images.gallery || []).slice(0, 12).map((src) => ({ src, alt: `${name} photo` }));
   cfg.faq = (tpl.faq || []).slice(0, 0);
   cfg.contactForm = { ...tpl.contactForm, portalKey: site.public_key };
   cfg.demo = false;
@@ -75,19 +75,54 @@ function buildConfig(lead: any, client: any, site: any, tpl: any, styleOverride?
   cfg.seo = { ...(tpl.seo || {}), businessType: bizType };
   // their published prices on service cards (only from their own site, never invented)
   if (imp?.services?.length && !lead?.details?.services) cfg.services.forEach((x: any, i: number) => { const s = imp.services[i]; if (s && s.name.slice(0, 80) === x.name && s.price) x.price = s.price; });
+  // their own pages, rebuilt as modern pages (every page we could read), + full menu/price list + a photo gallery
+  const e = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+  const keepPages = (((tpl.custom || {}).pages || []) as any[]).filter((p: any) => !p.imported && !["menu", "prices", "gallery"].includes(p.slug));
+  const outPages: any[] = [];
+  const used = new Set<string>(["index", "thanks", "404", "services", "styles", "site", ...keepPages.map((p: any) => p.slug)]);
+  const uniq = (t: string) => { let b = slug(t).replace(/^-+|-+$/g, "").slice(0, 40) || "page", x = b, i = 2; while (used.has(x)) x = `${b}-${i++}`; used.add(x); return x; };
+  const allImgs = imp?.images.gallery || [];
+  const shownImgs = new Set<string>();
+  const ctaBand = (title: string) => `<section class="ds-cta"><div class="wrap"><h2>${e(title)}</h2><p>${e(name)}${city ? " · " + e(city) : ""}. Call or send a request and we'll get back to you soon.</p><div class="ctas"><a class="btn btn-main" href="{{cta_link}}">{{cta_text}}</a><a class="btn btn-alt" href="{{phone_link}}">Call {{phone}}</a></div></div></section>`;
+  for (const p of imp?.pages || []) {
+    const isGal = p.kind === "gallery";
+    const imgs = p.images.filter((u) => u !== cfg.site.logo);
+    const heroImg = isGal ? "" : imgs[0] || "";
+    const secImgs = imgs.slice(1);
+    let n = 0;
+    const secs = p.sections.map((x, i) => {
+      const img = !isGal && secImgs[i] ? secImgs[i] : "";
+      if (img) shownImgs.add(img);
+      const txt = `<div>${x.heading ? `<h2>${e(x.heading)}</h2>` : ""}${x.body ? x.body.split(/\n{2,}/).map((t) => `<p>${e(t)}</p>`).join("") : ""}${x.bullets.length ? `<ul class="checks">${x.bullets.map((b) => `<li>${e(b)}</li>`).join("")}</ul>` : ""}</div>`;
+      return `<section class="ds-sec${n++ % 2 ? " alt" : ""}${img ? (i % 2 ? " flip" : "") : " no-img"}"><div class="wrap">${txt}${img ? `<div class="ds-media"><img src="${e(img)}" alt="${e(name + " - " + (x.heading || p.title))}" loading="lazy" decoding="async"></div>` : ""}</div></section>`;
+    }).join("\n");
+    if (heroImg) shownImgs.add(heroImg);
+    const rest = isGal ? allImgs : secImgs.slice(p.sections.length);
+    const strip = rest.length ? `<section class="ds-sec${n++ % 2 ? " alt" : ""} no-img"><div class="wrap"><div>${isGal ? "" : "<h2>Photos</h2>"}<div class="${isGal ? "ds-gallery" : "ds-strip"}">${rest.slice(0, isGal ? 80 : 12).map((u) => `<a href="${e(u)}" data-lb><img src="${e(u)}" alt="${e(name + " photo")}" loading="lazy" decoding="async"></a>`).join("")}</div></div></div></section>` : "";
+    const faqs = p.faqs.length ? `<section class="ds-sec${n++ % 2 ? " alt" : ""} no-img"><div class="wrap"><div class="ds-faq"><h2>Questions</h2>${p.faqs.map((f) => `<details><summary>${e(f.q)}</summary><p>${e(f.a)}</p></details>`).join("")}</div></div></section>` : "";
+    const html = `<div class="ds-page"><section class="ds-hero${heroImg ? "" : " no-img"}"><div class="wrap"><div><span class="ds-kicker">${e(name)}</span><h1>${e(p.title)}</h1>${p.intro ? `<p>${e(p.intro)}</p>` : ""}<div class="ctas"><a class="btn btn-main" href="{{cta_link}}">{{cta_text}}</a><a class="btn btn-alt" href="{{phone_link}}">Call {{phone}}</a></div></div>${heroImg ? `<img src="${e(heroImg)}" alt="${e(name + " - " + p.title)}" decoding="async">` : ""}</div></section>\n${secs}\n${strip}\n${faqs}\n${ctaBand(p.kind === "form" ? "Ready to place an order?" : "Have a question?")}</div>`;
+    const sl = /^about/i.test(p.navLabel) || p.kind === "about" ? (used.has("about") ? uniq(p.navLabel) : (used.add("about"), "about")) : isGal && !used.has("gallery") ? (used.add("gallery"), "gallery") : uniq(p.navLabel || p.title);
+    outPages.push({ slug: sl, title: p.title, navLabel: p.navLabel, description: (p.intro || `${p.title} at ${name}`).slice(0, 160), nav: true, imported: true, html });
+  }
   // full menu / price list -> its own page, every item (plus services that didn't fit as service pages)
   const sections = [...(imp?.menu || [])];
   const extra = (imp?.services || []).slice(MAXSVC);
   if (extra.length) sections.push({ category: "More services", items: extra.map((x) => ({ name: x.name, price: x.price, description: x.description })) });
   if (sections.length) {
     const isMenu = imp?.menuKind === "menu";
-    const e = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
     const html = `<style>.ds-menu{width:100%;max-width:980px;margin:0 auto;box-sizing:border-box;padding:clamp(110px,12vw,150px) 22px 80px}.ds-menu h1{margin:0 0 8px}.ds-menu .lead{opacity:.75;margin:0 0 40px}.ds-menu section{margin:0 0 44px}.ds-menu h2{font-size:clamp(22px,2.6vw,30px);margin:0 0 16px;padding-bottom:10px;border-bottom:2px solid var(--p,currentColor)}.ds-menu ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:4px 40px}.ds-menu li{padding:12px 0;border-bottom:1px dashed rgba(127,127,127,.3)}.ds-menu .row{display:flex;gap:12px;align-items:baseline}.ds-menu .row b{font-weight:600}.ds-menu .row i{flex:1;border-bottom:1px dotted rgba(127,127,127,.5);transform:translateY(-4px)}.ds-menu .row span{font-weight:700;white-space:nowrap}.ds-menu p{margin:4px 0 0;opacity:.72;font-size:15px}</style>
 <div class="ds-menu"><h1>${isMenu ? "Our menu" : "Services & prices"}</h1><p class="lead">${isMenu ? "Ask about today's specials." : "Call or send a request for an exact quote."}</p>
 ${sections.map((c) => `<section><h2>${e(c.category)}</h2><ul>${c.items.map((i) => `<li><div class="row"><b>${e(i.name)}</b><i></i>${i.price ? `<span>${e(i.price)}</span>` : ""}</div>${i.description ? `<p>${e(i.description)}</p>` : ""}</li>`).join("")}</ul></section>`).join("\n")}
-<p style="margin-top:30px"><a class="btn" href="{{cta_link}}">{{cta_text}}</a></p></div>`;
-    cfg.custom = { ...(tpl.custom || {}), pages: [...((tpl.custom || {}).pages || []).filter((p: any) => p.slug !== "menu" && p.slug !== "prices"), { slug: isMenu ? "menu" : "prices", title: isMenu ? "Menu" : "Prices", navLabel: isMenu ? "Menu" : "Prices", description: `${isMenu ? "Menu" : "Services and prices"} at ${name}${city ? " in " + city : ""}.`, nav: true, html }] };
+<p style="margin-top:30px"><a class="btn btn-main" href="{{cta_link}}">{{cta_text}}</a></p></div>`;
+    const sl = isMenu ? "menu" : "prices"; used.add(sl);
+    outPages.push({ slug: sl, title: isMenu ? "Menu" : "Prices", navLabel: isMenu ? "Menu" : "Prices", description: `${isMenu ? "Menu" : "Services and prices"} at ${name}${city ? " in " + city : ""}.`, nav: true, imported: true, html });
   }
+  // every photo from their site on one gallery page (unless one of their pages already is the gallery)
+  if (allImgs.length >= 6 && !outPages.some((p) => p.slug === "gallery")) {
+    outPages.push({ slug: "gallery", title: "Gallery", navLabel: "Gallery", description: `Photos from ${name}${city ? " in " + city : ""}.`, nav: true, imported: true,
+      html: `<div class="ds-page"><section class="ds-hero no-img"><div class="wrap"><div><span class="ds-kicker">${e(name)}</span><h1>Gallery</h1><p>A look at our work. Tap any photo to see it larger.</p></div></div></section><section class="ds-sec no-img"><div class="wrap"><div><div class="ds-gallery">${allImgs.slice(0, 80).map((u) => `<a href="${e(u)}" data-lb><img src="${e(u)}" alt="${e(name + " photo")}" loading="lazy" decoding="async"></a>`).join("")}</div></div></div></section>${ctaBand("Like what you see?")}</div>` });
+  }
+  if (outPages.length || keepPages.length !== (((tpl.custom || {}).pages || []) as any[]).length) cfg.custom = { ...(tpl.custom || {}), pages: [...keepPages, ...outPages] };
   return { cfg, preset: key, style: cfg.site.style };
 }
 
@@ -173,6 +208,33 @@ async function build(db: any, b: any, actor: string | null): Promise<Built> {
   return { ok: true, client, site, lead, repo, staging, preset, style, imp };
 }
 
+// ---------- re-import an existing preview from the client's current website ----------
+// Re-reads their site (all pages, logo, photos), rebuilds site.config.json on top of the current one (keeps the chosen style
+// and anything the template didn't import), brings the repo's build.js up to the latest template, and commits.
+declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
+async function reimport(db: any, b: any, actor: string | null) {
+  const { data: site } = await db.from("sites").select("*").eq("id", String(b.site_id || "")).maybeSingle();
+  if (!site?.repo) return { ok: false, error: "Site not found or it has no repo" };
+  const { data: client } = await db.from("clients").select("*").eq("id", site.client_id).single();
+  const { data: lead } = await db.from("leads").select("*").eq("client_id", site.client_id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  const current = usableSite(b.website) ? b.website : usableSite(lead?.website) ? lead.website : usableSite(client?.website) ? client.website : null;
+  if (!current) return { ok: false, error: "No website to import from (add it to the lead or client)" };
+  const imp = await importSite(current);
+  if (!imp.ok) return { ok: false, error: "Couldn't read " + current + ": " + (imp.note || "") };
+  const f = await gh(`/repos/${site.repo}/contents/site.config.json`);
+  if (!f.ok) return { ok: false, error: "Couldn't read the repo config" };
+  const cur = JSON.parse(unb64(f.j.content));
+  const { cfg } = buildConfig(lead, client, site, cur, cur.site?.style, imp);
+  cfg.site.theme = cur.site?.theme || cfg.site.theme;
+  const tb = await gh(`/repos/${TEMPLATE}/contents/build.js`), rb = await gh(`/repos/${site.repo}/contents/build.js`);
+  if (tb.ok && rb.ok && tb.j.sha !== rb.j.sha) await gh(`/repos/${site.repo}/contents/build.js`, { method: "PUT", body: JSON.stringify({ message: "Update to the latest site template", content: String(tb.j.content).replace(/\n/g, ""), sha: rb.j.sha }) });
+  const put = await gh(`/repos/${site.repo}/contents/site.config.json`, { method: "PUT", body: JSON.stringify({ message: `Re-import content, pages and photos from ${imp.from}`, content: b64(JSON.stringify(cfg, null, 2) + "\n"), sha: f.j.sha }) });
+  if (!put.ok) return { ok: false, error: "GitHub didn't accept the new config: " + (put.j.message || put.status) };
+  await db.from("sites").update({ content: cfg }).eq("id", site.id);
+  await db.from("activity").insert({ client_id: site.client_id, site_id: site.id, actor, action: "preview_reimported", detail: { from: imp.from, imported: imp.imported, note: imp.note || null, pages: (cfg.custom?.pages || []).map((p: any) => p.slug) } });
+  return { ok: true, staging_url: site.staging_url, imported: imp.imported, note: imp.note, pages: (cfg.custom?.pages || []).map((p: any) => p.title) };
+}
+
 // ---------- automatic drafts ----------
 // Called by cron. Picks ONE new website lead (preview form, instant preview, free website), builds its preview,
 // and puts it in Approvals. Nothing is sent to the prospect until the owner clicks "Send preview".
@@ -225,12 +287,18 @@ Deno.serve(async (req) => {
     if (!Deno.env.get("GITHUB_TOKEN")) return json({ error: "GITHUB_TOKEN secret is not set" }, 400);
     if (!CF_TOKEN()) return json({ error: "CLOUDFLARE_API_TOKEN secret is not set. Add it in Supabase → Edge Functions → Secrets." }, 400);
     if (b.action === "auto") return (await isCron(req)) ? await auto(db) : denied();
+    if (b.action === "reimport" && await isCron(req)) {
+      const job = reimport(db, b, null).then((r) => r.ok ? null : db.from("activity").insert({ action: "preview_reimport_failed", detail: { site_id: b.site_id, error: r.error } }));
+      if (typeof EdgeRuntime !== "undefined" && EdgeRuntime?.waitUntil) { EdgeRuntime.waitUntil(job); return json({ ok: true, started: true }); }
+      await job; return json({ ok: true });
+    }
     const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     const { data: u } = await db.auth.getUser(jwt);
     if (!u?.user) return json({ error: "Not signed in" }, 401);
     const { data: prof } = await db.from("profiles").select("role").eq("id", u.user.id).single();
     let aal = ""; try { aal = JSON.parse(atob(jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).aal; } catch { /* */ }
     if (prof?.role !== "admin" || aal !== "aal2") return json({ error: "Admins only (with two-step verification)" }, 403);
+    if (b.action === "reimport") { const x = await reimport(db, b, u.user.id); return json(x, x.ok ? 200 : 400); }
     const r = await build(db, b, u.user.id);
     if (!r.ok) return json({ error: r.error, repo: r.repo, site_id: r.site_id }, r.status);
     return json({ ok: true, client_id: r.client.id, site_id: r.site.id, repo: r.repo, staging_url: r.staging, preset: r.preset, style: r.style, imported: r.imp ? { ok: r.imp.ok, from: r.imp.from || null, fields: r.imp.imported, note: r.imp.note || null } : null, note: "The first build takes about 1-2 minutes." });
