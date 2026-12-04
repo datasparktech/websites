@@ -21,7 +21,7 @@ PRICING2 = page_hero('Pricing', 'Simple pricing. <span class="grad-text">Zero ri
 <div class="p2">
 <section class="p2-sec p2-offers"><div class="wrap p2-offer-grid">
   <a class="p2-offer reveal" href="free-website.html" data-tilt><span class="p2-chip mint">DFW only &middot; 10 spots</span><b>Free custom website for local businesses</b><span>No plan, no contract. Free hosting on our address. Pay only if you want your own domain.</span><em>Apply now {ARROW}</em></a>
-  <a class="p2-offer hot reveal" href="flash-sale.html" data-sale-end="2026-12-31T23:59:59-06:00" data-tilt><span class="p2-chip amber">Flash sale &middot; ends Dec 31</span><b>Premium website build for {PS('flash')}</b><span>Normally {PS('starter')}. Then {PS('care')}/month for hosting, updates and support.</span><em>See the deal {ARROW}</em></a>
+  <a class="p2-offer hot reveal" href="flash-sale.html" data-sale-end="2026-12-31T23:59:59-06:00" data-tilt><span class="p2-chip amber">Flash sale &middot; ends Dec 31</span><b>Website, domain &amp; hosting for {PS('flash')}</b><span>Custom build plus domain, hosting, SSL and security for your first year. Then $19.99/year domain renewal plus a hosting plan.</span><em>See the deal {ARROW}</em></a>
 </div></section>
 
 <section class="p2-sec p2-plans" id="plans"><div class="wrap">
