@@ -54,7 +54,7 @@ INSTANT_BODY = f'''<section class="dark page-hero ip-hero">
         <label class="f"><span>Phone <small>(optional)</small></span><input name="phone" type="tel" autocomplete="tel"></label>
         <input type="text" name="_hp" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
         <div class="ip-actions"><button class="btn btn-primary" type="submit" data-go="claim">Claim it for $99 {ARROW}</button><button class="btn btn-line" type="submit" data-go="save">Just send me this preview</button></div>
-        <p class="small muted">Flash sale: $99 covers your website build plus domain, hosting, SSL and security for the first year. Then $19.99/year domain renewal plus a hosting plan. Don&rsquo;t love the finished preview? We redo it or refund you.</p>
+        <p class="small muted">Flash sale: $99 covers your website build plus domain, hosting, SSL and security for the first year. Then $17.99/year domain renewal plus a hosting plan. Don&rsquo;t love the finished preview? We redo it or refund you.</p>
         <p class="form-msg" role="status" aria-live="polite"></p>
       </form>
       <div class="ip-done" hidden><h3>Saved!</h3><p>We&rsquo;ll email you within one business day with next steps. Questions? <a href="mailto:{EMAIL}">{EMAIL}</a></p></div>

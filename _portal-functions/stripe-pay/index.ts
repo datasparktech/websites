@@ -605,11 +605,30 @@ async function handleEvent(ev: any) {
   }
 
   if (type === "invoice.payment_failed" && o.subscription) {
-    const { data: h } = await db.from("hosting_accounts").select("id,email,name").eq("stripe_subscription_id", o.subscription).maybeSingle();
-    if (h) { await db.from("hosting_accounts").update({ status: "past_due", updated_at: new Date().toISOString() }).eq("id", h.id); return; }
-    const site = await siteForSub(o.subscription); if (!site) return;
+    // Tell the customer (with a link to update the card and pay) and the owner. Stripe retries the card on its own schedule.
+    const amt = money((o.amount_due || 0) / 100), payUrl = o.hosted_invoice_url || "https://websites.datasparktech.com/portal/#billing";
+    const tellCustomer = async (to: string | null | undefined, name: string | null | undefined, what: string) => {
+      if (!to) return;
+      await mail([to], `Action needed: your payment for ${what} didn't go through`,
+        `<p>Hi ${esc(String(name || "").split(" ")[0] || "there")},</p><p>We tried to charge <b>${amt}</b> for your <b>${esc(what)}</b>, but the payment was declined. This usually means the card expired or the bank blocked it.</p>` +
+        `<p><a href="${esc(payUrl)}" style="display:inline-block;padding:12px 22px;background:#5B2EC9;color:#fff;border-radius:10px;text-decoration:none;font-weight:600">Update card and pay</a></p>` +
+        `<p>We'll try the card again automatically over the next few days. If it still can't be paid, the service may be paused. Questions? Just reply to this email.</p>`, "payfail-c-" + o.id);
+      await adminMail(`Payment failed: ${what} - ${to} - ${amt}`, `<p>${esc(to)} (${esc(name || "")}): ${esc(what)} payment of ${amt} failed (attempt ${o.attempt_count || 1}). The customer was emailed a pay link. Stripe invoice: ${esc(o.id)}</p>`, "payfail-a-" + o.id);
+    };
+    const { data: h } = await db.from("hosting_accounts").select("id,email,name,plan_name").eq("stripe_subscription_id", o.subscription).maybeSingle();
+    if (h) { await db.from("hosting_accounts").update({ status: "past_due", updated_at: new Date().toISOString() }).eq("id", h.id); await tellCustomer(h.email, h.name, h.plan_name || "hosting plan"); return; }
+    const { data: so } = await db.from("service_orders").select("id,client_id,item,name").eq("stripe_subscription_id", o.subscription).maybeSingle();
+    if (so) {
+      const cl = so.client_id ? (await db.from("clients").select("email,contact_name").eq("id", so.client_id).maybeSingle()).data : null;
+      await tellCustomer(cl?.email || o.customer_email, cl?.contact_name, (so as any).name || (so as any).item || "service");
+      if (so.client_id) await db.from("activity").insert({ client_id: so.client_id, action: "payment_failed", detail: { invoice: o.id, order: so.id } });
+      return;
+    }
+    const site = await siteForSub(o.subscription);
+    if (!site) { await tellCustomer(o.customer_email, o.customer_name, "subscription"); return; }
     await db.from("sites").update({ subscription_status: "payment_failed" }).eq("id", site.id);
     if (site.autopay) await db.rpc("queue_client_email", { p_client: site.client_id, p_kind: "autopay_failed", p_data: {}, p_key: "apfail:" + o.id });
+    else { const cl = (await db.from("clients").select("email,contact_name").eq("id", site.client_id).maybeSingle()).data; await tellCustomer(cl?.email || o.customer_email, cl?.contact_name, "website plan"); }
     await db.from("activity").insert({ client_id: site.client_id, site_id: site.id, action: "payment_failed", detail: { invoice: o.id } });
     return; // Stripe retries automatically; we only act when the subscription is finally cancelled
   }

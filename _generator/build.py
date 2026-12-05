@@ -627,7 +627,7 @@ page_hero('Pricing', 'Simple pricing. <span class="grad-text">Zero risk.</span>'
 <section class="sec tint">
   <div class="wrap">
     <a class="sale-card free-card reveal" href="free-website.html"><span class="sc-tag">DFW only &middot; 10 spots</span><b>Free custom website for local businesses</b><span>No plan, no contract. Free hosting on our address. Pay only if you want your own domain. Apply now {ARROW}</span></a>
-    <a class="sale-card reveal" href="flash-sale.html" data-sale-end="2026-12-31T23:59:59-06:00"><span class="sc-tag">Flash sale &middot; ends Dec 31</span><b>Website, domain &amp; hosting for $99</b><span>Custom build, domain, hosting, SSL and security for your first year. Then $19.99/year domain renewal plus a hosting plan. See the deal {ARROW}</span></a>
+    <a class="sale-card reveal" href="flash-sale.html" data-sale-end="2026-12-31T23:59:59-06:00"><span class="sc-tag">Flash sale &middot; ends Dec 31</span><b>Website, domain &amp; hosting for $99</b><span>Custom build, domain, hosting, SSL and security for your first year. Then $17.99/year domain renewal plus a hosting plan. See the deal {ARROW}</span></a>
     {PLANS}
     <p class="reveal yearly-note"><b>Pay yearly, get 2 months free:</b> Care $390/year or Pro $590/year (plus tax). Choose yearly at checkout on the <a href="pay.html?plan=care">payment page</a>.</p>
     <p class="reveal yearly-note"><b>On a tighter budget?</b> Start from a ready-made design: <a href="templates.html#premium">premium templates</a> are {PS('premium_template')} one-time, or free with yearly hosting ({PS('template_year')}/year). <a href="templates.html#free">Free templates</a> start at {PS('template')}/month hosting.</p>
@@ -1125,7 +1125,7 @@ FLASH_BODY = f'''<section class="dark page-hero pay-hero sale-hero">
   <div class="wrap">
     <span class="secure reveal">Flash sale &middot; ends December 31</span>
     <h1 class="split-words">A premium website for <span class="grad-text">$99.</span></h1>
-    <p class="lead reveal" style="--d:.3s">One payment of $99 covers your custom website build plus your domain, hosting, SSL certificate and security for the first year. Business email is optional at $5/month. After the first year, your domain renews at $19.99/year and you continue on a hosting plan (from {PS('host_starter')}/month).</p>
+    <p class="lead reveal" style="--d:.3s">One payment of $99 covers your custom website build plus your domain, hosting, SSL certificate and security for the first year. Business email is optional at $5/month. After the first year, your domain renews at $17.99/year and you continue on a hosting plan (from {PS('host_starter')}/month).</p>
     <p class="reveal" style="--d:.4s;margin:-6px 0 18px"><a href="instant-preview.html" style="color:#9fe9f0;font-weight:600">Not sure yet? See a sample of your website first &rarr;</a></p>
     <div class="sale-count reveal" style="--d:.45s" data-end="{SALE_END}" aria-live="polite"><div><b data-u="d">-</b><span>days</span></div><div><b data-u="h">-</b><span>hours</span></div><div><b data-u="m">-</b><span>minutes</span></div><div><b data-u="s">-</b><span>seconds</span></div></div>
   </div>
@@ -1153,7 +1153,7 @@ FLASH_BODY = f'''<section class="dark page-hero pay-hero sale-hero">
       <div class="fgrid">
         {fld('Business name','pay_business',req=True,auto='organization')}
         {fld('Email for your receipt','pay_email','email',req=True,auto='email')}
-        <label class="agree full"><input type="checkbox" id="pay-agree" required><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a>. I understand the $99 covers the website build plus my domain, hosting, SSL and security for the first year (the build is fully refundable if I withdraw before approving my preview), that business email is optional at $5/month, and that after the first year the domain renews at $19.99/year and hosting continues on a hosting plan with a 12-month minimum, as described in the Terms. <em>*</em></span></label><p class="consent-note">We keep a record of this acceptance (date, time, terms version and the details above) with your payment.</p>
+        <label class="agree full"><input type="checkbox" id="pay-agree" required><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a>. I understand the $99 covers the website build plus my domain, hosting, SSL and security for the first year (the build is fully refundable if I withdraw before approving my preview), that business email is optional at $5/month, and that after the first year the domain renews at $17.99/year and hosting continues on a hosting plan with a 12-month minimum, as described in the Terms. <em>*</em></span></label><p class="consent-note">We keep a record of this acceptance (date, time, terms version and the details above) with your payment.</p>
       </div>
     </div>
     <div class="paygrid one" data-stagger>
@@ -1161,7 +1161,7 @@ FLASH_BODY = f'''<section class="dark page-hero pay-hero sale-hero">
         <span class="tag">Flash sale</span>
         <div class="pc-head"><img src="assets/img/badge.svg" alt="" class="pc-logo"><div><h3>Premium Website</h3><p>Full custom build. Normally {PS('starter')}.</p></div></div>
         <div class="pc-price"><b><s class="was">{PS('starter')}</s> {PS('flash')}</b><span> one-time</span></div>
-        <table class="pc-break"><tr><td>Premium website build</td><td>{money(99)}</td></tr><tr><td>Texas sales tax (6.6%)</td><td>{money(round(99*TAX,2))}</td></tr><tr class="tot"><td>Total today</td><td>{money(round(99+99*TAX,2))}</td></tr><tr><td>Domain, hosting, SSL &amp; security</td><td>Included, year 1</td></tr><tr><td>After year 1</td><td>$19.99/yr domain + hosting plan</td></tr></table>
+        <table class="pc-break"><tr><td>Premium website build</td><td>{money(99)}</td></tr><tr><td>Texas sales tax (6.6%)</td><td>{money(round(99*TAX,2))}</td></tr><tr class="tot"><td>Total today</td><td>{money(round(99+99*TAX,2))}</td></tr><tr><td>Domain, hosting, SSL &amp; security</td><td>Included, year 1</td></tr><tr><td>After year 1</td><td>$17.99/yr domain + hosting plan</td></tr></table>
         <div class="pp-slot" id="pp-flash"><div class="pp-wait">Complete your details above to pay</div></div>
       </article>
     </div>
@@ -1177,7 +1177,7 @@ FLASH_BODY = f'''<section class="dark page-hero pay-hero sale-hero">
 <script>window.DS_PAY={{tax:{TAX},flashPrice:{P('flash')},terms:"{TERMS_VERSION}",from:"flash"}};
 (function(){{var end=Date.parse("{SALE_END}"),c=document.querySelector(".sale-count");function t(){{var r=end-Date.now();if(r<=0){{document.querySelectorAll(".sale-live,.sale-count").forEach(function(e){{e.hidden=true}});document.querySelector(".sale-ended").hidden=false;return;}}var u={{d:Math.floor(r/864e5),h:Math.floor(r/36e5)%24,m:Math.floor(r/6e4)%60,s:Math.floor(r/1e3)%60}};Object.keys(u).forEach(function(k){{c.querySelector("[data-u="+k+"]").textContent=u[k]}});setTimeout(t,1000);}}t();}})();</script>
 <script src="assets/js/pay.js?v={ver('assets/js/pay.js')}" defer></script>'''
-PAGES['flash-sale.html'] = ('Flash Sale: Website, Domain & Hosting for $99 | DataSpark Tech', 'A custom website plus your domain, hosting, SSL and security for the first year, all for $99, through December 31. Free preview first. Then $19.99/year domain renewal plus a hosting plan.', FLASH_BODY)
+PAGES['flash-sale.html'] = ('Flash Sale: Website, Domain & Hosting for $99 | DataSpark Tech', 'A custom website plus your domain, hosting, SSL and security for the first year, all for $99, through December 31. Free preview first. Then $17.99/year domain renewal plus a hosting plan.', FLASH_BODY)
 NOINDEX = {'pay.html', 'payment-thanks.html', 'offer.html', 'invoice.html', '404.html', 'post.html', 'unsubscribe.html'}
 exec(open(os.path.join(SRC, 'seo.py')).read())
 

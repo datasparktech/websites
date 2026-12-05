@@ -107,7 +107,7 @@ async function finish(o: any, s: any | null) {
     const now = new Date(), end = new Date(now.getTime() + 365 * 864e5);
     await db.from("clients").update({ status: "active" }).eq("id", c.id).eq("status", "lead");
     await db.from("leads").update({ stage: "won" }).eq("client_id", c.id).neq("stage", "won");
-    if (o.site_id) await db.from("sites").update({ stripe_subscription_id: s.subscription || null, stripe_customer_id: s.customer || null, subscription_status: "active", term_start: now.toISOString().slice(0, 10), term_end: end.toISOString().slice(0, 10), notes: `Website Launch Package: $${o.price} first year, renews at $${ALL.launch?.price || 79.99}/year. 5 edits after launch included in year 1.` }).eq("id", o.site_id);
+    if (o.site_id) await db.from("sites").update({ stripe_subscription_id: s.subscription || null, stripe_customer_id: s.customer || null, subscription_status: "active", term_start: now.toISOString().slice(0, 10), term_end: end.toISOString().slice(0, 10), notes: `Website Launch Package: $${o.price} first year, renews at $${ALL.launch?.price || 77.99}/year. 5 edits after launch included in year 1.` }).eq("id", o.site_id);
     await db.from("activity").insert({ client_id: c.id, site_id: o.site_id, action: "launch_package_paid", detail: { order: o.id, subscription: s.subscription, email_addon: !!o.intake?.email_addon } }).then(() => {}, () => {});
   }
   if (s) {
@@ -282,7 +282,7 @@ Deno.serve(async (req) => {
     }
 
     // ---------- special offers: admin ----------
-    // Website Launch Package for a lead: reuse their open offer, or make a new one (first year $49.99, then $79.99/yr, open 30 days)
+    // Website Launch Package for a lead: reuse their open offer, or make a new one (first year $49.99, then the launch price list amount (default $77.99)/yr, open 30 days)
     if (action === "launch_offer") {
       if (!w.isAdmin) return json({ error: "Admins only (with two-step verification)" }, 403);
       const clientId = String(b.client_id || ""), today = new Date().toISOString().slice(0, 10);
@@ -294,7 +294,7 @@ Deno.serve(async (req) => {
         const it = ALL.launch; if (!it) return json({ error: "The Website Launch Package is missing from the price list" }, 500);
         const valid = new Date(Date.now() + LAUNCH.days * 864e5).toISOString().slice(0, 10);
         const ins = await db.from("offers").insert({ client_id: clientId, item: "launch", title: it.title, list_price: it.price, price: LAUNCH.price, every: "year", special_months: LAUNCH.months, valid_until: valid, created_by: w.id, status: "sent",
-          description: `Everything for your first year:\n• A .com domain for your business\n• Hosting and SSL security\n• Your website, designed by us\n• Up to 5 edits after your site goes live\n\nRenews after 12 months at $${it.price}/year ($19.99 domain + $60 hosting). Not renewing? Reply to any of our emails before then and we'll cancel.` }).select("*").single();
+          description: `Everything for your first year:\n• A .com domain for your business\n• Hosting and SSL security\n• Your website, designed by us\n• Up to 5 edits after your site goes live\n\nRenews after 12 months at $${it.price}/year ($17.99 domain + $60 hosting). Not renewing? Reply to any of our emails before then and we'll cancel.` }).select("*").single();
         if (ins.error) throw ins.error; of = ins.data;
       }
       const until = new Date(of.valid_until + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });

@@ -9,7 +9,8 @@
 //         If Dynadot's live cost ever rises above what the table allows, the first-year price moves up automatically.
 //         A domain DataSpark buys for a client (admin_register) is billed at least $30/yr.
 // Payment: Stripe Checkout session created on the server (price always recomputed here), confirmed with Stripe before registering.
-// If registration fails after payment, the payment is refunded automatically. Older PayPal orders can still be refunded.
+// If registration fails after payment, the payment is refunded automatically, except when the Dynadot balance is too low:
+// then the order waits as needs_manual (customer and owner emailed) and Admin > Orders > Retry finishes it. Older PayPal orders can still be refunded.
 import { admin, cors, json, isCron, denied } from "./mini.ts";
 import { stripe, cents, customerFor, stripeReady } from "./stripe.ts";
 
@@ -170,6 +171,7 @@ async function finishOrder(ord: any) {
       await sendEmail([ord.email], `${ord.domain} renewed automatically`, wrap(`<p>Hi ${esc(String(ord.name || "").split(" ")[0])},</p><p><b>${esc(ord.domain)}</b> was renewed automatically${expires_on ? ` and now runs until <b>${expires_on}</b>` : ""}. Charged: ${money(Number(ord.total))} to your saved card. You can turn auto-renew off any time in your portal.</p>`), "", `dom-ar-ok-${ord.id}`);
       return { ok: true, status: "registered", expires_on };
     }
+    if (!ord.kind || ord.kind === "register") return await doRegister(ord);
     return { ok: false, error: "Nothing to finish" };
   } catch (e) {
     const msg = (e as Error).message.slice(0, 300);
@@ -177,6 +179,14 @@ async function finishOrder(ord: any) {
     await sendEmail(["connect@datasparktech.com"], `Domain ${ord.kind} needs you: ${ord.domain}`, wrap(`<p>The customer paid ${money(Number(ord.total))} for a ${esc(ord.kind)} of <b>${esc(ord.domain)}</b>, but the registrar step failed:</p><p>${esc(msg)}</p><p>Fund Dynadot if needed, then open Admin → Domains → Orders and press <b>Retry</b>, or finish it by hand.</p>`), msg, `dom-manual-${ord.id}-${Date.now()}`);
     return { ok: true, status: "needs_manual" };
   }
+}
+async function dynBalance(): Promise<{ bal: number | null; str: string }> {
+        const d = await dyn("GET", "/restful/v2/accounts/info");
+        const str = JSON.stringify(d);
+        let bal: number | null = null;
+        const find = (o: any): void => { if (!o || typeof o !== "object" || bal != null) return; const list = o.balance_list || o.account_balance_list; if (Array.isArray(list)) { const u = list.find((x: any) => /usd/i.test(String(x.currency || ""))) || list[0]; if (u) bal = Number(u.amount ?? u.balance); } if (bal == null && (o.account_balance != null || o.balance != null) && typeof (o.account_balance ?? o.balance) !== "object") bal = Number(String(o.account_balance ?? o.balance).replace(/[^\d.]/g, "")); for (const v of Object.values(o)) find(v); };
+        find(d);
+        return { bal, str };
 }
 const msDate = (v: unknown) => { const n = Number(v || 0); return n ? new Date(n).toISOString().slice(0, 10) : null; };
 const firstArray = (o: any): any[] => { if (Array.isArray(o)) return o; if (o && typeof o === "object") for (const v of Object.values(o)) if (Array.isArray(v)) return v as any[]; return []; };
@@ -321,8 +331,25 @@ async function linkClient(email: string, name: string, org: string) {
 
 // Register one paid domain order. refundCents is what to give back if the registry refuses it
 // (the order's share of what was actually paid, so promo discounts and carts refund correctly).
+// The registrar refused because our Dynadot account balance is too low: keep the customer's payment and finish later.
+const LOW_BALANCE = /insufficient|not enough|balance|fund|credit|payment required|top.?up/i;
 async function registerPaid(ord: any, sess: any, refundCents: number) {
   try {
+    return await doRegister(ord);
+  } catch (e) {
+    const msg = (e as Error).message;
+    if (LOW_BALANCE.test(msg)) return await queueForFunding(ord, msg);
+    return await failAndRefund(ord, sess, refundCents, msg);
+  }
+}
+async function queueForFunding(ord: any, msg: string) {
+  await db.from("domain_orders").update({ status: "needs_manual", error: ("Registrar balance too low: " + msg).slice(0, 300) }).eq("id", ord.id);
+  await sendEmail(["connect@datasparktech.com"], `Domain order waiting for Dynadot funds: ${ord.domain}`, wrap(`<p>${esc(ord.name)} &lt;${esc(ord.email)}&gt; paid ${money(Number(ord.total))} for <b>${esc(ord.domain)}</b> (${ord.years} yr), but Dynadot refused the registration because the account balance is too low:</p><p>${esc(msg)}</p><p><b>To finish:</b> add funds in Dynadot, then open Admin &gt; Domains &gt; Orders and press <b>Retry</b> on this order. The customer was told it will be done within 1 business day. Register it soon: someone else could take the name.</p>`), "", `dom-fund-${ord.id}`);
+  await sendEmail([ord.email], `We're finishing your registration: ${ord.domain}`, wrap(`<p>Hi ${esc(String(ord.name || "").split(" ")[0])},</p><p>Thanks, your payment for <b>${esc(ord.domain)}</b> went through. We're finishing the registration and will email you as soon as it's done, within 1 business day.</p><p>If for any reason we can't complete it, you'll get a full refund.</p>`), "", `dom-fundc-${ord.id}`);
+  return { ok: true, status: "needs_manual", domain: ord.domain, error: "Payment received. We're finishing the registration and will email you within 1 business day." };
+}
+async function doRegister(ord: any) {
+  {
     const contact = await createContact(ord);
     const reg = await register(ord.domain, ord.years, contact);
     await db.from("domain_orders").update({ status: "registered", registered_at: new Date().toISOString(), expires_on: reg.expires_on }).eq("id", ord.id);
@@ -348,8 +375,11 @@ async function registerPaid(ord: any, sess: any, refundCents: number) {
       `<p><b>${esc(ord.domain)}</b> registered for ${esc(ord.name)} &lt;${esc(ord.email)}&gt;, ${ord.years} yr, list ${money(Number(ord.total))}, our cost ~${money(Number(ord.cost || 0) * ord.years)}${ord.cart_id ? " (part of a cart)" : ""}.</p>` +
       ((ord.addons || []).length ? `<p><b>Wants business email:</b> ${esc(JSON.stringify(ord.addons))}</p>` : "")), "", `dom-admin-${ord.id}`);
     return { ok: true, status: "registered", domain: ord.domain, expires_on: reg.expires_on };
-  } catch (e) {
-    const msg = (e as Error).message;
+  }
+}
+
+async function failAndRefund(ord: any, sess: any, refundCents: number, msg: string) {
+  {
     let refunded = false;
     const amount = Math.max(0, Math.round(refundCents));
     if (amount > 0) { try { await stripe("POST", "/refunds", { payment_intent: String(sess.payment_intent), amount }, `dom-ref-${ord.id}`); refunded = true; } catch { /* manual */ } }
@@ -602,6 +632,11 @@ Deno.serve(async (req) => {
       const { count } = await db.from("agent_log").select("id", { count: "exact", head: true }).eq("action", "domain_autorenew_cron").gte("created_at", since);
       if ((count || 0) > 0) return json({ ok: true, skipped: true });
       await db.from("agent_log").insert({ action: "domain_autorenew_cron", detail: {} });
+      // low registrar balance: warn the owner (once a day) before paid orders start waiting
+      try {
+        const { bal } = await dynBalance();
+        if (bal != null && bal < 25) await sendEmail(["connect@datasparktech.com"], `Dynadot balance is low: $${bal.toFixed(2)}`, wrap(`<p>Your Dynadot account has <b>$${bal.toFixed(2)}</b>. A .com costs about $11 to register, so new domain orders will start waiting for you once it runs out (customers keep their payment and are told it will be done within 1 business day).</p><p>Add funds in Dynadot, then retry any waiting orders in Admin &gt; Domains &gt; Orders.</p>`), "", `dyn-low-${new Date().toISOString().slice(0, 10)}`);
+      } catch { /* best effort */ }
       const soon = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
       const { data: due } = await db.from("domains").select("*").eq("auto_renew", true).eq("source", "store").not("auto_renew_pm", "is", null).lte("expires_on", soon).in("status", ["active", "expiring"]);
       let charged = 0, failed = 0;
@@ -852,11 +887,7 @@ Deno.serve(async (req) => {
 
     if (action === "balance") {
       try {
-        const d = await dyn("GET", "/restful/v2/accounts/info");
-        const str = JSON.stringify(d);
-        let bal: number | null = null;
-        const find = (o: any): void => { if (!o || typeof o !== "object" || bal != null) return; const list = o.balance_list || o.account_balance_list; if (Array.isArray(list)) { const u = list.find((x: any) => /usd/i.test(String(x.currency || ""))) || list[0]; if (u) bal = Number(u.amount ?? u.balance); } if (bal == null && (o.account_balance != null || o.balance != null) && typeof (o.account_balance ?? o.balance) !== "object") bal = Number(String(o.account_balance ?? o.balance).replace(/[^\d.]/g, "")); for (const v of Object.values(o)) find(v); };
-        find(d);
+        const { bal, str } = await dynBalance();
         return json({ ok: true, balance: bal, note: bal == null ? str.slice(0, 200) : undefined });
       } catch (e) { return json({ ok: true, balance: null, note: (e as Error).message }); }
     }
