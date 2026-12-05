@@ -140,7 +140,7 @@
         { group: 'Sales' }, { id: 'dash', label: 'Dashboard' }, { id: 'business', label: 'Business numbers' }, { id: 'leads', label: 'Leads' }, { id: 'sales', label: 'Sales assistant' }, { id: 'quotes', label: 'Quotes' }, { id: 'offers', label: 'Special offers' }, { id: 'referrals', label: 'Referrals' }, { id: 'partners', label: 'Partners' },
         { group: 'Clients' }, { id: 'clients', label: 'Clients' }, { id: 'projects', label: 'Projects' }, { id: 'domains', label: 'Domains' }, { id: 'hosting', label: 'Hosting' }, { id: 'reviews', label: 'Reviews' }, { id: 'showcase', label: 'Showcase' }, { id: 'phones', label: 'Phone lines' }, { id: 'addons', label: 'Add-ons' }, { id: 'blog', label: 'Blog' },
         { group: 'Money' }, { id: 'invoices', label: 'Invoices' }, { id: 'payments', label: 'Payments' }, { id: 'expenses', label: 'Expenses' }, { id: 'time', label: 'Time' }, { id: 'reports', label: 'Reports' }, { id: 'prices', label: 'Prices' }, { id: 'accounting', label: 'Sales tax & books' },
-        { group: 'System' }, { id: 'audit', label: 'Audit log' }, { id: 'setup', label: 'Setup & rules' }
+        { group: 'System' }, { id: 'vendors', label: 'Vendors' }, { id: 'audit', label: 'Audit log' }, { id: 'setup', label: 'Setup & rules' }
       ], function (id, main) {
         if (hash0[0] === 'client' && hash0[1]) { var c = hash0; hash0 = []; return openClient(c[1], c[2]); }
         return V[id](main);
@@ -521,6 +521,33 @@
               table([['#', function (x) { return String(x.sort); }], ['Milestone', function (x) { return x.title; }], ['Due', function (x) { return x.due_date ? DS.date(x.due_date) : '-'; }], ['Amount', function (x) { return money(x.amount) || '-'; }], ['Status', function (x) { return DS.badge(x.status); }]], ms, editMilestone),
               h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { class: 'btn ghost sm', text: 'Add milestone', onclick: function () { addMilestone(p); } }), h('button', { class: 'btn ghost sm', text: 'Open client', onclick: function () { location.hash = 'client/' + p.client_id; location.reload(); } }))));
           });
+        },
+
+        // ================= VENDORS (who delivers hand-fulfilled work) =================
+        vendors: async function (main) {
+          var list = await q(sb.from('vendors').select('*').order('active', { ascending: false }).order('category').order('name'));
+          var CATS = ['Printing', 'Photography', 'Ads management', 'Business listings', 'LLC / legal filings', 'Copywriting', 'Design', 'Development', 'Phone / calling', 'Other'];
+          function form(x) {
+            x = x || {};
+            var inp = function (k, ph) { var i = h('input', { value: x[k] || '', placeholder: ph || '' }); i.dataset.k = k; return i; };
+            var cat = h('select', {}, CATS.map(function (c) { return h('option', { value: c, text: c, selected: c === (x.category || 'Other') }); }));
+            var f = { name: inp('name', 'Vendor or freelancer name'), contact_name: inp('contact_name', 'Contact person'), email: inp('email', 'email'), phone: inp('phone', 'phone'), website: inp('website', 'https://'), rates: inp('rates', 'e.g. 250 cards $28, ships 5 days'), turnaround: inp('turnaround', 'e.g. 3-5 business days') };
+            var notes = h('textarea', { rows: 3, placeholder: 'How to order, login location (never store passwords here), quality notes' }); notes.value = x.notes || '';
+            var act = h('input', { type: 'checkbox' }); act.checked = x.active !== false;
+            var m = DS.modal(x.id ? 'Edit vendor' : 'Add vendor', h('div', {}, DS.field('Category', cat), h('div', { class: 'grid g2' }, DS.field('Name', f.name), DS.field('Contact', f.contact_name), DS.field('Email', f.email), DS.field('Phone', f.phone), DS.field('Website', f.website), DS.field('Turnaround', f.turnaround)), DS.field('Rates / cost to us', f.rates), DS.field('Notes', notes),
+              h('label', { class: 'row', style: 'gap:8px;align-items:center' }, act, h('span', { class: 'small', text: 'Active (we use them now)' }))),
+              h('button', { class: 'btn', text: 'Save', onclick: async function () {
+                if (!f.name.value.trim()) return DS.toast('Add a name', true);
+                var row = { category: cat.value, notes: notes.value.trim() || null, active: act.checked, updated_at: new Date().toISOString() };
+                Object.keys(f).forEach(function (k) { row[k] = f[k].value.trim() || null; });
+                try { if (x.id) await q(sb.from('vendors').update(row).eq('id', x.id)); else await q(sb.from('vendors').insert(row)); m.remove(); DS.toast('Saved'); V.vendors(main); } catch (e) { DS.toast(e.message, true); }
+              } }));
+          }
+          var need = ['Printing', 'Photography', 'Ads management', 'Business listings', 'LLC / legal filings'].filter(function (c) { return !list.some(function (v) { return v.active && v.category === c; }); });
+          main.replaceChildren(h('div', { class: 'row', style: 'justify-content:space-between' }, h('h1', { text: 'Vendors' }), h('button', { class: 'btn', text: 'Add vendor', onclick: function () { form(); } })),
+            h('p', { class: 'muted', text: 'Partners and freelancers who deliver the hand-fulfilled services (printing, photos, ads, listings, LLC filings). Keep one active vendor per service so request-first orders can be quoted quickly.' }),
+            need.length ? h('div', { class: 'note warn', text: 'No active vendor yet for: ' + need.join(', ') + '. Requests for these will need you to find someone before quoting.' }) : null,
+            h('div', { class: 'card' }, table([['Category', function (v) { return v.category; }], ['Name', function (v) { return h('span', {}, h('b', { text: v.name }), v.contact_name ? h('div', { class: 'small muted', text: v.contact_name }) : null); }], ['Contact', function (v) { return [v.email, v.phone].filter(Boolean).join(' · ') || '-'; }], ['Rates', function (v) { return v.rates || '-'; }], ['Turnaround', function (v) { return v.turnaround || '-'; }], ['', function (v) { return v.active ? DS.badge('active') : DS.badge('inactive'); }]], list, form)));
         },
 
         tasks: async function (main) {
@@ -997,6 +1024,8 @@
             var inp = function (name, ph) { var i = h('input', { value: x[name] || '', placeholder: ph || '' }); i.dataset.k = name; return i; };
             var fBiz = inp('business', 'Lone Star Plumbing'), fTrade = inp('trade', 'Plumber'), fCity = inp('city', 'Plano, TX'), fUrl = inp('url', 'https://...'), fImg = inp('image_url', 'https://... screenshot of the home page');
             var fQuote = h('textarea', { rows: 3, placeholder: 'Only words the client actually said or wrote. Leave empty if none.' }); fQuote.value = x.quote || '';
+            var ta = function (name, ph) { var t = h('textarea', { rows: 3, maxlength: 1500, placeholder: ph }); t.value = x[name] || ''; return t; };
+            var fChal = ta('challenge', 'Before: what wasn\'t working (no website, outdated site, no leads from Google...). Facts only.'), fSol = ta('solution', 'What we built: pages, booking, local SEO, Google profile...'), fRes = ta('results', 'Only real, verifiable results (e.g. "8 quote requests in the first month" from their dashboard). Leave empty if none yet.'), fSvc = inp('services', 'Website, Local SEO, Google Business Profile');
             var fBy = inp('quote_by', 'Maria L., owner'), fSort = h('input', { type: 'number', value: x.sort == null ? 100 : x.sort, style: 'max-width:100px' });
             var fPerm = h('input', { type: 'checkbox' }); fPerm.checked = !!x.permission;
             var fPub = h('input', { type: 'checkbox' }); fPub.checked = !!x.published;
@@ -1019,6 +1048,8 @@
               h('div', { class: 'grid g2' }, F('Business name', fBiz), F('Trade', fTrade), F('City', fCity), F('Website link', fUrl)),
               F('Screenshot image link', fImg, 'Optional. Leave empty to show their initial.'),
               F('Client quote', fQuote), h('div', { class: 'grid g2' }, F('Quote by', fBy), F('Order (lower shows first)', fSort)),
+              h('p', { class: 'small muted', style: 'margin:12px 0 4px', text: 'Case study (optional). When these are filled, the entry also gets a case study on websites.datasparktech.com/case-studies.html at the next rebuild.' }),
+              F('Services we provided', fSvc), F('The challenge', fChal), F('What we did', fSol), F('Results', fRes),
               h('label', { class: 'row', style: 'gap:8px;align-items:flex-start;margin-top:8px' }, fPerm, h('span', { class: 'small', text: 'The client said yes to being shown on our website (in writing or by email).' })),
               h('label', { class: 'row', style: 'gap:8px;align-items:center;margin-top:6px' }, fPub, h('span', { class: 'small', text: 'Show it on the website now' }))),
               h('button', { class: 'btn', text: 'Save', onclick: async function () {
@@ -1026,7 +1057,7 @@
                 if (fPub.checked && !fPerm.checked) return DS.toast('Tick the permission box before showing it');
                 var link = function (v) { v = v.trim(); return v ? (/^https:\/\//.test(v) ? v : 'https://' + v.replace(/^http:\/\//, '')) : null; };
                 var row = { business: fBiz.value.trim(), trade: fTrade.value.trim() || null, city: fCity.value.trim() || null, url: link(fUrl.value), image_url: link(fImg.value),
-                  quote: fQuote.value.trim() || null, quote_by: fBy.value.trim() || null, sort: Number(fSort.value) || 100, permission: fPerm.checked, published: fPub.checked && fPerm.checked,
+                  quote: fQuote.value.trim() || null, quote_by: fBy.value.trim() || null, challenge: fChal.value.trim() || null, solution: fSol.value.trim() || null, results: fRes.value.trim() || null, services: fSvc.value.trim() || null, sort: Number(fSort.value) || 100, permission: fPerm.checked, published: fPub.checked && fPerm.checked,
                   client_id: picked.client_id, site_id: picked.site_id, updated_at: new Date().toISOString() };
                 try { if (x.id) await q(sb.from('showcase').update(row).eq('id', x.id)); else await q(sb.from('showcase').insert(row)); m.remove(); DS.toast('Saved'); V.showcase(main); } catch (e) { DS.err(e); }
               } }));
