@@ -47,6 +47,27 @@ def svc_order(slug, items):
   </div>
 </section>'''
 
+def svc_waitlist(label):
+    return f'''<section class="sec" id="order" style="padding-top:0">
+  <div class="wrap narrow">
+    <form class="form svc-ticket" data-topic="Other" data-kind="Waitlist" novalidate>
+      <h2>Join the waitlist</h2>
+      <p class="muted">{label} is coming soon. Leave your details and we&rsquo;ll email you when it&rsquo;s ready. No payment, no obligation.</p>
+      <input type="hidden" name="need" value="{label}">
+      <input type="text" name="_hp" tabindex="-1" autocomplete="off" class="sr-only" aria-hidden="true">
+      <div class="row">
+        <div class="f"><label>Your name<input name="name" required autocomplete="name"></label></div>
+        <div class="f"><label>Email<input name="email" type="email" required autocomplete="email"></label></div>
+        <div class="f"><label>Business name<input name="domain" autocomplete="organization"></label></div>
+        <div class="f"><label>Phone (optional)<input name="phone" type="tel" autocomplete="tel"></label></div>
+      </div>
+      <div class="f"><label>Anything we should know? (optional)<textarea name="message" rows="3" placeholder="Your trade, how many calls you get, current phone setup."></textarea></label></div>
+      <button class="btn btn-primary" type="submit" style="margin-top:14px">Join the waitlist {ARROW}</button>
+      <p class="form-msg" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</section>'''
+
 def svc_request(slug, label):
     # hand-fulfilled services: ask first, then we confirm and send a payment link (no instant checkout)
     return f'''<section class="sec" id="order" style="padding-top:0">
@@ -69,9 +90,9 @@ def svc_request(slug, label):
   </div>
 </section>'''
 
-def svc_page(slug, crumb, h1, lead, title, desc, plans, order_items, incl, faqs, extra='', request=None):
+def svc_page(slug, crumb, h1, lead, title, desc, plans, order_items, incl, faqs, extra='', request=None, waitlist=None):
     incl_html = ''.join(f'<div class="svc-incl reveal"><span class="svc-ico">{icon(k)}</span><div><h3>{h}</h3><p>{p}</p></div></div>' for k, h, p in incl)
-    body = page_hero(crumb, h1, lead, f'<p class="reveal" style="--d:.45s;margin-top:22px"><a href="#order" class="btn btn-primary">{'Request it' if request else 'Order now'} {ARROW}</a> <a href="https://domain.datasparktech.com/contact.html" class="btn btn-glass">Ask a question</a></p>') + f'''
+    body = page_hero(crumb, h1, lead, f'<p class="reveal" style="--d:.45s;margin-top:22px"><a href="#order" class="btn btn-primary">{'Join the waitlist' if waitlist else 'Request it' if request else 'Order now'} {ARROW}</a> <a href="https://domain.datasparktech.com/contact.html" class="btn btn-glass">Ask a question</a></p>') + f'''
 <section class="sec">
   <div class="wrap">
     <div class="sec-head center"><h2>What&rsquo;s included</h2></div>
@@ -85,7 +106,7 @@ def svc_page(slug, crumb, h1, lead, title, desc, plans, order_items, incl, faqs,
     {extra}
   </div>
 </section>
-{svc_request(slug, request) if request else svc_order(slug, order_items)}
+{svc_waitlist(waitlist) if waitlist else svc_request(slug, request) if request else svc_order(slug, order_items)}
 <section class="sec" style="padding-top:0">
   <div class="wrap narrow">
     <div class="sec-head center"><h2>Questions</h2></div>
@@ -98,7 +119,7 @@ def svc_page(slug, crumb, h1, lead, title, desc, plans, order_items, incl, faqs,
 
 SERVICES = [
   ('new-business-starter', 'New business starter', 'Website, domain, email, logo and cards', 'star'),
-  ('ai-receptionist', 'AI receptionist', 'Answers your calls 24/7', 'phone'),
+  ('ai-receptionist', 'AI receptionist', 'Coming soon: join the waitlist', 'phone'),
   ('reviews-reputation', 'Reviews &amp; reputation', 'More 5-star reviews, replies drafted', 'chat'),
   ('social-media-management', 'Social media', '12 posts a month, done for you', 'mega'),
   ('blog-content', 'Blog &amp; content', '2 articles a month on your site', 'doc'),
@@ -177,7 +198,7 @@ svc_page('ai-support', 'AI support assistant', 'Answer every customer, <span cla
  [('What counts as a conversation?', 'One customer chat or email thread, however many messages it has. 300 a month are included; extra conversations are 10&cent; each on your monthly invoice.'),
   ('Can I try it?', 'Yes. Chat with Sparky on our demo <a href="demos/salon/">salon</a> (it books appointments), <a href="demos/restaurant/">restaurant</a> (it checks orders) or <a href="demos/plumbing/">plumber</a>.'),
   ('Will it make things up?', 'It only answers from your website, your answers and your documents. If it doesn&rsquo;t know, it takes the customer&rsquo;s details for you or hands off to a person.'),
-  ('Is this the same as the AI phone receptionist?', 'No. This assistant handles website chat and email. The <a href="ai-receptionist.html">AI phone receptionist</a> answers phone calls.'),
+  ('Is this the same as the AI phone receptionist?', 'No. This assistant handles website chat and email. The <a href="ai-receptionist.html">AI phone receptionist</a> (coming soon) will answer phone calls.'),
   ('Is it included in the Pro plan?', 'Yes. Pro plan websites get the AI support assistant at no extra cost; extra conversations past 300 a month are billed the same way.')],
  extra='<p class="center reveal" style="margin-top:22px"><a class="btn btn-glass" href="demos/salon/">Chat with the demo assistant</a></p>')
 

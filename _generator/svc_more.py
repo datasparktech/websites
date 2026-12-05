@@ -22,11 +22,11 @@ svc_page('new-business-starter', 'New business starter', 'Everything a new busin
   ('What if I don&rsquo;t like the preview?', 'We redo it based on your feedback. If you withdraw before approving the preview, we refund the $99 website part of the bundle; domain and printing costs already incurred are not refundable.')])
 
 # ---- AI phone receptionist ----
-svc_page('ai-receptionist', 'AI receptionist', 'Never miss a call <span class="grad-text">again.</span>',
- 'A local business number with an AI receptionist that answers 24/7, books jobs, takes messages and texts back missed calls. $79 a month.',
- 'AI Phone Receptionist for Small Businesses: $79/month | DataSpark Tech',
- 'An AI receptionist that answers your business calls 24/7, takes messages, sends your booking link and texts back missed calls. Local number included, $79/month.',
- [svc_plan('receptionist', 'AI receptionist', 79, '/month', 'Cancel any time. 200 AI call minutes a month included.', ['Local business phone number', 'Answers calls 24/7 in a natural voice', 'Knows your services, hours and prices', 'Takes messages and texts your booking link', 'Missed-call text-back', 'Forwards urgent calls to your cell', 'Call summary by email after every call'], hot=True)],
+svc_page('ai-receptionist', 'AI receptionist (coming soon)', 'Never miss a call <span class="grad-text">again.</span>',
+ 'Coming soon: a local business number with an AI receptionist that answers 24/7, takes messages and texts back missed calls. Join the waitlist and we&rsquo;ll let you know when it launches.',
+ 'AI Phone Receptionist for Small Businesses (Coming Soon) | DataSpark Tech',
+ 'An AI receptionist that answers your business calls 24/7, takes messages, sends your booking link and texts back missed calls. Coming soon: join the waitlist.',
+ [svc_plan('receptionist', 'AI receptionist', 79, '/month', 'Planned price. Coming soon: join the waitlist below.', ['Local business phone number', 'Answers calls 24/7 in a natural voice', 'Knows your services, hours and prices', 'Takes messages and texts your booking link', 'Missed-call text-back', 'Forwards urgent calls to your cell', 'Call summary by email after every call'], hot=True, cta='Join the waitlist')],
  [('receptionist', 'AI phone receptionist: $79/month')],
  [('phone', 'Answers every call', 'Day, night and weekends. Callers get a friendly answer instead of voicemail, and you get the lead.'),
   ('chat', 'Knows your business', 'We train it on your services, prices, service area, hours and common questions from your website.'),
@@ -37,8 +37,8 @@ svc_page('ai-receptionist', 'AI receptionist', 'Never miss a call <span class="g
  [('Can I keep my current number?', 'Yes. Forward your existing number to the new one (when busy, after hours, or always), or we can port your number over.'),
   ('What happens after 200 minutes?', 'Extra minutes are 20&cent; each. Most small businesses use well under 200 minutes a month. We let you know before you go over.'),
   ('Will callers know it&rsquo;s AI?', 'Yes. It introduces itself as your virtual assistant. Callers can ask for you at any time and it will forward the call or take a message.'),
-  ('How long does setup take?', 'About 3 business days after we get your services, hours and the cell number for urgent calls.'),
-  ('Can I cancel?', 'Yes, any time, effective at the end of the month you have paid for.')])
+  ('When will it launch?', 'We are finishing setup now. Join the waitlist and we will email you as soon as it is ready. Joining is free and there is no obligation.'),
+  ('Can I cancel?', 'Yes, any time, effective at the end of the month you have paid for.')], waitlist='The AI phone receptionist')
 
 # ---- Reviews & reputation ----
 svc_page('reviews-reputation', 'Reviews &amp; reputation', 'More 5-star reviews, <span class="grad-text">on autopilot.</span>',

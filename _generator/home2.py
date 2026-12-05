@@ -14,7 +14,7 @@ SERVICES_RING = [
     ('pin', 'Google Business Profile', 'A profile that wins the map pack.', f'{PS("gbp_mgmt")}/mo', 'google-business-profile-management.html'),
     ('cal', 'Online booking', 'Customers book themselves, day or night.', f'{PS("booking")}/mo', 'online-booking.html'),
     ('card', 'Online store', 'Sell products with secure checkout.', f'from {PS("store_build")}', 'online-store.html'),
-    ('chat', 'AI chat & phone receptionist', 'Answers every visitor and caller, 24/7.', f'from {PS("assistant")}/mo', 'ai-receptionist.html'),
+    ('chat', 'AI chat assistant', 'Answers every website visitor, 24/7.', f'from {PS("assistant")}/mo', 'ai-support.html'),
     ('star', 'Reviews & reputation', 'More 5-star reviews, faster replies.', f'{PS("reputation")}/mo', 'reviews-reputation.html'),
     ('camera', 'Social media', 'Fresh posts that look like your brand.', f'{PS("social")}/mo', 'social-media-management.html'),
     ('mega', 'Ads management', 'Google and Facebook ads that pay off.', f'{PS("ads_mgmt")}/mo', 'ads-management.html'),
