@@ -1,11 +1,30 @@
 // Public form intake: DataSpark website forms -> CRM leads, client websites -> client lead inbox.
-// Spam protection: honeypot field, size limits, and max 8 submissions per IP per 10 minutes.
+// Spam protection: honeypot field, size limits, max 8 submissions per IP per 10 minutes,
+// 10-minute duplicate check per email and form, and a random-text / too-fast bot filter (stored as lost, no ack email).
 import { admin, cors, json } from "./mini.ts";
 
 const s = (v: unknown, n = 300) => (typeof v === "string" ? v.trim().slice(0, n) : null) || null;
 const SOURCES = ["preview_form", "contact", "audit", "call", "chat", "referral", "free_site"];
 const FREE_TOTAL = 10; // free custom websites offer (portfolio launch)
 const FREE_TAKEN = ["preview_building", "preview_sent", "approved", "won"];
+
+
+// ---------- spam checks ----------
+// Bot strings look like "iJXHwqqqhnPktmBNFFDTKD": one long run of letters with many case flips and no spaces.
+function gibberish(t: string | null) {
+  if (!t) return false;
+  return t.split(/[\s\]\[:,.]+/).some((w) => {
+    if (w.length < 12 || !/^[A-Za-z]+$/.test(w)) return false;
+    const flips = (w.match(/[a-z][A-Z]|[A-Z][a-z]/g) || []).length;
+    return flips >= 5;
+  });
+}
+function looksLikeSpam(b: any) {
+  const msg = typeof b.message === "string" ? b.message.replace(/^\[[^\]]*\]\s*/, "") : null; // drop our "[Software project: …]" prefix
+  if (gibberish(s(b.name, 120)) || gibberish(msg) || gibberish(s(b.business, 160))) return "random text";
+  if (typeof b._t === "number" && b._t > 0 && b._t < 2500) return "submitted too fast";
+  return null;
+}
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 const TOPICS = ["General question", "Domain", "Transfer", "Transfer a domain", "Business email", "Hosting", "Website", "Billing", "Premium domain quote", "Connect my domain", "Logo or Google profile", "Online store", "Booking", "Local SEO", "Google Business Profile", "Branding", "Website care", "Site move", "Reseller program", "Site is down (urgent)", "Other"];
@@ -148,6 +167,17 @@ Deno.serve(async (req) => {
 
   const source = SOURCES.includes(b.source) ? b.source : "contact";
   if (!email && !phone) return json({ error: "Please add an email or phone number." }, 400);
+  // Same person, same form, within 10 minutes (double clicks, bots re-posting): keep the first one only.
+  if (email) {
+    const { data: dup } = await db.from("leads").select("id").ilike("email", email).eq("source", source).gte("created_at", since).limit(1);
+    if (dup && dup.length) return json({ ok: true });
+  }
+  // Obvious bot submissions are kept out of the pipeline and get no acknowledgment email.
+  const spam = looksLikeSpam(b);
+  if (spam) {
+    await db.from("leads").insert({ source, stage: "lost", lost_reason: "spam (auto): " + spam, name: s(b.name, 120), business: s(b.business, 160), email, phone, message: s(b.message, 2000), details: { ...details, spam: true, ip } });
+    return json({ ok: true });
+  }
   const { data: lead, error } = await db.from("leads").insert({
     source, name: s(b.name, 120), business: s(b.business, 160), email, phone, website: s(b.website, 300),
     industry: s(b.industry, 80), city: s(b.city, 80), message: s(b.message, 5000), details,
