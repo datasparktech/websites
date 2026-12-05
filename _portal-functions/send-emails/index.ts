@@ -122,6 +122,10 @@ function build(kind: string, d: any): Mail | null {
         facts: [...items, ...(Number(d.tax) ? [["Subtotal", money(d.subtotal)], [`Tax (${esc(d.tax_rate)}%)`, money(d.tax)]] as [string, string][] : []), ["<b>Total</b>", `<b>${money(d.total)}</b>`]],
         button: pay ? ["Pay online", esc(pay)] : undefined };
     }
+    case "order_update": return { subject: `Update on your ${String(d.service || "order").slice(0, 80)}: ${String(d.step || "").slice(0, 60)}`, title: "Your order moved forward",
+      lines: [`Good news: your <b>${esc(d.service || "order")}</b> is now at <b>${esc(d.step || "the next step")}</b> (step ${esc(d.n || "")} of ${esc(d.total || 4)}).`, ...(d.note ? paras(d.note) : []), "You can follow every step in your portal under Add services."],
+      facts: (d.steps || []).map((x: string, i: number) => [i < Number(d.n || 0) ? "✓" : String(i + 1), i + 1 === Number(d.n || 0) ? `<b>${esc(x)}</b>` : esc(x)]) as [string, string][],
+      button: ["See my order", PORTAL + "#services"] };
     case "request_reply": return { subject: `Re: ${String(d.subject || "your request").slice(0, 120)}`, title: "We replied to your request",
       lines: [`<b>${esc(d.subject || "Your request")}</b>`, ...paras(d.body), "You can reply or see the whole conversation in your portal under Requests & support."],
       button: ["Open my requests", PORTAL + "#requests"] };

@@ -136,7 +136,7 @@
       }
       var hash0 = (location.hash || '').slice(1).split('/');
       var nav = DS.shell(root, prof, [
-        { group: 'Work' }, { id: 'today', label: 'Today' }, { id: 'support', label: 'Support inbox' }, { id: 'approvals', label: 'Approvals' }, { id: 'edits', label: 'Content edits' }, { id: 'tasks', label: 'Tasks' }, { id: 'calendar', label: 'Calendar' },
+        { group: 'Work' }, { id: 'today', label: 'Today' }, { id: 'support', label: 'Support inbox' }, { id: 'approvals', label: 'Approvals' }, { id: 'edits', label: 'Content edits' }, { id: 'orders', label: 'Service orders' }, { id: 'tasks', label: 'Tasks' }, { id: 'calendar', label: 'Calendar' },
         { group: 'Sales' }, { id: 'dash', label: 'Dashboard' }, { id: 'business', label: 'Business numbers' }, { id: 'leads', label: 'Leads' }, { id: 'sales', label: 'Sales assistant' }, { id: 'quotes', label: 'Quotes' }, { id: 'offers', label: 'Special offers' }, { id: 'referrals', label: 'Referrals' }, { id: 'partners', label: 'Partners' },
         { group: 'Clients' }, { id: 'clients', label: 'Clients' }, { id: 'domains', label: 'Domains' }, { id: 'hosting', label: 'Hosting' }, { id: 'reviews', label: 'Reviews' }, { id: 'showcase', label: 'Showcase' }, { id: 'phones', label: 'Phone lines' }, { id: 'addons', label: 'Add-ons' }, { id: 'blog', label: 'Blog' },
         { group: 'Money' }, { id: 'invoices', label: 'Invoices' }, { id: 'payments', label: 'Payments' }, { id: 'expenses', label: 'Expenses' }, { id: 'time', label: 'Time' }, { id: 'reports', label: 'Reports' }, { id: 'prices', label: 'Prices' }, { id: 'accounting', label: 'Sales tax & books' },
@@ -436,6 +436,43 @@
         },
 
         // ================= TASKS =================
+        // ================= SERVICE ORDERS (step-by-step progress the client sees; each step forward emails them) =================
+        orders: async function (main) {
+          var rows = await q(sb.from('service_orders').select('*, clients(business_name,email)').in('status', ['paid', 'included', 'active']).order('created_at', { ascending: false }).limit(300));
+          var STEPS = function (item) {
+            if (['listings', 'gbp', 'gbp_care', 'gbp_mgmt'].indexOf(item) >= 0) return ['Order received', 'Details collected', 'Listings being updated', 'Live and monitored'];
+            if (item === 'ads_mgmt') return ['Order received', 'Kickoff and ad account access', 'Campaigns being built', 'Ads live'];
+            if (['social', 'content', 'seo', 'reputation'].indexOf(item) >= 0) return ['Order received', 'Details collected', 'First batch being prepared', 'Running monthly'];
+            if (['logo', 'brand_starter', 'branding'].indexOf(item) >= 0) return ['Order received', 'Details collected', 'Concepts being designed', 'Files delivered'];
+            if (['ada_audit', 'migration', 'workspace_setup', 'm365_setup'].indexOf(item) >= 0) return ['Order received', 'Access and details collected', 'Work in progress', 'Done'];
+            return ['Order received', 'Details collected', 'Work in progress', 'Delivered'];
+          };
+          var open = rows.filter(function (o) { return (o.progress || 0) < 4; });
+          main.replaceChildren(h('h1', { text: 'Service orders' }),
+            h('p', { class: 'muted', text: 'Move each paid order forward as you work. The client sees the steps in their portal, and every step forward emails them (with your note, if you add one).' }),
+            h('div', { class: 'card' }, h('h2', { text: 'In progress (' + open.length + ')' }), table([
+              ['Client', function (o) { return h('span', {}, h('b', { text: (o.clients && o.clients.business_name) || '-' }), h('div', { class: 'small muted', text: (o.clients && o.clients.email) || '' })); }],
+              ['Service', function (o) { return h('span', {}, h('span', { text: o.name || o.item }), o.ticket_ref ? h('div', { class: 'small muted', text: 'Ticket ' + o.ticket_ref }) : null); }],
+              ['Paid', function (o) { return DS.date(o.paid_at || o.created_at); }],
+              ['Step', function (o) { var st = STEPS(o.item), p = o.progress || 1; return h('span', {}, h('b', { text: p + '/4 ' }), h('span', { text: st[p - 1] || '' }), o.progress_at ? h('div', { class: 'small muted', text: 'since ' + DS.when(o.progress_at) }) : null); }],
+              ['', function (o) {
+                var st = STEPS(o.item), p = o.progress || 1;
+                if (p >= 4) return h('span', { class: 'badge ok', text: 'Done' });
+                return h('button', { class: 'btn sm', text: 'Next: ' + st[p], onclick: function () {
+                  var note = h('textarea', { rows: 3, maxlength: 600, placeholder: 'Optional note for the client, e.g. "We have your logo and photos; your listings go live this week."' });
+                  var m = DS.modal('Move ' + (o.name || o.item) + ' to "' + st[p] + '"', h('div', {}, h('p', { class: 'muted', text: 'The client gets an email: step ' + (p + 1) + ' of 4.' }), note), h('button', { class: 'btn', text: 'Move forward and email client', onclick: async function () {
+                    try { await q(sb.from('service_orders').update({ progress: p + 1, progress_note: note.value.trim() || null, status: p + 1 >= 4 && o.recurring ? 'active' : o.status }).eq('id', o.id)); m.remove(); DS.toast('Moved forward. Client emailed.'); V.orders(main); } catch (e) { DS.toast(e.message, true); }
+                  } }));
+                } });
+              }]
+            ], open)),
+            h('div', { class: 'card' }, h('h2', { text: 'Done (' + (rows.length - open.length) + ')' }), table([
+              ['Client', function (o) { return (o.clients && o.clients.business_name) || '-'; }],
+              ['Service', function (o) { return o.name || o.item; }],
+              ['Finished', function (o) { return DS.when(o.progress_at); }]
+            ], rows.filter(function (o) { return (o.progress || 0) >= 4; }))));
+        },
+
         tasks: async function (main) {
           var list = await q(sb.from('tasks').select('*, clients(business_name)').order('status').order('due_date', { nullsFirst: false }).limit(500));
           var filter = 'open';

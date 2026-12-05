@@ -804,6 +804,23 @@
           var groups = {}; cat.items.forEach(function (it) { (groups[it.group] = groups[it.group] || []).push(it); });
           var GROUP_TITLE = { Grow: 'Get more customers', Website: 'Website add-ons', Brand: 'Logo & branding', Email: 'Business email' };
 
+          // step-by-step progress for paid services (same steps as public.service_order_steps)
+          function svcSteps(item) {
+            if (['listings', 'gbp', 'gbp_care', 'gbp_mgmt'].indexOf(item) >= 0) return ['Order received', 'Details collected', 'Listings being updated', 'Live and monitored'];
+            if (item === 'ads_mgmt') return ['Order received', 'Kickoff and ad account access', 'Campaigns being built', 'Ads live'];
+            if (['social', 'content', 'seo', 'reputation'].indexOf(item) >= 0) return ['Order received', 'Details collected', 'First batch being prepared', 'Running monthly'];
+            if (['logo', 'brand_starter', 'branding'].indexOf(item) >= 0) return ['Order received', 'Details collected', 'Concepts being designed', 'Files delivered'];
+            if (['ada_audit', 'migration', 'workspace_setup', 'm365_setup'].indexOf(item) >= 0) return ['Order received', 'Access and details collected', 'Work in progress', 'Done'];
+            return ['Order received', 'Details collected', 'Work in progress', 'Delivered'];
+          }
+          function svcTracker(o) {
+            if (!o.progress || o.status === 'cancelled' || o.status === 'pending') return null;
+            var st = svcSteps(o.item);
+            return h('div', { class: 'tracker', style: 'margin-top:8px' }, st.map(function (x, i) {
+              var done = i < o.progress, now = i === o.progress - 1 && o.progress < st.length;
+              return h('div', { class: 'step' + (done ? ' done' : '') + (now ? ' now' : '') }, h('i', { text: done ? '✓' : String(i + 1) }), h('span', { text: x }));
+            }), o.progress_note ? h('p', { class: 'small muted', style: 'margin:6px 0 0', text: o.progress_note }) : null);
+          }
           function order(it) {
             if (!canPay) return DS.toast('Only the account owner can add paid services. Ask them, or open a request.', true);
             var form = h('form', {});
@@ -897,7 +914,7 @@
 
           main.replaceChildren(head('Add services', 'Add to your plan in a few clicks. You pay on a secure checkout page and come right back here.'),
             mine.length ? h('div', { class: 'card' }, h('h2', { text: 'Your orders' }), h('table', {}, h('tr', {}, h('th', { text: 'Service' }), h('th', { text: 'Status' }), h('th', { text: 'Ordered' })),
-              mine.map(function (o) { var s = ST[o.status] || ['muted', o.status]; var it0 = o.intake || {}; if (it0.cancel_at && ['paid', 'active', 'included'].indexOf(o.status) >= 0) s = ['warn', 'Cancelled, ends ' + DS.date(it0.cancel_at)]; else if (o.status === 'cancelled' && it0.provisioned_at) s = ['muted', 'Ended' + (it0.deprovisioned_at ? ' ' + DS.date(it0.deprovisioned_at) : '')]; return h('tr', {}, h('td', {}, h('b', { text: o.name }), o.ticket_ref ? h('div', { class: 'small muted', text: 'Ref ' + o.ticket_ref }) : null), h('td', {}, h('span', { class: 'badge ' + s[0], text: s[1] }), (['ordering', 'online_store', 'assistant'].indexOf(o.item) >= 0 && ['paid', 'active'].indexOf(o.status) >= 0 && o.stripe_subscription_id && canPay) ? h('div', {}, h('button', { class: 'btn ghost sm', style: 'margin-top:6px', text: it0.cancel_at ? 'Keep it' : 'Cancel', onclick: async function (e) { if (!it0.cancel_at && !confirm('Cancel ' + o.name + '? It stays on until the end of the month you paid for, then switches off. Your settings and data are kept if you come back.')) return; e.target.disabled = true; try { var r = await fn('addon-provision', { action: it0.cancel_at ? 'client_resume' : 'client_cancel', order_id: o.id }); DS.toast(r.cancel_at ? 'Cancelled. It stays on until ' + DS.date(r.cancel_at) + '.' : 'Great, it stays on.'); VIEWS.services(main); } catch (x) { DS.toast(x.message, true); e.target.disabled = false; } } })) : null), h('td', { text: DS.date(o.created_at) })); }))) : null,
+              mine.map(function (o) { var s = ST[o.status] || ['muted', o.status]; var it0 = o.intake || {}; if (it0.cancel_at && ['paid', 'active', 'included'].indexOf(o.status) >= 0) s = ['warn', 'Cancelled, ends ' + DS.date(it0.cancel_at)]; else if (o.status === 'cancelled' && it0.provisioned_at) s = ['muted', 'Ended' + (it0.deprovisioned_at ? ' ' + DS.date(it0.deprovisioned_at) : '')]; return h('tr', {}, h('td', {}, h('b', { text: o.name }), o.ticket_ref ? h('div', { class: 'small muted', text: 'Ref ' + o.ticket_ref }) : null, svcTracker(o)), h('td', {}, h('span', { class: 'badge ' + s[0], text: s[1] }), (['ordering', 'online_store', 'assistant'].indexOf(o.item) >= 0 && ['paid', 'active'].indexOf(o.status) >= 0 && o.stripe_subscription_id && canPay) ? h('div', {}, h('button', { class: 'btn ghost sm', style: 'margin-top:6px', text: it0.cancel_at ? 'Keep it' : 'Cancel', onclick: async function (e) { if (!it0.cancel_at && !confirm('Cancel ' + o.name + '? It stays on until the end of the month you paid for, then switches off. Your settings and data are kept if you come back.')) return; e.target.disabled = true; try { var r = await fn('addon-provision', { action: it0.cancel_at ? 'client_resume' : 'client_cancel', order_id: o.id }); DS.toast(r.cancel_at ? 'Cancelled. It stays on until ' + DS.date(r.cancel_at) + '.' : 'Great, it stays on.'); VIEWS.services(main); } catch (x) { DS.toast(x.message, true); e.target.disabled = false; } } })) : null), h('td', { text: DS.date(o.created_at) })); }))) : null,
             canPay ? null : h('div', { class: 'card' }, h('p', { class: 'muted', text: 'You can browse services here. Only the account owner can add paid services.' })),
             cards, hosting, domains);
           openItem = openItem || window.__dsOpen; window.__dsOpen = null;
