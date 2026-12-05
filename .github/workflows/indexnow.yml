@@ -1,0 +1,61 @@
+# Tells Bing, Yandex, Seznam, Naver and other IndexNow search engines about changed pages.
+# Runs after every push to main (and after the scheduled rebuild commits), waits for
+# GitHub Pages to publish, then submits the changed pages that are listed in sitemap.xml.
+# The key file f7ba54b08630d7d715cac680c66a4091.txt at the site root proves we own the host.
+name: IndexNow
+
+on:
+  push:
+    branches: [main]
+    paths: ["**.html", "sitemap.xml"]
+  workflow_run:
+    workflows: ["Rebuild site"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      all:
+        description: "Submit every URL in sitemap.xml"
+        type: boolean
+        default: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Submit changed pages
+        env:
+          KEY: f7ba54b08630d7d715cac680c66a4091
+          ALL: ${{ inputs.all }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          sleep 90
+          python3 - <<'PY'
+          import json, os, re, subprocess, urllib.request
+          sm = open('sitemap.xml').read()
+          urls = re.findall(r'<loc>([^<]+)</loc>', sm)
+          host = re.match(r'https://([^/]+)/', urls[0]).group(1)
+          if os.environ.get('ALL') == 'true':
+              pick = urls
+          else:
+              base = os.environ.get('BEFORE') or ''
+              if not base or set(base) == {'0'}: base = 'HEAD~1'
+              try:
+                  files = subprocess.check_output(['git', 'diff', '--name-only', base, 'HEAD'], text=True).split()
+              except subprocess.CalledProcessError:
+                  files = subprocess.check_output(['git', 'diff', '--name-only', 'HEAD~1', 'HEAD'], text=True).split()
+              changed = set()
+              for f in files:
+                  if not f.endswith('.html'): continue
+                  p = f[:-10] if f.endswith('index.html') else f
+                  changed.add(f'https://{host}/{p}')
+              pick = [u for u in urls if u in changed]
+          if not pick:
+              print('No sitemap pages changed'); raise SystemExit
+          body = json.dumps({'host': host, 'key': os.environ['KEY'], 'keyLocation': f"https://{host}/{os.environ['KEY']}.txt", 'urlList': pick[:10000]}).encode()
+          req = urllib.request.Request('https://api.indexnow.org/indexnow', body, {'Content-Type': 'application/json; charset=utf-8'})
+          with urllib.request.urlopen(req, timeout=30) as r:
+              print('IndexNow', r.status, len(pick), 'URLs'); print('\n'.join(pick))
+          PY
