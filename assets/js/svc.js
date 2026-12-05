@@ -6,7 +6,7 @@
   var buy = document.querySelector('.svc-buy');
   document.querySelectorAll('[data-pick]').forEach(function (b) {
     b.addEventListener('click', function () {
-      if (!buy) return;
+      if (!buy) { var tk = document.querySelector('.svc-ticket'); if (!tk) return; document.getElementById('order').scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(function () { tk.querySelector('input[name=name]').focus({ preventScroll: true }); }, 500); return; }
       var r = buy.querySelector('input[name=svc_item][value="' + b.dataset.pick + '"]'); if (r) r.checked = true;
       document.getElementById('order').scrollIntoView({ behavior: 'smooth', block: 'start' });
       setTimeout(function () { buy.querySelector('input[name=biz]').focus({ preventScroll: true }); }, 500);

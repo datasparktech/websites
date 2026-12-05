@@ -93,7 +93,7 @@ svc_page('business-listings', 'Business listings', 'The same correct details, <s
  'We keep your name, address, phone and hours correct on Yelp, Apple Maps, Bing, Facebook and other major directories. $29 a month.',
  'Business Listings Management (Yelp, Apple Maps, Bing): $29/month | DataSpark Tech',
  'Business listings management for $29/month: we claim and update your Yelp, Apple Maps, Bing, Facebook, Nextdoor and other directory listings and keep them consistent.',
- [svc_plan('listings', 'Listings sync', 29, '/month', 'Cancel any time', ['Yelp, Apple Business Connect, Bing Places', 'Facebook, Nextdoor, Yellow Pages, BBB', 'Duplicates found and cleaned up', 'Hours and holiday updates', 'Monthly consistency check'], hot=True)],
+ [svc_plan('listings', 'Listings sync', 29, '/month', 'Cancel any time. Billed after we confirm.', ['Yelp, Apple Business Connect, Bing Places', 'Facebook, Nextdoor, Yellow Pages, BBB', 'Duplicates found and cleaned up', 'Hours and holiday updates', 'Monthly consistency check'], hot=True, cta='Request it')],
  [('listings', 'Business listings sync: $29/month')],
  [('pin', 'Claimed and correct', 'We claim or update your listings so your name, address, phone, hours and categories match your website.'),
   ('search', 'Trusted by Google', 'Consistent details across the web help Google trust your business and show it in local results.'),
@@ -101,14 +101,14 @@ svc_page('business-listings', 'Business listings', 'The same correct details, <s
   ('cal', 'Kept up to date', 'New hours, a new phone number or holiday closures: tell us once and we update everywhere.')],
  [('Which sites do you cover?', 'The major ones customers and search engines use: Google (matched to your profile), Yelp, Apple Business Connect, Bing Places, Facebook, Nextdoor, Yellow Pages and BBB, plus others relevant to your trade.'),
   ('Do I need to verify anything?', 'Some sites send a code by phone, text or mail to the business. We tell you when one is on its way.'),
-  ('What if I cancel?', 'Your listings stay as they are, and they remain yours.')])
+  ('What if I cancel?', 'Your listings stay as they are, and they remain yours.')], request='business listings sync')
 
 # ---- Ads management ----
 svc_page('ads-management', 'Ads management', 'Ads that bring <span class="grad-text">calls, not just clicks.</span>',
  'We set up and run Google and Facebook ads for your services and area, track calls and forms, and report in plain English. $199 a month plus your ad budget.',
  'Google &amp; Facebook Ads Management for Small Businesses: $199/month | DataSpark Tech',
  'Google Ads and Facebook ads management for local businesses: setup, call and form tracking, weekly tuning and monthly reports for $199/month plus ad spend.',
- [svc_plan('ads_mgmt', 'Ads management', 199, '/month', 'Plus your ad budget, paid directly to Google or Meta', ['Setup and tracking included', 'Google Search and Local ads', 'Facebook and Instagram ads', 'Call and form tracking', 'Weekly tuning', 'Monthly report: spend, calls, cost per lead'], hot=True)],
+ [svc_plan('ads_mgmt', 'Ads management', 199, '/month', 'Plus your ad budget, paid directly to Google or Meta. Billed after we confirm.', ['Setup and tracking included', 'Google Search and Local ads', 'Facebook and Instagram ads', 'Call and form tracking', 'Weekly tuning', 'Monthly report: spend, calls, cost per lead'], hot=True, cta='Request it')],
  [('ads_mgmt', 'Ads management: $199/month plus ad budget')],
  [('search', 'Show up when they search', 'Google ads for the services people search in your area, like &ldquo;emergency plumber near me&rdquo;.'),
   ('mega', 'Reach locals on social', 'Facebook and Instagram ads with offers and real photos, aimed at your service area.'),
@@ -117,7 +117,7 @@ svc_page('ads-management', 'Ads management', 'Ads that bring <span class="grad-t
  [('How much should I spend on ads?', 'We suggest starting with at least $300/month in ad spend for most local services. You set the budget and can change it any time.'),
   ('Who pays Google and Facebook?', 'You do, directly, with your own card on your own ad accounts. That way the accounts and their history are always yours.'),
   ('Is there a contract?', 'No long contract. Cancel with 30 days&rsquo; notice. We recommend giving new campaigns at least 2 to 3 months.'),
-  ('Do you guarantee results?', 'No one can honestly guarantee ad results. We guarantee careful work and clear, honest reporting.')])
+  ('Do you guarantee results?', 'No one can honestly guarantee ad results. We guarantee careful work and clear, honest reporting.')], request='ads management')
 
 # ---- Website accessibility ----
 svc_page('website-accessibility', 'Accessibility', 'A website <span class="grad-text">everyone can use.</span>',

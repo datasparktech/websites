@@ -47,9 +47,31 @@ def svc_order(slug, items):
   </div>
 </section>'''
 
-def svc_page(slug, crumb, h1, lead, title, desc, plans, order_items, incl, faqs, extra=''):
+def svc_request(slug, label):
+    # hand-fulfilled services: ask first, then we confirm and send a payment link (no instant checkout)
+    return f'''<section class="sec" id="order" style="padding-top:0">
+  <div class="wrap narrow">
+    <form class="form svc-ticket" data-topic="Other" data-kind="Service request" novalidate>
+      <h2>Request {label}</h2>
+      <input type="hidden" name="need" value="{label}">
+      <input type="text" name="_hp" tabindex="-1" autocomplete="off" class="sr-only" aria-hidden="true">
+      <div class="row">
+        <div class="f"><label>Your name<input name="name" required autocomplete="name"></label></div>
+        <div class="f"><label>Email<input name="email" type="email" required autocomplete="email"></label></div>
+        <div class="f"><label>Business name<input name="domain" required autocomplete="organization"></label></div>
+        <div class="f"><label>Phone (optional)<input name="phone" type="tel" autocomplete="tel"></label></div>
+      </div>
+      <div class="f"><label>Tell us about your business<textarea name="message" rows="4" required placeholder="Your website, city, and anything that helps us get started."></textarea></label></div>
+      <button class="btn btn-primary" type="submit" style="margin-top:14px">Send request {ARROW}</button>
+      <p class="form-msg" role="status" aria-live="polite"></p>
+      <p class="small muted">We reply within 1 business day to confirm the details. You only pay once we&rsquo;ve confirmed, by a secure payment link. Nothing is charged today.</p>
+    </form>
+  </div>
+</section>'''
+
+def svc_page(slug, crumb, h1, lead, title, desc, plans, order_items, incl, faqs, extra='', request=None):
     incl_html = ''.join(f'<div class="svc-incl reveal"><span class="svc-ico">{icon(k)}</span><div><h3>{h}</h3><p>{p}</p></div></div>' for k, h, p in incl)
-    body = page_hero(crumb, h1, lead, f'<p class="reveal" style="--d:.45s;margin-top:22px"><a href="#order" class="btn btn-primary">Order now {ARROW}</a> <a href="https://domain.datasparktech.com/contact.html" class="btn btn-glass">Ask a question</a></p>') + f'''
+    body = page_hero(crumb, h1, lead, f'<p class="reveal" style="--d:.45s;margin-top:22px"><a href="#order" class="btn btn-primary">{'Request it' if request else 'Order now'} {ARROW}</a> <a href="https://domain.datasparktech.com/contact.html" class="btn btn-glass">Ask a question</a></p>') + f'''
 <section class="sec">
   <div class="wrap">
     <div class="sec-head center"><h2>What&rsquo;s included</h2></div>
@@ -63,7 +85,7 @@ def svc_page(slug, crumb, h1, lead, title, desc, plans, order_items, incl, faqs,
     {extra}
   </div>
 </section>
-{svc_order(slug, order_items)}
+{svc_request(slug, request) if request else svc_order(slug, order_items)}
 <section class="sec" style="padding-top:0">
   <div class="wrap narrow">
     <div class="sec-head center"><h2>Questions</h2></div>
