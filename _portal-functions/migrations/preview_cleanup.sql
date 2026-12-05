@@ -54,7 +54,8 @@ as $$
               when s.paid_in_full or s.stripe_subscription_id is not null then 'paid'
               when exists (select 1 from public.leads l where l.client_id = s.client_id and l.details->>'replied' = 'true') then coalesce(b.kind, 'replied to an email')
               else b.kind end,
-         s.preview_keep_until, s.preview_warned_at
+         -- an open special offer (e.g. the $49.99 launch offer, 30 days) keeps the preview until the offer ends
+         greatest(s.preview_keep_until, (select (max(o.valid_until) + 1)::timestamptz from public.offers o where o.client_id = s.client_id and o.status = 'sent' and o.valid_until >= current_date)), s.preview_warned_at
   from s left join best b on b.id = s.id;
 $$;
 revoke all on function public.preview_cleanup_candidates() from public, anon, authenticated;

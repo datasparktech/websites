@@ -33,7 +33,7 @@
 
   call({ action: 'offer_get', token: token }).then(function (j) {
     if (!j.ok) { $('of-title').textContent = 'Offer not available'; return say(j.error || 'This offer link is not valid.', true); }
-    var o = j.offer, tax = o.tax || 0.066, per = o.every ? '/' + o.every : ' one-time';
+    var o = j.offer, tax = typeof o.tax === 'number' ? o.tax : 0.066, per = o.every ? '/' + o.every : ' one-time';
     $('of-title').textContent = o.title;
     $('of-biz').textContent = o.business ? 'Prepared for ' + o.business : '';
     if (o.status === 'paid') return thanks();
@@ -43,12 +43,18 @@
     var terms = [];
     var promo = o.every && o.special_months && o.list_price && o.list_price > o.price;
     if (!promo && o.list_price && o.list_price > o.price) terms.push('Regular price ' + fmt(o.list_price).replace('.00', '') + per + '.');
-    if (promo) terms.push('Special price for the first ' + o.special_months + ' month' + (o.special_months > 1 ? 's' : '') + ', then ' + fmt(o.list_price).replace('.00', '') + per + ' plus tax. Cancel any time.');
+    if (promo) terms.push('Special price for the first ' + o.special_months + ' month' + (o.special_months > 1 ? 's' : '') + ', then ' + fmt(o.list_price).replace('.00', '') + per + (tax ? ' plus tax' : '') + '. Cancel any time.');
     else if (o.every) terms.push('Billed every ' + o.every + ' at this price. Cancel any time.');
     if (o.valid_until) terms.push('Offer valid until ' + o.valid_until + '.');
     $('of-terms').textContent = terms.join(' ');
     var t = r2(o.price * tax);
     $('of-line').textContent = o.title; $('of-sub').textContent = fmt(o.price); $('of-tax').textContent = fmt(t);
+    if (!tax) $('of-tax').parentNode.hidden = true;
+    if (o.email_addon_price) {
+      var lab = document.createElement('label'); lab.className = 'agree'; lab.style.marginBottom = '6px';
+      lab.innerHTML = '<input type="checkbox" id="of-email"><span><b>Add a business email</b> (you@yourbusiness.com) for ' + fmt(o.email_addon_price).replace('.00', '') + '/month. Billed monthly from today; cancel any time.</span>';
+      $('of-agree').parentNode.parentNode.insertBefore(lab, $('of-agree').parentNode);
+    }
     $('of-totlab').textContent = o.every ? 'Total per ' + o.every : 'Total today'; $('of-tot').textContent = fmt(r2(o.price + t));
     $('of-desc').textContent = o.description || '';
     $('of-pay').textContent = 'Pay ' + fmt(r2(o.price + t)) + ' securely';
@@ -59,7 +65,7 @@
   $('of-pay').addEventListener('click', function () {
     if (!$('of-agree').checked) return say('Please accept the terms first.', true);
     var b = this, old = b.textContent; b.disabled = true; b.textContent = 'Opening secure checkout…'; say('');
-    call({ action: 'offer_checkout', token: token, agree: true }).then(function (j) {
+    call({ action: 'offer_checkout', token: token, agree: true, email_addon: !!($('of-email') && $('of-email').checked) }).then(function (j) {
       if (!j.url) throw new Error(j.error || 'Checkout could not be started.');
       location.href = j.url;
     }).catch(function (e) { b.disabled = false; b.textContent = old; say(e.message + ' No money was taken.', true); });

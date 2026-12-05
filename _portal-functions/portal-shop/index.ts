@@ -16,6 +16,10 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const money = (n: number) => "$" + n.toFixed(2);
+// Website Launch Package: domain + hosting, sold without sales tax (same as domains and hosting); optional $5/mo business email
+const NO_TAX = new Set(["launch"]);
+const taxFor = (item: unknown) => NO_TAX.has(String(item || "")) ? 0 : TAX;
+const LAUNCH = { price: 49.99, months: 12, days: 30 };
 
 type Item = { name: string; title: string; price: number; every?: "month" | "year"; group: string; blurb: string; page: string; checklist: string[] };
 let CATALOG: Record<string, Item> = {};
@@ -33,7 +37,7 @@ async function loadCatalog() {
   }
   ALL = all; CATALOG = shop; catalogAt = Date.now();
 }
-const LABELS: Record<string, string> = { goal: "Main goal", faqs: "Top customer questions and answers", services: "Services and prices to mention", hours: "Hours and service area",
+const LABELS: Record<string, string> = { email_addon: "Business email add-on ($5/month)", goal: "Main goal", faqs: "Top customer questions and answers", services: "Services and prices to mention", hours: "Hours and service area",
   never: "Never say or promise", handoff: "When someone wants help", handoff_contact: "Contact for hand-offs", tone: "Tone", languages: "Languages", name: "Assistant name", greeting: "Greeting", other: "Anything else" };
 
 const lineItem = (name: string, amount: number, every?: "month" | "year") => ({ quantity: 1, price_data: { currency: "usd", unit_amount: cents(amount), product_data: { name: name.slice(0, 250) }, ...(every ? { recurring: { interval: every } } : {}) } });
@@ -84,6 +88,18 @@ async function finish(o: any, s: any | null) {
     message: `New order from the client portal: ${o.name} (${how}). Contact the customer within 1 business day to start.` +
       (it?.checklist?.length ? "\n\nChecklist:\n" + it.checklist.map((x) => "- " + x).join("\n") : "") + answersText(o) + `\n\nPortal order ${String(o.id).slice(0, 8)}${s ? ", Stripe " + s.id : ""}` });
   await db.from("service_orders").update({ ticket_ref: ref, amount_paid: paid, stripe_subscription_id: s?.subscription || null }).eq("id", o.id);
+  // Business email add-on: its own monthly subscription on the card they just used (Stripe can't mix yearly and monthly in one checkout)
+  if (o.intake?.email_addon && s?.subscription && s.customer) {
+    try {
+      const main = await stripe("GET", `/subscriptions/${s.subscription}`);
+      const prod = await stripe("POST", "/products", { name: "Business email (1 mailbox)" }, "product-mailbox-month");
+      const sub = await stripe("POST", "/subscriptions", { customer: s.customer, default_payment_method: main.default_payment_method || undefined, description: `Business email for ${c.business_name}. $${ALL.mailbox_month?.price || 5}/month, cancel any time.`,
+        items: [{ price_data: { currency: "usd", product: prod.id, unit_amount: cents(ALL.mailbox_month?.price || 5), recurring: { interval: "month" } } }], metadata: { kind: "portal", item: "mailbox_month", order_id: o.id, client_id: c.id, business: clip(c.business_name, 160) } }, `mailbox-sub-${o.id}`);
+      await db.from("service_orders").insert({ client_id: c.id, site_id: o.site_id, item: "mailbox_month", name: "Business email (1 mailbox)", price: ALL.mailbox_month?.price || 5, recurring: "month", intake: {}, status: "paid", paid_at: new Date().toISOString(), stripe_subscription_id: sub.id, ticket_ref: ref, note: "Added on the Website Launch Package checkout" }).then(() => {}, () => {});
+    } catch (e) {
+      await mail(["connect@datasparktech.com"], `Business email add-on needs attention - ${c.business_name}`, `<p>${esc(c.business_name)} ticked the $5/month business email on their Website Launch Package checkout, but the monthly subscription could not be created: ${esc((e as Error).message)}.</p><p>Create it by hand in Stripe or send them an invoice. Ticket <b>${ref}</b>.</p>`, "mailbox-fail-" + o.id);
+    }
+  }
   if (o.offer_id) await db.from("offers").update({ status: "paid", paid_at: new Date().toISOString(), order_id: o.id }).eq("id", o.offer_id);
   if (s) {
     if (s.mode === "payment") {
@@ -206,7 +222,7 @@ Deno.serve(async (req) => {
       }
       const expired = of.valid_until && of.valid_until < new Date().toISOString().slice(0, 10);
       if (expired && of.status === "sent") { await db.from("offers").update({ status: "expired" }).eq("id", of.id); of.status = "expired"; }
-      const view = { title: of.title, description: of.description, business: of.clients?.business_name, price: Number(of.price), list_price: of.list_price ? Number(of.list_price) : null, every: of.every, special_months: of.special_months, valid_until: of.valid_until, status: of.status, tax: TAX };
+      const view = { item: of.item, title: of.title, description: of.description, business: of.clients?.business_name, price: Number(of.price), list_price: of.list_price ? Number(of.list_price) : null, every: of.every, special_months: of.special_months, valid_until: of.valid_until, status: of.status, tax: taxFor(of.item), email_addon_price: of.item === "launch" ? (ALL.mailbox_month?.price || 5) : null };
       if (action === "offer_get") return json({ ok: true, offer: view });
       if (of.status !== "sent") return json({ error: of.status === "paid" ? "This offer is already paid. Thank you!" : "This offer has expired. Please contact us for a new one." }, 409);
       if (!b.agree) return json({ error: "Please accept the terms." }, 400);
@@ -220,24 +236,24 @@ Deno.serve(async (req) => {
       const price = Number(of.price), list = of.list_price ? Number(of.list_price) : price, every = of.every || undefined;
       const { data: sites } = await db.from("sites").select("id").eq("client_id", of.client_id).order("created_at").limit(1);
       const { data: o, error: oe } = await db.from("service_orders").insert({ client_id: of.client_id, site_id: sites?.[0]?.id || null, item: of.item || "custom", name: of.title, price, recurring: every || null,
-        intake: {}, note: of.description || null, status: "pending", offer_id: of.id }).select("*").single();
+        intake: of.item === "launch" && b.email_addon ? { email_addon: "yes" } : {}, note: of.description || null, status: "pending", offer_id: of.id }).select("*").single();
       if (oe) throw oe;
       const meta: Record<string, string> = { kind: "portal", item: of.item || "custom", order_id: o.id, offer_id: of.id, client_id: of.client_id, business: clip(of.clients?.business_name, 160),
-        desc: `${of.title} (special offer $${price}${every ? "/" + every : ""} + tax)`.slice(0, 450), consent_terms: "Website Services Terms and Conditions", consent_at: new Date().toISOString(), consent_page: "special offer link" };
+        desc: `${of.title} (special offer $${price}${every ? "/" + every : ""}${taxFor(of.item) ? " + tax" : ""})${of.item === "launch" && b.email_addon ? " + business email $5/mo" : ""}`.slice(0, 450), consent_terms: "Website Services Terms and Conditions", consent_at: new Date().toISOString(), consent_page: "special offer link" };
       // Special price for N months, then the regular price: charge the regular price with a coupon for the difference (tax included).
       const promo = every && of.special_months && list > price;
       const linePrice = promo ? list : price;
       const sess: Record<string, unknown> = {
         mode: every ? "subscription" : "payment", customer: await clientCustomer(of.client_id), metadata: meta,
-        line_items: [lineItem(of.title, linePrice, every), lineItem("Texas sales tax (6.6%)", r2(linePrice * TAX), every)],
+        line_items: [lineItem(of.title, linePrice, every), ...(taxFor(of.item) ? [lineItem("Texas sales tax (6.6%)", r2(linePrice * TAX), every)] : [])],
         success_url: `https://websites.datasparktech.com/offer.html?o=${of.token}&paid=1`, cancel_url: `https://websites.datasparktech.com/offer.html?o=${of.token}`,
       };
       if (promo) {
         const cid = `offer-${String(of.id).slice(0, 8)}`;
-        try { await stripe("GET", `/coupons/${cid}`); } catch { await stripe("POST", "/coupons", { id: cid, amount_off: cents(r2((list - price) * (1 + TAX))), currency: "usd", duration: "repeating", duration_in_months: of.special_months, name: `Special price for ${of.special_months} months` }, `coupon-${of.id}`); }
+        try { await stripe("GET", `/coupons/${cid}`); } catch { await stripe("POST", "/coupons", { id: cid, amount_off: cents(r2((list - price) * (1 + taxFor(of.item)))), currency: "usd", duration: "repeating", duration_in_months: of.special_months, name: `Special price for ${of.special_months} months` }, `coupon-${of.id}`); }
         sess.discounts = [{ coupon: cid }];
       }
-      if (every) sess.subscription_data = { metadata: meta, description: `${of.title} for ${of.clients?.business_name}.${promo ? ` Special price for ${of.special_months} months, then $${list}/${every} + tax.` : ""} Cancel any time.` };
+      if (every) sess.subscription_data = { metadata: meta, description: `${of.title} for ${of.clients?.business_name}.${promo ? ` Special price for ${of.special_months} months, then $${list}/${every}${taxFor(of.item) ? " + tax" : ""}.` : ""} Cancel any time.` };
       else { sess.payment_intent_data = { description: `DataSpark Tech LLC - ${of.title}`, metadata: meta, statement_descriptor_suffix: "DATASPARK" }; sess.invoice_creation = { enabled: true }; }
       const s2 = await stripe("POST", "/checkout/sessions", sess, `offer-order-${o.id}`);
       await db.from("service_orders").update({ stripe_session_id: s2.id }).eq("id", o.id);
@@ -257,6 +273,25 @@ Deno.serve(async (req) => {
     }
 
     // ---------- special offers: admin ----------
+    // Website Launch Package for a lead: reuse their open offer, or make a new one (first year $49.99, then $79.99/yr, open 30 days)
+    if (action === "launch_offer") {
+      if (!w.isAdmin) return json({ error: "Admins only (with two-step verification)" }, 403);
+      const clientId = String(b.client_id || ""), today = new Date().toISOString().slice(0, 10);
+      const { data: c } = await db.from("clients").select("id").eq("id", clientId).maybeSingle();
+      if (!c) return json({ error: "Client not found" }, 404);
+      const { data: open } = await db.from("offers").select("*").eq("client_id", clientId).eq("item", "launch").eq("status", "sent").gte("valid_until", today).order("created_at", { ascending: false }).limit(1);
+      let of = open?.[0];
+      if (!of) {
+        const it = ALL.launch; if (!it) return json({ error: "The Website Launch Package is missing from the price list" }, 500);
+        const valid = new Date(Date.now() + LAUNCH.days * 864e5).toISOString().slice(0, 10);
+        const ins = await db.from("offers").insert({ client_id: clientId, item: "launch", title: it.title, list_price: it.price, price: LAUNCH.price, every: "year", special_months: LAUNCH.months, valid_until: valid, created_by: w.id, status: "sent",
+          description: `Everything for your first year:\n• A .com domain for your business\n• Hosting and SSL security\n• Your website, designed by us\n• Up to 5 edits after your site goes live\n\nRenews after 12 months at $${it.price}/year ($19.99 domain + $60 hosting). Not renewing? Reply to any of our emails before then and we'll cancel.` }).select("*").single();
+        if (ins.error) throw ins.error; of = ins.data;
+      }
+      const until = new Date(of.valid_until + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+      return json({ ok: true, link: `https://websites.datasparktech.com/offer.html?o=${of.token}`, valid_until: of.valid_until, valid_until_text: until, offer_id: of.id });
+    }
+
     if (action === "offer_create" || action === "offer_send" || action === "offer_cancel") {
       if (!w.isAdmin) return json({ error: "Admins only (with two-step verification)" }, 403);
       if (action === "offer_create") {

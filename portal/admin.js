@@ -2433,7 +2433,7 @@
       // Saved email templates (Admin > Email templates). Placeholders: {first_name} {business} {city} {preview_link}
       async function loadTemplates() { return (await q(sb.from('email_templates').select('*').eq('active', true).order('sort').order('name'))) || []; }
       function fillTemplate(t, ctx) {
-        var r = function (x) { return String(x || '').replace(/\{(first_name|business|city|preview_link)\}/g, function (m, k) { return ctx[k] ? ctx[k] : m; }); };
+        var r = function (x) { return String(x || '').replace(/\{(first_name|business|city|preview_link|offer_link|offer_until)\}/g, function (m, k) { return ctx[k] ? ctx[k] : m; }); };
         return { subject: r(t.subject), body: r(t.body) };
       }
       function emailClient(c, o) {
@@ -2446,10 +2446,17 @@
         var tsel = h('select', {}, h('option', { value: '', text: 'Write my own' }));
         var tnote = h('p', { class: 'small muted', style: 'margin:4px 0 0' });
         var warn = h('p', { class: 'small', style: 'color:#b42318;margin:6px 0 0' });
-        function checkLeft() { var m = (subj.value + '\n' + ta.value).match(/\{(first_name|business|city|preview_link)\}|\[(Your name|Phone|First name|Business name|Preview link|Mailing address|City|trade)\]/i); warn.textContent = m ? 'Replace ' + m[0] + ' before sending.' : ''; return !m; }
-        function apply(id) {
+        function checkLeft() { var m = (subj.value + '\n' + ta.value).match(/\{(first_name|business|city|preview_link|offer_link|offer_until)\}|\[(Your name|Phone|First name|Business name|Preview link|Mailing address|City|trade)\]/i); warn.textContent = m ? 'Replace ' + m[0] + ' before sending.' : ''; return !m; }
+        async function apply(id) {
           var t = templates.filter(function (x) { return x.id === id; })[0];
           if (!t) { kind = o.kind || 'note'; tnote.textContent = ''; checkLeft(); return; }
+          // {offer_link}: the client's $49.99 Website Launch Package link (made once, open 30 days)
+          if (/\{offer_(link|until)\}/.test(t.subject + t.body) && !ctx.offer_link) {
+            tnote.textContent = 'Making their $49.99 offer link…';
+            try { var lo = await callFn('portal-shop', { action: 'launch_offer', client_id: c.id }); ctx.offer_link = lo.link; ctx.offer_until = lo.valid_until_text; }
+            catch (e) { DS.err(e); }
+            if (tsel.value !== id) return;
+          }
           var f = fillTemplate(t, ctx); subj.value = f.subject; ta.value = f.body;
           kind = t.category === 'outreach' ? 'outreach' : (o.kind || 'note');
           tnote.textContent = kind === 'outreach' ? 'Sales email: your postal address and an unsubscribe link are added at the bottom automatically.' : '';
@@ -2498,7 +2505,7 @@
       function templatesManager(changed) {
         var list = h('div', { class: 'stack' });
         var m = DS.modal('Email templates', h('div', {},
-          h('p', { class: 'small muted', text: 'Saved emails you can pick in any Email window. Placeholders are filled in for each client: {first_name}, {business}, {city}, {preview_link}. Sales emails get your postal address and an unsubscribe link added automatically.' }),
+          h('p', { class: 'small muted', text: 'Saved emails you can pick in any Email window. Placeholders are filled in for each client: {first_name}, {business}, {city}, {preview_link}, {offer_link} (their $49.99 Website Launch Package link, made automatically and open 30 days) and {offer_until}. Sales emails get your postal address and an unsubscribe link added automatically.' }),
           list), h('button', { class: 'btn', text: '+ New template', onclick: function () { edit({}); } }));
         m.querySelector('.modal').style.maxWidth = '760px';
         async function draw() {
