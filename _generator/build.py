@@ -164,7 +164,7 @@ def layout(page, title, desc, body):
       <div><h2 class="fh">Explore</h2><ul><li><a href="services.html">Services</a></li><li><a href="work.html">Our work</a></li><li><a href="templates.html">Templates</a></li><li><a href="demos.html">Demo sites</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="compare.html">Compare</a></li><li><a href="process.html">Process</a></li><li><a href="preview.html">Free preview</a></li></ul></div>
       <div><h2 class="fh">Resources</h2><ul><li><a href="instant-preview.html">See your website instantly</a></li><li><a href="tools.html">Free business tools</a></li><li><a href="audit.html">Free website audit</a></li><li><a href="book-call.html">Book a call</a></li><li><a href="blog.html">Blog</a></li><li><a href="industries.html">Industries</a></li><li><a href="areas.html">Areas we serve</a></li><li><a href="referral.html">Refer &amp; earn $50</a></li><li><a href="partners.html">Partner program</a></li><li><a href="https://domain.datasparktech.com">Domains &amp; business email</a></li><li><a href="https://domain.datasparktech.com/help.html">Help center</a></li><li><a href="status.html">Service status</a></li><li><a href="support.html">Support &amp; response times</a></li></ul></div>
       <div><h2 class="fh">Company</h2><ul><li><a href="about.html">About</a></li><li><a href="contact.html">Contact</a></li><li><a href="portal/">Client login</a></li><li><a href="portal/admin.html">Admin login</a></li><li><a href="https://datasparktech.com">datasparktech.com</a></li></ul></div>
-      <div><h2 class="fh">Legal</h2><ul><li><a href="terms.html">Terms &amp; Conditions</a></li><li><a href="terms-of-use.html">Terms of Use</a></li><li><a href="privacy.html">Privacy Policy</a></li><li><a href="https://datasparktech.com/accessibility.html">Accessibility</a></li></ul></div>
+      <div><h2 class="fh">Legal</h2><ul><li><a href="terms.html">Terms &amp; Conditions</a></li><li><a href="terms-of-use.html">Terms of Use</a></li><li><a href="privacy.html">Privacy Policy</a></li><li><a href="cookies.html">Cookie Policy</a></li><li><a href="acceptable-use.html">Acceptable Use</a></li><li><a href="legal.html">All legal policies</a></li><li><a href="https://datasparktech.com/accessibility.html">Accessibility</a></li></ul></div>
     </div>
     <div class="foot-big" aria-hidden="true">DataSpark Tech</div>
     <div class="foot-bot"><span>&copy; <span id="yr">2026</span> DataSpark Tech LLC &middot; Dallas, TX</span><span>Websites that get local businesses found.</span></div>
@@ -750,7 +750,7 @@ page_hero('About', 'Big-agency craft for <span class="grad-text">Main Street bus
 {CTA}''')
 
 # ------------------------------------------------------------------ legal pages
-EFFECTIVE = 'December 2, 2026'
+EFFECTIVE = 'December 5, 2026'
 TERMS_VERSION = 'T&C ' + EFFECTIVE
 def legal_page(sections):
     toc = ''.join(f'<a href="#{sid}">{t}</a>' for sid, t, _ in sections)
@@ -924,7 +924,7 @@ PREVIEW_FORM = f'''<form id="preview-form" class="wizard" data-endpoint="{FORM_E
   sel('When do you want to launch?','timeline',['As soon as possible','Within 2 weeks','Within a month','In 1&ndash;3 months','Just exploring']) +
   sel('How did you hear about us?','referral',['Google search','Facebook or Instagram','Referral from a friend or client','Saw a website we built','We contacted you','Other']) +
   area('Anything else we should know?','notes',rows=3) +
-  f'<label class="agree full"><input type="checkbox" name="agree" value="Yes" data-label="Agreed to terms" required><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="terms-of-use.html" target="_blank" rel="noopener">Terms of Use</a>, and understand the preview is free with no obligation. <em>*</em></span></label>')}
+  f'<label class="agree full"><input type="checkbox" name="agree" value="Yes" data-label="Agreed to terms" required><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="terms-of-use.html" target="_blank" rel="noopener">Terms of Use</a>, the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>, including binding individual arbitration and the class action waiver in Section 18, and understand the preview is free with no obligation. <em>*</em></span></label>')}
 <div class="wiz-nav"><button type="button" class="btn btn-line" data-prev hidden>Back</button><span class="wiz-save">Your answers save automatically on this device.</span><button type="button" class="btn btn-primary" data-next>Continue {ARROW}</button><button type="submit" class="btn btn-primary" data-submit hidden>Send my preview request {ARROW}</button></div>
 <div class="form-msg" role="status" aria-live="polite"></div>
 </form>
@@ -1115,6 +1115,7 @@ exec(open(os.path.join(SRC, 'tools.py')).read())
 exec(open(os.path.join(SRC, 'home2.py')).read())
 exec(open(os.path.join(SRC, 'pages2.py')).read())
 exec(open(os.path.join(SRC, 'cases.py')).read())
+exec(open(os.path.join(SRC, 'legal.py')).read())
 for _p in ('index.html', 'work.html'):
     t, d, b = PAGES[_p]; i = b.rfind(CTA)
     PAGES[_p] = (t, d, (b[:i] + '''<section class="sec tint" id="reviews-sec" hidden><div class="wrap"><div class="sec-head center"><span class="kicker">Reviews</span><h2>What our clients say</h2></div><div class="grid-3 reviews-grid"></div></div></section>''' + b[i:]) if i > -1 else b + '''<section class="sec tint" id="reviews-sec" hidden><div class="wrap"><div class="sec-head center"><span class="kicker">Reviews</span><h2>What our clients say</h2></div><div class="grid-3 reviews-grid"></div></div></section>''')

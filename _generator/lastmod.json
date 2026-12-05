@@ -3,6 +3,10 @@
 "d": "2026-12-03",
 "h": "335dfe1a859d"
 },
+"acceptable-use.html": {
+"d": "2026-12-05",
+"h": "a1898c35c7ec"
+},
 "ads-management.html": {
 "d": "2026-12-05",
 "h": "90647c094bcd"
@@ -14,6 +18,10 @@
 "ai-support.html": {
 "d": "2026-12-05",
 "h": "74a92e7182e7"
+},
+"ai-terms.html": {
+"d": "2026-12-05",
+"h": "993a28d38ae1"
 },
 "areas.html": {
 "d": "2026-11-28",
@@ -99,9 +107,21 @@
 "d": "2026-12-03",
 "h": "af81e49e552c"
 },
+"cookies.html": {
+"d": "2026-12-05",
+"h": "63f237e52d7f"
+},
 "demos.html": {
 "d": "2026-11-28",
 "h": "cc5bfcc2dc18"
+},
+"dmca.html": {
+"d": "2026-12-05",
+"h": "09ff27c6e814"
+},
+"dpa.html": {
+"d": "2026-12-05",
+"h": "ce2b326ab5da"
 },
 "email-signature-generator.html": {
 "d": "2026-12-03",
@@ -109,7 +129,7 @@
 },
 "flash-sale.html": {
 "d": "2026-12-05",
-"h": "f924b48be4be"
+"h": "da0c2a4ffeec"
 },
 "free-website.html": {
 "d": "2026-12-02",
@@ -134,6 +154,10 @@
 "instant-preview.html": {
 "d": "2026-12-05",
 "h": "3282f7cc14af"
+},
+"legal.html": {
+"d": "2026-12-05",
+"h": "59eb75e89533"
 },
 "local-seo.html": {
 "d": "2026-12-05",
@@ -160,16 +184,16 @@
 "h": "4a031fdd512e"
 },
 "preview.html": {
-"d": "2026-12-03",
-"h": "8d4793954932"
+"d": "2026-12-05",
+"h": "9c08da79362b"
 },
 "pricing.html": {
 "d": "2026-12-05",
 "h": "cc14adfdafcf"
 },
 "privacy.html": {
-"d": "2026-12-02",
-"h": "9bea2d0277a8"
+"d": "2026-12-05",
+"h": "733137641e62"
 },
 "process.html": {
 "d": "2026-11-28",
@@ -195,6 +219,14 @@
 "d": "2026-12-05",
 "h": "86abbd02c50e"
 },
+"sla.html": {
+"d": "2026-12-05",
+"h": "2ccadffc5f8a"
+},
+"sms-terms.html": {
+"d": "2026-12-05",
+"h": "cdffe4fbdccd"
+},
 "social-media-management.html": {
 "d": "2026-12-05",
 "h": "f47d9e5c28c6"
@@ -212,12 +244,12 @@
 "h": "ff6a706c0aed"
 },
 "terms-of-use.html": {
-"d": "2026-12-02",
-"h": "0dd773b01dd0"
+"d": "2026-12-05",
+"h": "bf7b2140bc37"
 },
 "terms.html": {
-"d": "2026-12-02",
-"h": "5a79f9790c82"
+"d": "2026-12-05",
+"h": "54df7d4deb86"
 },
 "tools.html": {
 "d": "2026-12-02",
