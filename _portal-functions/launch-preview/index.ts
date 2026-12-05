@@ -20,6 +20,7 @@ const list = (v: unknown) => String(v || "").split(/,|\r?\n|;/).map((x) => x.tri
 const ALL_STYLES = ["aurora", "motion", "luxe", "fresh", "rapid", "climate", "garage", "pulse", "grove", "playful", "artisan", "bistro", "clinic", "ledger", "estate", "gallery"];
 // industry kit detection: first match wins (bakery before restaurant, dental before medical)
 const KITS: [string, RegExp][] = [
+  ["foodtruck", /food ?truck|food trailer|taco truck|street food|mobile kitchen/i],
   ["cafe", /caf[eé]|coffee|bakery|bakehouse|bake|cookie|cupcake|cake|donut|doughnut|dessert|pastr|patisserie|boba|tea house|ice cream|gelato/i],
   ["restaurant", /restaurant|bistro|grill|kitchen|eatery|diner|catering|caterer|pizza|taco|taqueria|sushi|ramen|bbq|barbecue|steakhouse|brasserie|trattoria|cantina|food truck|\bbar\b|pub\b|wings|burger|cuisine/i],
   ["salon", /salon|hair|barber|nail|spa\b|beauty|lash|brow|wax|esthetic|med ?spa|makeup|stylist/i],
@@ -33,7 +34,7 @@ const KITS: [string, RegExp][] = [
   ["construction", /construct|builder|build|remodel|renovat|contractor|concrete|framing|roof|foundation|drywall|painting|paint|flooring|cabinet|deck|fence|masonry|siding/i],
   ["homeservices", /plumb|hvac|air cond|\bac\b|heating|furnace|electric|handyman|pest|garage door|pressure wash|power wash|pool|appliance|locksmith|water damage|restoration|septic|chimney|gutter|window/i],
 ];
-const KIT_STYLE: Record<string, string> = { restaurant: "bistro", cafe: "artisan", salon: "luxe", construction: "rapid", realestate: "estate", homeservices: "climate", cleaning: "fresh", landscaping: "grove", fitness: "pulse", auto: "garage", dental: "clinic", medical: "clinic" };
+const KIT_STYLE: Record<string, string> = { foodtruck: "pulse", restaurant: "bistro", cafe: "artisan", salon: "luxe", construction: "rapid", realestate: "estate", homeservices: "climate", cleaning: "fresh", landscaping: "grove", fitness: "pulse", auto: "garage", dental: "clinic", medical: "clinic" };
 const kitFor = (text: string) => (KITS.find(([, re]) => re.test(text)) || [null])[0];
 const STYLE_OF: Record<string, [string, string]> = { plumbing: ["aurora", "Plumber"], hvac: ["aurora", "HVACBusiness"], electric: ["aurora", "Electrician"], auto: ["aurora", "AutoRepair"], fitness: ["aurora", "ExerciseGym"],
   roofing: ["motion", "RoofingContractor"], landscaping: ["motion", "HomeAndConstructionBusiness"], salon: ["luxe", "BeautySalon"], restaurant: ["luxe", "Restaurant"], cleaning: ["fresh", "LocalBusiness"], generic: ["motion", "LocalBusiness"] };
@@ -53,11 +54,13 @@ const PRESETS: Record<string, { kw: RegExp; theme: [string, string, string]; cta
 
 function hexes(v: unknown) { return (String(v || "").match(/#[0-9a-f]{6}\b/gi) || []); }
 
-function buildConfig(lead: any, client: any, site: any, tpl: any, styleOverride?: string, imp?: Imported | null) {
+// choice: what the admin typed before building ("Mexican food truck") and the website type they picked (a kit, "none" or "" for auto)
+function buildConfig(lead: any, client: any, site: any, tpl: any, styleOverride?: string, imp?: Imported | null, choice: { business?: string; kit?: string } = {}) {
   // intake answers win; the current website fills anything they left blank
   const d: Record<string, any> = { ...(imp?.fields || {}) };
   for (const [k, v] of Object.entries(lead?.details || {})) if (v !== null && v !== undefined && String(v).trim() !== "") d[k] = v;
-  const text = [lead?.industry, d.industry, imp?.fields?.industry, client.business_name, imp?.fields?.tagline].join(" ");
+  const business = String(choice.business || "").trim().slice(0, 120);
+  const text = [business, lead?.industry, d.industry, imp?.fields?.industry, client.business_name, imp?.fields?.tagline].join(" ");
   const key = Object.keys(PRESETS).find((k) => k !== "generic" && PRESETS[k].kw.test(text)) || "generic";
   const P = PRESETS[key];
   const name = lead?.details?.business || lead?.business || client.business_name || d.business;
@@ -94,10 +97,10 @@ function buildConfig(lead: any, client: any, site: any, tpl: any, styleOverride?
   const [style, bizType] = STYLE_OF[key] || STYLE_OF.generic;
   // industry kit: business-specific home page (menu, team, booking, listings...). Missing details show as labeled
   // sample content on the preview and are removed automatically at launch (see the template README).
-  const kitType = kitFor(text);
+  const kitType = choice.kit === "none" ? null : choice.kit && KIT_STYLE[choice.kit] ? choice.kit : kitFor(text);
   cfg.site.style = ALL_STYLES.includes(String(styleOverride)) ? styleOverride : (kitType ? KIT_STYLE[kitType] : style);
   if (kitType) {
-    const kit: Record<string, unknown> = { type: kitType };
+    const kit: Record<string, unknown> = { type: kitType, ...(business ? { business } : {}) };
     const ownSvc = !!(lead?.details?.services || imp?.services?.length || svcLines.length);
     if (imp?.menu?.length) kit.menu = imp.menu.slice(0, 4).map((c) => ({ category: String(c.category || "").slice(0, 60), items: c.items.slice(0, 8).map((i) => ({ name: String(i.name).slice(0, 80), price: i.price ? String(i.price).slice(0, 30) : "", desc: String(i.description || "").slice(0, 140) })) }));
     else if (["salon", "auto"].includes(kitType) && ownSvc) kit.menu = [{ category: "", items: services.map((x: any, i: number) => ({ name: x.name, desc: x.short, price: imp?.services?.[i]?.price || "" })) }];
@@ -214,7 +217,8 @@ async function build(db: any, b: any, actor: string | null): Promise<Built> {
   for (let i = 0; i < 15 && !file; i++) { await sleep(1500); const f = await gh(`/repos/${repo}/contents/site.config.json`); if (f.ok) file = f.j; }
   if (!file) return { ok: false, status: 504, error: "GitHub is still copying the template. Try again in a minute.", repo, site_id: site.id };
   const imp = await impP;
-  const { cfg, preset, style } = buildConfig(lead, client, site, JSON.parse(unb64(file.content)), b.style, imp);
+  const { cfg, preset, style } = buildConfig(lead, client, site, JSON.parse(unb64(file.content)), b.style, imp, { business: b.business_type, kit: b.kit });
+  if (lead && b.business_type && !lead.industry) await db.from("leads").update({ industry: String(b.business_type).slice(0, 120) }).eq("id", lead.id);
 
   // 5) Cloudflare Pages project connected to the repo
   let project = slug(repoName).slice(0, 55), pages: any = null;

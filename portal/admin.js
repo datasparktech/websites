@@ -58,13 +58,24 @@
     return j;
   }
   // one-click: repo + prefilled site + Cloudflare preview
-  var STYLES = [['', 'Auto (match their industry)'], ['aurora', 'Aurora: dark glow, spotlight hover'], ['motion', 'Motion: full photo, big moving type'], ['luxe', 'Luxe: elegant serif, arch photo'], ['fresh', 'Fresh: playful shapes, spinning sticker']];
+  var STYLES = [['', 'Auto (best match for the website type)'], ['bistro', 'Bistro: wine and gold, serif'], ['artisan', 'Artisan: kraft paper, menu board'], ['luxe', 'Luxe: elegant serif, arch photo'], ['estate', 'Estate: editorial magazine'], ['clinic', 'Clinic: white and mint'], ['rapid', 'Rapid: bold, giant phone'], ['climate', 'Climate: cool-warm gradients'], ['garage', 'Garage: charcoal and hazard yellow'], ['pulse', 'Pulse: black and neon'], ['grove', 'Grove: cream and forest'], ['fresh', 'Fresh: bright, rounded'], ['playful', 'Playful: pastels'], ['aurora', 'Aurora: dark glow'], ['motion', 'Motion: full photo, big type'], ['ledger', 'Ledger: navy, ruled paper'], ['gallery', 'Gallery: black and white mosaic']];
+  var SITE_TYPES = [['', 'Auto-detect from their details'], ['restaurant', 'Restaurant: menu, chef, reservations, hours'], ['foodtruck', 'Food truck: menu board, weekly locations, book the truck'], ['cafe', 'Café / bakery / desserts: menu, order ahead'], ['salon', 'Salon & spa: price list, stylists, book appointment'], ['construction', 'Construction / remodeling: projects, process, estimate'], ['realestate', 'Real estate: listings, agent, book a viewing'], ['homeservices', 'Home services: plumbing, HVAC, electric, pools...'], ['cleaning', 'Cleaning: price tiers, book a cleaning'], ['landscaping', 'Landscaping: projects, maintenance plans'], ['fitness', 'Fitness / gym: class schedule, memberships'], ['auto', 'Auto repair: price list, book service'], ['dental', 'Dental: treatments, team, insurance'], ['medical', 'Medical / clinic: services, team, insurance'], ['none', 'General business (classic layout)']];
   function launchPreview(body, after) {
     if (body.style === undefined) {
+      var biz = h('input', { placeholder: 'e.g. Mexican food truck, Indian restaurant, hair salon, roofing company', maxlength: 120, value: body.business_type || '' });
+      var kind = h('select', {}, SITE_TYPES.map(function (o) { return h('option', { value: o[0], text: o[1] }); }));
       var sel = h('select', {}, STYLES.map(function (o) { return h('option', { value: o[0], text: o[1] }); }));
-      var pm = DS.modal('Build preview', h('div', {}, h('p', { class: 'muted', text: 'Pick a design style. You can switch it later from the Sites tab.' }), F('Design style', sel),
-        h('p', { class: 'small' }, 'See them: ', ['aurora', 'motion', 'luxe', 'fresh'].map(function (k, i) { return [i ? ' · ' : '', h('a', { href: 'https://websites.datasparktech.com/demos/' + ({ aurora: 'plumbing', motion: 'landscaping', luxe: 'salon', fresh: 'restaurant' })[k] + '/', target: '_blank', rel: 'noopener', text: k }) ]; }))),
-        h('button', { class: 'btn', text: '⚡ Build it', onclick: function () { pm.remove(); launchPreview(Object.assign({}, body, { style: sel.value }), after); } }));
+      var note = h('p', { class: 'small form-note' });
+      var pm = DS.modal('Build preview', h('div', {},
+        h('p', { class: 'muted', text: 'Tell me what they are so the preview fits. For food businesses, include the cuisine: it picks the photos and the sample menu.' }),
+        F('Type of business', biz), F('Website type', kind), F('Design style', sel), note,
+        h('p', { class: 'small muted', text: 'Anything the client has not given us shows as labeled sample content and is removed automatically at launch.' })),
+        h('button', { class: 'btn', text: '⚡ Build it', onclick: function () {
+          var t = biz.value.trim();
+          if (t.length < 3) { note.textContent = 'Type what the business is first (for example "Mexican food truck").'; biz.focus(); return; }
+          pm.remove(); launchPreview(Object.assign({}, body, { style: sel.value, business_type: t, kit: kind.value }), after);
+        } }));
+      setTimeout(function () { biz.focus(); }, 50);
       return;
     }
     var status = h('div', {}, h('p', { class: 'muted', text: 'Creating the repo, prefilling the site from their answers and publishing it on Cloudflare. This takes about 30 seconds...' }), h('div', { class: 'ob-bar' }, h('i', { style: 'width:15%' })));
@@ -1932,7 +1943,7 @@
             m.remove(); DS.toast('Client created with a "build preview" task'); allClients(true); openClient(cid);
           } catch (e) { DS.err(e); }
         } }));
-        if (l.id && l.email) actions.push(h('button', { class: 'btn ghost', text: '⚡ Build preview', title: 'Create the repo, prefill the site from their answers and publish a preview link', onclick: function () { m.remove(); launchPreview({ lead_id: l.id }, function () { counts(); nav.select('leads'); }); } }));
+        if (l.id && l.email) actions.push(h('button', { class: 'btn ghost', text: '⚡ Build preview', title: 'Create the repo, prefill the site from their answers and publish a preview link', onclick: function () { m.remove(); launchPreview({ lead_id: l.id, business_type: l.industry || (l.details && l.details.industry) || '' }, function () { counts(); nav.select('leads'); }); } }));
         if (l.client_id) actions.push(h('button', { class: 'btn ghost', text: 'Open client', onclick: function () { m.remove(); openClient(l.client_id); } }));
         if (l.id) actions.push(h('button', { class: 'btn ghost', text: l.details && l.details.research_requested ? '🔎 Research queued' : '🔎 Research', title: 'Queue a web search for their public email, phone, Facebook page and website. Claude does it on the hourly run (no API credits); results show here within about an hour.', onclick: async function (ev) {
           var btn = ev.target; btn.disabled = true;
