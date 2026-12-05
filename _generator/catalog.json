@@ -264,14 +264,6 @@
   "active": true
  },
  {
-  "id": "receptionist",
-  "kind": "plan",
-  "title": "AI Phone Receptionist",
-  "price": 79.0,
-  "every": "month",
-  "active": false
- },
- {
   "id": "reputation",
   "kind": "plan",
   "title": "Reviews & Reputation",
