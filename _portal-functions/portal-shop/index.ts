@@ -101,6 +101,15 @@ async function finish(o: any, s: any | null) {
     }
   }
   if (o.offer_id) await db.from("offers").update({ status: "paid", paid_at: new Date().toISOString(), order_id: o.id }).eq("id", o.offer_id);
+  // Website Launch Package bought: the lead becomes a client, the lead is won, and the site is linked to the subscription
+  // (so the preview is never auto-removed and the Sites tab shows it as paid)
+  if (o.item === "launch" && s) {
+    const now = new Date(), end = new Date(now.getTime() + 365 * 864e5);
+    await db.from("clients").update({ status: "active" }).eq("id", c.id).eq("status", "lead");
+    await db.from("leads").update({ stage: "won" }).eq("client_id", c.id).neq("stage", "won");
+    if (o.site_id) await db.from("sites").update({ stripe_subscription_id: s.subscription || null, stripe_customer_id: s.customer || null, subscription_status: "active", term_start: now.toISOString().slice(0, 10), term_end: end.toISOString().slice(0, 10), notes: `Website Launch Package: $${o.price} first year, renews at $${ALL.launch?.price || 79.99}/year. 5 edits after launch included in year 1.` }).eq("id", o.site_id);
+    await db.from("activity").insert({ client_id: c.id, site_id: o.site_id, action: "launch_package_paid", detail: { order: o.id, subscription: s.subscription, email_addon: !!o.intake?.email_addon } }).then(() => {}, () => {});
+  }
   if (s) {
     if (s.mode === "payment") {
       await db.from("payments").upsert({ source: "stripe", client_id: c.id, site_id: o.site_id, event_type: "checkout.session.completed", paypal_id: s.id, amount: paid, status: "paid", method: "card",
