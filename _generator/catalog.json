@@ -208,6 +208,14 @@
   "active": true
  },
  {
+  "id": "mailbox_month",
+  "kind": "hosting",
+  "title": "Business email (monthly)",
+  "price": 5.0,
+  "every": "month",
+  "active": true
+ },
+ {
   "id": "migration",
   "kind": "one_time",
   "title": "Website & Email Move",
