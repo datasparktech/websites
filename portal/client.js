@@ -48,11 +48,13 @@
       if (!sites.length) HIDE = HIDE.concat(['leads', 'start', 'health', 'assistant', 'edit', 'report', 'reviews', 'social', 'newsletter', 'invoicing', 'quotes']);
       var isPro = sites.some(function (s) { return s.plan === 'pro'; });
       var hasOrdering = siteIds.length ? ((await sb.from('ro_stores').select('id').in('site_id', siteIds).limit(1)).data || []).length > 0 : false;
+      var hasProjects = ((await sb.from('projects').select('id').eq('client_id', client.id).limit(1)).data || []).length > 0;
       var hasStore = siteIds.length ? ((await sb.from('st_stores').select('id').in('site_id', siteIds).limit(1)).data || []).length > 0 : false;
       var nav = DS.shell(root, prof, [
         { group: 'My website' }, { id: 'overview', label: sites.length ? 'My website' : 'Overview' }, { id: 'start', label: 'Get started' }, { id: 'health', label: 'Site health' }, { id: 'edit', label: 'Edit content' }, { id: 'files', label: 'Files' },
         { group: 'Grow my business' }, { id: 'leads', label: 'Leads' }, hasOrdering ? { id: 'ordering', label: 'Online orders' } : null, hasStore ? { id: 'store', label: 'Online store' } : null, { id: 'assistant', label: 'AI support' }, { id: 'reviews', label: 'Review booster' }, { id: 'social', label: 'Social posts' },
         { id: 'newsletter', label: 'Newsletter', tag: isPro ? null : 'Pro' }, { id: 'invoicing', label: 'Invoice customers', tag: isPro ? null : 'Pro' }, { id: 'report', label: 'Monthly report' },
+        hasProjects ? { group: 'Projects' } : null, hasProjects ? { id: 'projects', label: 'My projects' } : null,
         { group: 'Billing & services' }, { id: 'services', label: 'Add services' }, { id: 'billing', label: 'Billing & plan' }, { id: 'quotes', label: 'Quotes' }, { id: 'domains', label: 'Domains' }, { id: 'hosting', label: 'Hosting' },
         { group: 'Account' }, { id: 'team', label: 'Team' }, { id: 'logins', label: 'My logins' }, { id: 'referrals', label: 'Refer & earn $50' }, { id: 'account', label: 'Ownership & account' },
         { group: 'Help' }, { id: 'requests', label: 'Requests & support' }, { id: 'help', label: 'Help' }
@@ -349,6 +351,41 @@
       }
 
       var VIEWS = {
+        // ================= PROJECTS (software / custom work with milestones) =================
+        projects: async function (main) {
+          var P = await q(sb.from('projects').select('*').eq('client_id', client.id).order('created_at', { ascending: false }));
+          var M = P.length ? await q(sb.from('project_milestones').select('*').in('project_id', P.map(function (p) { return p.id; })).order('sort')) : [];
+          var KIND = { fixed: 'Fixed-scope project', retainer: 'Monthly retainer', team: 'Dedicated team' };
+          var PST = { planning: ['warn', 'Planning'], active: ['ok', 'In progress'], on_hold: ['muted', 'On hold'], done: ['ok', 'Done'], cancelled: ['muted', 'Cancelled'] };
+          var MST = { planned: ['muted', 'Planned'], in_progress: ['warn', 'In progress'], review: ['bad', 'Ready for your review'], approved: ['ok', 'Approved'], paid: ['ok', 'Approved & paid'] };
+          var money = function (n) { return n == null ? '' : '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }); };
+          main.replaceChildren(head('My projects', 'Every milestone, its due date and its status. When we deliver a milestone, review it here and approve it.'));
+          P.forEach(function (p) {
+            var ms = M.filter(function (m) { return m.project_id === p.id; });
+            var done = ms.filter(function (m) { return ['approved', 'paid'].indexOf(m.status) >= 0; }).length;
+            var st = PST[p.status] || ['muted', p.status];
+            main.append(h('div', { class: 'card' },
+              h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', { style: 'margin:0', text: p.name }), h('span', { class: 'badge ' + st[0], text: st[1] })),
+              h('p', { class: 'small muted', text: [KIND[p.kind] || '', p.budget != null ? 'Budget ' + money(p.budget) : '', p.due_date ? 'Target ' + DS.date(p.due_date) : ''].filter(Boolean).join(' · ') }),
+              p.summary ? h('p', { text: p.summary }) : null,
+              ms.length ? h('div', { class: 'ob-bar' }, h('i', { style: 'width:' + Math.round(done / ms.length * 100) + '%' })) : null,
+              ms.length ? h('p', { class: 'small muted', text: done + ' of ' + ms.length + ' milestones approved' }) : h('p', { class: 'muted', text: 'Milestones will appear here once the plan is agreed.' }),
+              ms.length ? h('table', {}, h('tr', {}, h('th', { text: 'Milestone' }), h('th', { text: 'Due' }), h('th', { text: 'Amount' }), h('th', { text: 'Status' })),
+                ms.map(function (m) {
+                  var s = MST[m.status] || ['muted', m.status];
+                  return h('tr', {}, h('td', {}, h('b', { text: m.title }), m.details ? h('div', { class: 'small muted', text: m.details }) : null, m.status === 'review' && m.delivered_note ? h('div', { class: 'small', style: 'margin-top:4px', text: 'Delivered: ' + m.delivered_note }) : null),
+                    h('td', { text: m.due_date ? DS.date(m.due_date) : '-' }), h('td', { text: money(m.amount) || '-' }),
+                    h('td', {}, h('span', { class: 'badge ' + s[0], text: s[1] }), m.approved_at ? h('div', { class: 'small muted', text: DS.date(m.approved_at) }) : null,
+                      m.status === 'review' && myRole !== 'staff' ? h('div', { class: 'row', style: 'margin-top:6px;gap:6px' },
+                        h('button', { class: 'btn sm', text: 'Approve', onclick: async function () {
+                          if (!confirm('Approve "' + m.title + '"? This tells us the milestone is accepted' + (m.amount ? ' and can be invoiced (' + money(m.amount) + ').' : '.'))) return;
+                          try { var r = await sb.rpc('approve_milestone', { p_id: m.id, p_note: null }); if (r.error) throw r.error; DS.toast('Approved. Thank you!'); VIEWS.projects(main); } catch (e) { DS.toast(e.message, true); }
+                        } }),
+                        h('button', { class: 'btn ghost sm', text: 'Ask for changes', onclick: function () { nav.select('requests'); } })) : null));
+                })) : null));
+          });
+          if (!P.length) main.append(h('div', { class: 'card' }, h('p', { class: 'muted', text: 'No projects yet.' })));
+        },
         overview: async function (main) {
           var R = await Promise.all([
             siteIds.length ? q(sb.from('activity').select('*').in('site_id', siteIds).order('created_at', { ascending: false }).limit(12)) : Promise.resolve([]),

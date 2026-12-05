@@ -138,7 +138,7 @@
       var nav = DS.shell(root, prof, [
         { group: 'Work' }, { id: 'today', label: 'Today' }, { id: 'support', label: 'Support inbox' }, { id: 'approvals', label: 'Approvals' }, { id: 'edits', label: 'Content edits' }, { id: 'orders', label: 'Service orders' }, { id: 'tasks', label: 'Tasks' }, { id: 'calendar', label: 'Calendar' },
         { group: 'Sales' }, { id: 'dash', label: 'Dashboard' }, { id: 'business', label: 'Business numbers' }, { id: 'leads', label: 'Leads' }, { id: 'sales', label: 'Sales assistant' }, { id: 'quotes', label: 'Quotes' }, { id: 'offers', label: 'Special offers' }, { id: 'referrals', label: 'Referrals' }, { id: 'partners', label: 'Partners' },
-        { group: 'Clients' }, { id: 'clients', label: 'Clients' }, { id: 'domains', label: 'Domains' }, { id: 'hosting', label: 'Hosting' }, { id: 'reviews', label: 'Reviews' }, { id: 'showcase', label: 'Showcase' }, { id: 'phones', label: 'Phone lines' }, { id: 'addons', label: 'Add-ons' }, { id: 'blog', label: 'Blog' },
+        { group: 'Clients' }, { id: 'clients', label: 'Clients' }, { id: 'projects', label: 'Projects' }, { id: 'domains', label: 'Domains' }, { id: 'hosting', label: 'Hosting' }, { id: 'reviews', label: 'Reviews' }, { id: 'showcase', label: 'Showcase' }, { id: 'phones', label: 'Phone lines' }, { id: 'addons', label: 'Add-ons' }, { id: 'blog', label: 'Blog' },
         { group: 'Money' }, { id: 'invoices', label: 'Invoices' }, { id: 'payments', label: 'Payments' }, { id: 'expenses', label: 'Expenses' }, { id: 'time', label: 'Time' }, { id: 'reports', label: 'Reports' }, { id: 'prices', label: 'Prices' }, { id: 'accounting', label: 'Sales tax & books' },
         { group: 'System' }, { id: 'audit', label: 'Audit log' }, { id: 'setup', label: 'Setup & rules' }
       ], function (id, main) {
@@ -471,6 +471,56 @@
               ['Service', function (o) { return o.name || o.item; }],
               ['Finished', function (o) { return DS.when(o.progress_at); }]
             ], rows.filter(function (o) { return (o.progress || 0) >= 4; }))));
+        },
+
+        // ================= PROJECTS (software / custom work: milestones the client reviews and approves in their portal) =================
+        projects: async function (main) {
+          var R = await Promise.all([q(sb.from('projects').select('*, clients(business_name,email)').order('created_at', { ascending: false }).limit(200)), q(sb.from('project_milestones').select('*').order('sort'))]);
+          var P = R[0] || [], M = R[1] || [];
+          var money = function (n) { return n == null ? '' : '$' + Number(n).toLocaleString('en-US'); };
+          var MS = [['planned', 'Planned'], ['in_progress', 'In progress'], ['review', 'Ready for client review (emails them)'], ['approved', 'Approved'], ['paid', 'Paid']];
+          var PS = [['planning', 'Planning'], ['active', 'Active'], ['on_hold', 'On hold'], ['done', 'Done'], ['cancelled', 'Cancelled']];
+          function sel(opts, cur) { return h('select', {}, opts.map(function (o) { return h('option', { value: o[0], text: o[1], selected: o[0] === cur }); })); }
+          async function newProject() {
+            var clients = await q(sb.from('clients').select('id,business_name,email').order('business_name'));
+            var c = h('select', {}, clients.map(function (x) { return h('option', { value: x.id, text: (x.business_name || '-') + ' (' + (x.email || '') + ')' }); }));
+            var name = h('input', { maxlength: 160, placeholder: 'e.g. Customer portal for Acme Plumbing' }), sum = h('textarea', { rows: 3, maxlength: 1000 });
+            var kind = sel([['fixed', 'Fixed-scope project'], ['retainer', 'Monthly retainer'], ['team', 'Dedicated team']], 'fixed');
+            var budget = h('input', { type: 'number', min: 0, step: 1 }), due = h('input', { type: 'date' });
+            var m = DS.modal('New project', h('div', {}, DS.field('Client', c), DS.field('Project name', name), DS.field('Summary (the client sees this)', sum), DS.field('Type', kind), DS.field('Budget ($)', budget), DS.field('Target date', due)),
+              h('button', { class: 'btn', text: 'Create', onclick: async function () {
+                if (!name.value.trim()) return DS.toast('Add a name', true);
+                try { await q(sb.from('projects').insert({ client_id: c.value, name: name.value.trim(), summary: sum.value.trim() || null, kind: kind.value, budget: budget.value ? Number(budget.value) : null, due_date: due.value || null })); m.remove(); DS.toast('Project created. The client sees it under My projects.'); V.projects(main); } catch (e) { DS.toast(e.message, true); }
+              } }));
+          }
+          function addMilestone(p) {
+            var t = h('input', { maxlength: 160, placeholder: 'e.g. Clickable prototype' }), d = h('textarea', { rows: 2, maxlength: 600 }), due = h('input', { type: 'date' }), amt = h('input', { type: 'number', min: 0, step: 1 });
+            var m = DS.modal('Add milestone: ' + p.name, h('div', {}, DS.field('Title', t), DS.field('What is delivered', d), DS.field('Due date', due), DS.field('Amount billed on approval ($, optional)', amt)),
+              h('button', { class: 'btn', text: 'Add', onclick: async function () {
+                if (!t.value.trim()) return DS.toast('Add a title', true);
+                var n = M.filter(function (x) { return x.project_id === p.id; }).length;
+                try { await q(sb.from('project_milestones').insert({ project_id: p.id, sort: n + 1, title: t.value.trim(), details: d.value.trim() || null, due_date: due.value || null, amount: amt.value ? Number(amt.value) : null })); m.remove(); V.projects(main); } catch (e) { DS.toast(e.message, true); }
+              } }));
+          }
+          function editMilestone(ms) {
+            var st = sel(MS, ms.status), note = h('textarea', { rows: 3, maxlength: 1000, placeholder: 'What you delivered and where to see it (sent to the client when you mark it ready for review)' }); note.value = ms.delivered_note || '';
+            var m = DS.modal(ms.title, h('div', {}, DS.field('Status', st), DS.field('Delivery note', note)),
+              h('button', { class: 'btn', text: 'Save', onclick: async function () {
+                try { await q(sb.from('project_milestones').update({ status: st.value, delivered_note: note.value.trim() || null }).eq('id', ms.id)); m.remove(); DS.toast(st.value === 'review' && ms.status !== 'review' ? 'Saved. The client was emailed to review it.' : 'Saved'); V.projects(main); } catch (e) { DS.toast(e.message, true); }
+              } }));
+          }
+          main.replaceChildren(h('div', { class: 'row', style: 'justify-content:space-between' }, h('h1', { text: 'Projects' }), h('button', { class: 'btn', text: 'New project', onclick: newProject })),
+            h('p', { class: 'muted', text: 'Software and custom projects. Clients see each project and its milestones in their portal. Set a milestone to "Ready for client review" to email them; when they approve, a task appears in Today to invoice it.' }));
+          if (!P.length) main.append(h('div', { class: 'card' }, h('p', { class: 'empty', text: 'No projects yet. Create one when a software quote is accepted.' })));
+          P.forEach(function (p) {
+            var ms = M.filter(function (x) { return x.project_id === p.id; });
+            var pst = sel(PS, p.status);
+            pst.onchange = async function () { try { await q(sb.from('projects').update({ status: pst.value, updated_at: new Date().toISOString() }).eq('id', p.id)); DS.toast('Project status saved'); } catch (e) { DS.toast(e.message, true); } };
+            main.append(h('div', { class: 'card' },
+              h('div', { class: 'row', style: 'justify-content:space-between' }, h('div', {}, h('h2', { style: 'margin:0', text: p.name }), h('div', { class: 'small muted', text: ((p.clients && p.clients.business_name) || '') + (p.budget != null ? ' · budget ' + money(p.budget) : '') + (p.due_date ? ' · target ' + DS.date(p.due_date) : '') })), pst),
+              table([['#', function (x) { return String(x.sort); }], ['Milestone', function (x) { return x.title; }], ['Due', function (x) { return x.due_date ? DS.date(x.due_date) : '-'; }], ['Amount', function (x) { return money(x.amount) || '-'; }], ['Status', function (x) { return DS.badge(x.status); }]], ms, editMilestone),
+              h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { class: 'btn ghost sm', text: 'Add milestone', onclick: function () { addMilestone(p); } }), h('button', { class: 'btn ghost sm', text: 'Open client', onclick: function () { location.hash = 'client/' + p.client_id; location.reload(); } }))));
+          });
         },
 
         tasks: async function (main) {
