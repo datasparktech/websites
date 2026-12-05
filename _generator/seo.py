@@ -116,8 +116,21 @@ def md(src_):
     return '\n'.join(out)
 
 def nice_date(iso): return datetime.datetime.fromisoformat(iso.replace('Z', '+00:00')).strftime('%B %-d, %Y')
+# House ads: our own offers fill the ad spots until AdSense is switched on (ADSENSE_CLIENT set).
+def _house_ads():
+    sale_on = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-6))) <= datetime.datetime(2026, 12, 31, 23, 59, 59, tzinfo=datetime.timezone(datetime.timedelta(hours=-6)))
+    first = (('flash-sale.html', 'Flash sale: ends Dec 31', 'Website, domain &amp; hosting for $99', 'Custom website plus your domain, hosting and SSL for the first year. Free preview first.', 'See the deal')
+             if sale_on else
+             ('preview.html', 'Free preview', 'See your new website before you pay', 'We design a preview of your site for free. Only pay if you love it.', 'Get my free preview'))
+    return {'in-article': first,
+            'after-article': ('free-website.html', 'Dallas&ndash;Fort Worth businesses', 'A free custom website for local businesses', 'Up to 5 pages, designed from scratch, free hosting, no contract and no card. Limited spots.', 'Apply for a free site'),
+            'blog-index': ('https://domain.datasparktech.com/domains.html', 'DataSpark Domains', '.com domains for $17.99 a year', 'Same price to renew, free WHOIS privacy, and business email on your domain from $5 a month.', 'Find your domain')}
+def house_ad(where):
+    href, tag, title, text, cta = _house_ads().get(where, _house_ads()['in-article'])
+    return (f'<aside class="house-ad" aria-label="From DataSpark"><a href="{href}"><span class="ha-tag">{tag}</span>'
+            f'<b>{title}</b><span class="ha-text">{text}</span><span class="ha-cta">{cta} &rarr;</span></a></aside>')
 def ad_slot(where):
-    if not ADSENSE_CLIENT: return ''
+    if not ADSENSE_CLIENT: return house_ad(where)
     unit = f' data-ad-slot="{ADSENSE_SLOT}"' if ADSENSE_SLOT else ''
     return f'<aside class="ad-slot" aria-label="Advertisement"><span>Advertisement</span><ins class="adsbygoogle" style="display:block" data-ad-client="{ADSENSE_CLIENT}"{unit} data-ad-format="auto" data-full-width-responsive="true" data-where="{where}"></ins></aside>'
 
@@ -131,7 +144,7 @@ for i, p in enumerate(POSTS):
     name = f"blog/{p['slug']}.html"
     article = md(p.get('body') or '')
     paras = [m.end() for m in re.finditer(r'</p>', article)]
-    if ADSENSE_CLIENT and len(paras) > 3:  # one ad after the opening paragraphs, never above the fold
+    if len(paras) > 3:  # one ad (or house ad) after the opening paragraphs, never above the fold
         k = paras[1]; article = article[:k] + ad_slot('in-article') + article[k:]
     others = [q for q in POSTS if q is not p][:3]
     more = ''.join(f'<li><a href="blog/{q["slug"]}.html">{html.escape(q["title"])}</a></li>' for q in others)
