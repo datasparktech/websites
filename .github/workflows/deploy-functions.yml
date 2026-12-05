@@ -58,5 +58,5 @@ jobs:
               if grep -q "\"./$h\"" "_portal-functions/$fn/index.ts" && [ ! -f "$dir/$h" ] && [ -f "_portal-functions/$h" ]; then cp "_portal-functions/$h" "$dir/"; fi
             done
             flag="--no-verify-jwt"; case " $JWT_ON " in *" $fn "*) flag="";; esac
-            (cd build && supabase functions deploy "$fn" --project-ref "$PROJECT" $flag --use-api)
+            (cd build && supabase functions deploy "$fn" --project-ref "$PROJECT" $flag --use-api --yes)
           done
