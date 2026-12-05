@@ -98,7 +98,7 @@ PAGES2 = {'pricing.html', 'about.html'}
 HOME2_JS = {'index.html'}
 def layout(page, title, desc, body):
     M = globals().get('META', {}).get(page, {})
-    title = tidy_title(title)
+    title = tidy_title(html.unescape(title)); desc = tidy_desc(desc)
     nav = ''.join(f'<a href="{h}"{" class=\"active\" aria-current=\"page\"" if h==page else ""}>{t}</a>' for h,t in NAV)
     mnav = ''.join(f'<a href="{h}">{t}</a>' for h,t in NAV) + '<a href="preview.html">Free preview</a>'
     canon = DOMAIN + ('/' if page == 'index.html' else '/' + page)

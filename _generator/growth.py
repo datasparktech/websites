@@ -143,7 +143,7 @@ PAGES['audit.html'] = ('Free Website Audit | Check Your Site Speed & SEO | DataS
 </div></div></section>{CTA}''')
 
 # ---------------- blog ----------------
-PAGES['blog.html'] = ('Website & Local SEO Tips for Small Businesses | DataSpark Tech Blog', 'Practical website, local SEO and Google Business Profile tips for small and local service businesses.',
+PAGES['blog.html'] = ('Website & Local SEO Tips for Small Businesses | Blog', 'Practical website, local SEO and Google Business Profile tips for small and local service businesses.',
  page_hero('Blog', 'Grow your local business <span class="grad-text">online.</span>', 'Plain-English guides on websites, Google rankings and getting more calls.') +
  '<section class="sec"><div class="wrap"><div id="blog-list" class="grid-3" data-supa="posts"><p class="muted">Loading articles&hellip;</p></div></div></section>' + CTA)
 PAGES['post.html'] = ('Article | DataSpark Tech LLC', 'Website and local SEO tips from DataSpark Tech LLC.',

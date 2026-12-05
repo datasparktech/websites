@@ -12,8 +12,16 @@ def tidy_title(t):
     # keep titles inside ~62 visible characters so Google shows them whole
     if vis(t) > 62: t = t.replace(' | DataSpark Tech LLC', ' | DataSpark Tech')
     if vis(t) > 62: t = t.replace(' | From $350', '')
-    if vis(t) > 66 and t.endswith(' | DataSpark Tech'): t = t[:-len(' | DataSpark Tech')]
+    if vis(t) > 62 and t.endswith(' | DataSpark Tech'): t = t[:-len(' | DataSpark Tech')]
     return t
+
+def tidy_desc(d):
+    # Google shows ~155-160 characters: end on a whole sentence (or word) inside that
+    d = html.unescape(d).strip()
+    if len(d) <= 160: return d
+    cut = d[:160]
+    end = max(cut.rfind('. '), cut.rfind('! '), cut.rfind('? '))
+    return cut[:end + 1] if end >= 90 else cut[:cut.rfind(' ')].rstrip(',;:') + '.'
 
 def crumb_name(page, title):
     return strip(title.split(' | ')[0]) if page != 'index.html' else 'Home'

@@ -5,7 +5,7 @@
 # ---- New business starter bundle ----
 svc_page('new-business-starter', 'New business starter', 'Everything a new business needs to <span class="grad-text">get online.</span>',
  'Website, domain, business email, logo, Google profile and printed business cards, set up for you in one go. $299 one-time, then $39 a month for hosting and care after launch.',
- 'New Business Starter Bundle: Website, Domain, Email, Logo &amp; Google Profile for $299 | DataSpark Tech',
+ 'New Business Starter Bundle: Website, Domain &amp; Logo for $299',
  'Starting a business? Get a 5-page website, .com domain, business email, logo, Google Business Profile and 250 QR business cards for $299, then $39/month after launch.',
  [svc_plan('starter_bundle', 'Starter bundle', 299, ' one-time', 'Then Care plan $39/month after launch (12-month minimum)', ['Website up to 5 pages, built for phones', '.com domain for the first year, in your name', '1 business email mailbox (first year)', 'Logo starter: 1 concept + 1 revision', 'Google Business Profile set up', '250 QR business cards, printed and shipped', 'Free preview before you launch'], hot=True, cta='Get the bundle')],
  [('starter_bundle', 'New business starter bundle: $299 one-time')],
