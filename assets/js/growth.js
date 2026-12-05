@@ -24,6 +24,16 @@
   }
   function noAds() { document.querySelectorAll('.ad-slot').forEach(function (el) { el.remove(); }); }
   var consent = store('ds_consent');
+  // Global Privacy Control = opt-out of sale/sharing: no analytics or ad cookies, no banner
+  if (navigator.globalPrivacyControl && consent !== 'no') { consent = 'no'; store('ds_consent', 'no'); }
+  // "Your privacy choices" page buttons: <button data-privacy="no|yes">
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-privacy]'); if (!b) return;
+    var c = b.getAttribute('data-privacy'); if (c === 'yes' && navigator.globalPrivacyControl) c = 'no';
+    store('ds_consent', c); var o = document.getElementById('privacy-status');
+    if (o) o.textContent = c === 'no' ? 'Saved: analytics and advertising cookies are off in this browser. Opt-out of sale and sharing is on.' : 'Saved: analytics and advertising cookies are allowed in this browser.';
+    if (c === 'no') noAds(); var bb = document.querySelector('.cookie-bar'); if (bb) bb.remove();
+  });
   if (consent === 'yes') { loadGA(); loadAds(); } else if (consent) noAds();
   if (!consent) {
     var bar = document.createElement('div'); bar.className = 'cookie-bar';
