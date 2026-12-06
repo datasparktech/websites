@@ -1,1 +1,16 @@
-[]
+[
+ {
+  "business": "DUV Collections",
+  "trade": "Online store: printing supplies, jewelry and accessories",
+  "city": "Texas",
+  "url": "https://duvcollections.com",
+  "image_url": null,
+  "quote": null,
+  "quote_by": null,
+  "challenge": "A growing Texas retailer selling across marketplaces needed its own store, plus one place to run orders, stock, shipping and customer records instead of spreadsheets and separate tools.",
+  "solution": "We built a full online store and the back office behind it: a department catalog with search, wishlist and customer accounts; secure Stripe checkout; live carrier rates and shipping labels through Shippo; order tracking and returns; a custom-print quote flow with artwork upload and proof approval; and a staff order management system with inventory, sales and accounting views and a customer CRM.",
+  "results": "Every order now flows from payment to packed, shipped and delivered in one dashboard, with stock, shipping and customer history kept in sync automatically.",
+  "services": "Online store, Order management (OMS), Stripe payments, Shippo shipping, Inventory, Sales & accounting, Customer CRM",
+  "updated_at": "2026-12-06T02:00:27.533724+00:00"
+ }
+]
