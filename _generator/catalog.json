@@ -355,7 +355,7 @@
   "id": "store_monthly",
   "kind": "plan",
   "title": "Online Store Plan",
-  "price": 79.0,
+  "price": 50.0,
   "every": "month",
   "active": true
  },

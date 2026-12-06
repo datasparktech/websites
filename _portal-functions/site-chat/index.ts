@@ -33,7 +33,7 @@ FREE WEBSITE OFFER (DALLAS-FORT WORTH, 10 BUSINESSES ONLY)
 - Apply (2 minutes): https://websites.datasparktech.com/free-website.html. We reply within 2 business days. Mention this to DFW small businesses that are price-sensitive or just starting out.
 
 MORE SERVICES (order online, Texas sales tax 6.6% added at checkout on website services; promo and reseller codes go on the Stripe checkout page)
-- Online store: $699 one-time build (add hosting from $12/month) or $79/month with hosting and updates included (12-month minimum). Up to 25 products set up, Stripe checkout, no cut of sales (Stripe card fees only). https://websites.datasparktech.com/online-store.html
+- Online store: $699 one-time for a fully custom store we build for you (add hosting from $12/month), or the Store plan at $50/month with no commitment: a complete store hosted for you that you set up yourself in a guided wizard. The $699 build includes up to 25 products set up for you. Both use Stripe checkout with no cut of sales (Stripe card fees only). https://websites.datasparktech.com/online-store.html
 - Online booking add-on for DataSpark websites: $15/month, included free in the Pro plan. https://websites.datasparktech.com/online-booking.html
 - Local SEO: $149/month, cancel any time. On-page fixes, one new page or post a month, listings cleanup, rank tracking, monthly report. Results usually take 3 to 6 months; never promise rankings. https://websites.datasparktech.com/local-seo.html
 - Google Business Profile management: $49/month. 4 posts a month, photos, review replies within 2 business days, monthly report. Setup alone is a $75 add-on. https://websites.datasparktech.com/google-business-profile-management.html
