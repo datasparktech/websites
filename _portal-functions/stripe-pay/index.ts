@@ -29,6 +29,7 @@ const ADDONS: Record<string, { name: string; price: number; max: number }> = {};
 const PLANS: Record<string, { name: string; price: number; min?: number; site?: boolean; interval?: "month" | "year" }> = {};
 const INACTIVE = new Set<string>();
 const ADDON_AUTO = ["ordering", "online_store", "assistant"]; // switched on/off automatically by addon-provision
+const STORE_BUILD = "store_build"; // $699 done-for-you store: also starts the Store plan with a free first month
 const STORE_AUTO = ["store_monthly"]; // a service_orders row starts store-hosting (creates the hosted store)
 let catalogAt = 0;
 async function loadCatalog() {
@@ -148,6 +149,38 @@ function consentMeta(c: any) {
   return o;
 }
 
+// $699 done-for-you store: start the $50/month Store plan with a 30-day free trial on the card used at checkout,
+// then record a store_monthly order so store-hosting builds the store. Without a reusable card, Stripe emails a monthly invoice.
+async function ensureProduct(id: string, name: string) {
+  try { await stripe("GET", `/products/${id}`); } catch { await stripe("POST", "/products", { id, name }); }
+  return id;
+}
+async function startStorePlanAfterBuild(s: any, m: any, clientId: string, siteId: string | null) {
+  const { data: dup } = await db.from("service_orders").select("id").eq("stripe_session_id", s.id).eq("item", "store_monthly").maybeSingle();
+  if (dup) return;
+  const plan = PLANS.store_monthly; if (!plan) throw new Error("store_monthly is not in the price list");
+  const customer = typeof s.customer === "string" ? s.customer : s.customer.id;
+  let pm: string | null = null;
+  if (s.payment_intent) {
+    const pi = await stripe("GET", `/payment_intents/${typeof s.payment_intent === "string" ? s.payment_intent : s.payment_intent.id}`);
+    pm = typeof pi.payment_method === "string" ? pi.payment_method : pi.payment_method?.id || null;
+    if (pm) { try { await stripe("POST", `/customers/${customer}`, { invoice_settings: { default_payment_method: pm } }); } catch { pm = null; } }
+  }
+  const [prod, taxProd] = await Promise.all([ensureProduct("dst_store_plan", plan.name), ensureProduct("dst_tx_sales_tax", "Texas sales tax (6.6%)")]);
+  const trialEnd = new Date(Date.now() + 30 * 86_400_000);
+  const meta = { kind: "pay", item: "store_monthly", plan: "store_monthly", business: String(m.business || ""), client_id: clientId, from: "store_build", build_session: s.id };
+  const sub = await stripe("POST", "/subscriptions", {
+    customer, trial_period_days: 30, metadata: meta,
+    description: `${plan.name} for ${m.business || "your store"}. First month free with your Done-for-you store. Cancel any time.`,
+    items: [{ price_data: { currency: "usd", product: prod, unit_amount: cents(plan.price), recurring: { interval: "month" } } },
+            { price_data: { currency: "usd", product: taxProd, unit_amount: cents(r2(plan.price * TAX)), recurring: { interval: "month" } } }],
+    ...(pm ? { default_payment_method: pm } : { collection_method: "send_invoice", days_until_due: 7 }),
+  }, "storebuild-sub-" + s.id);
+  await db.from("service_orders").insert({ client_id: clientId, site_id: siteId, item: "store_monthly", name: plan.name, price: plan.price, recurring: "month", status: "paid",
+    stripe_session_id: s.id, stripe_subscription_id: sub.id, paid_at: new Date().toISOString(), amount_paid: 0,
+    note: `Included with the Done-for-you store. First month free; $${plan.price}/month starts ${trialEnd.toISOString().slice(0, 10)}${pm ? "" : " (invoiced by email: no saved card)"}.` });
+}
+
 // ================= HANDLER =================
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -235,6 +268,12 @@ Deno.serve(async (req) => {
       meta.desc = desc.slice(0, 450);
       if (mode === "payment") base.payment_intent_data = { description: `DataSpark Tech LLC - ${desc}`.slice(0, 1000), metadata: meta, statement_descriptor_suffix: "DATASPARK" };
       if (mode === "payment") base.invoice_creation = { enabled: true };
+      // Done-for-you store: keep the card so the $50/month Store plan can start after the free first month.
+      if (item === STORE_BUILD && base.payment_intent_data) {
+        (base.payment_intent_data as any).setup_future_usage = "off_session";
+        const sp = PLANS.store_monthly;
+        if (sp) base.custom_text = { submit: { message: `Includes your first month of store hosting free. After 30 days the ${sp.name} is $${sp.price}/month + tax on this card. No commitment: cancel any time.` } };
+      }
       const s = await stripe("POST", "/checkout/sessions", { ...base, mode, line_items: items });
       return json({ ok: true, url: s.url });
     }
@@ -510,7 +549,7 @@ async function fulfillSession(s: any) {
   let clientId: string | null = m.client_id || null, siteId: string | null = null;
   if (!clientId && m.business) { const { data: c } = await db.from("clients").select("id").ilike("business_name", m.business).limit(1).maybeSingle(); clientId = c?.id || null; }
   // A first-time Online Store buyer needs a client record so the order (and the store it creates) has an owner.
-  if (!clientId && STORE_AUTO.includes(m.item) && s.customer_details?.email) {
+  if (!clientId && (STORE_AUTO.includes(m.item) || m.item === STORE_BUILD) && s.customer_details?.email) {
     const c = await findOrCreateClient(s.customer_details.email, m.business || "", s.customer_details?.name || "", "website");
     clientId = c?.id || null;
   }
@@ -537,6 +576,10 @@ async function fulfillSession(s: any) {
     const { data: dup } = await db.from("service_orders").select("id").eq("stripe_session_id", s.id).maybeSingle();
     if (!dup) await db.from("service_orders").insert({ client_id: clientId, site_id: siteId, item: m.item, name: PLANS[m.item]?.name || m.desc || m.item, price: PLANS[m.item]?.price ?? amount,
       recurring: sub ? "month" : null, status: "paid", stripe_session_id: s.id, stripe_subscription_id: typeof s.subscription === "string" ? s.subscription : s.subscription?.id || null, paid_at: new Date().toISOString(), amount_paid: amount, note: "Bought on the website order form" });
+  }
+  if (m.item === STORE_BUILD && clientId && s.customer) {
+    try { await startStorePlanAfterBuild(s, m, clientId, siteId); }
+    catch (e) { await adminMail(`Store plan not started - ${m.business || ""}`, `<p>The $699 store was paid but the $50/month Store plan could not be started automatically: ${esc(String((e as Error).message || e))}</p><p>Stripe session ${esc(s.id)}. Create the store from the admin portal (Online stores) and set up billing by hand.</p>`, "storebuild-fail-" + s.id); }
   }
   if (SERVICE_ITEMS.includes(m.item) || m.template) {
     // New service order: open a support ticket so onboarding is tracked (reply promised within 1 business day).
