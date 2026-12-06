@@ -29,6 +29,7 @@ const ADDONS: Record<string, { name: string; price: number; max: number }> = {};
 const PLANS: Record<string, { name: string; price: number; min?: number; site?: boolean; interval?: "month" | "year" }> = {};
 const INACTIVE = new Set<string>();
 const ADDON_AUTO = ["ordering", "online_store", "assistant"]; // switched on/off automatically by addon-provision
+const STORE_AUTO = ["store_monthly"]; // a service_orders row starts store-hosting (creates the hosted store)
 let catalogAt = 0;
 async function loadCatalog() {
   if (Date.now() - catalogAt < 30000) return;
@@ -508,6 +509,11 @@ async function fulfillSession(s: any) {
   const amount = (s.amount_total || 0) / 100;
   let clientId: string | null = m.client_id || null, siteId: string | null = null;
   if (!clientId && m.business) { const { data: c } = await db.from("clients").select("id").ilike("business_name", m.business).limit(1).maybeSingle(); clientId = c?.id || null; }
+  // A first-time Online Store buyer needs a client record so the order (and the store it creates) has an owner.
+  if (!clientId && STORE_AUTO.includes(m.item) && s.customer_details?.email) {
+    const c = await findOrCreateClient(s.customer_details.email, m.business || "", s.customer_details?.name || "", "website");
+    clientId = c?.id || null;
+  }
   if (clientId) { const { data: st } = await db.from("sites").select("id").eq("client_id", clientId).order("created_at").limit(1).maybeSingle(); siteId = st?.id || null; }
   // Subscriptions: the money is recorded once, by the first Stripe invoice (invoice.paid). This row only marks the checkout as handled.
   const sub = s.mode === "subscription";
@@ -527,7 +533,7 @@ async function fulfillSession(s: any) {
   if (clientId && s.customer) await db.from("clients").update({ stripe_customer_id: s.customer }).eq("id", clientId).is("stripe_customer_id", null);
   // Add-ons bought from a public order form: record them like portal purchases so they switch on automatically
   // (the service_orders trigger calls addon-provision) and switch off when the subscription ends.
-  if (ADDON_AUTO.includes(m.item) && clientId) {
+  if ((ADDON_AUTO.includes(m.item) || STORE_AUTO.includes(m.item)) && clientId) {
     const { data: dup } = await db.from("service_orders").select("id").eq("stripe_session_id", s.id).maybeSingle();
     if (!dup) await db.from("service_orders").insert({ client_id: clientId, site_id: siteId, item: m.item, name: PLANS[m.item]?.name || m.desc || m.item, price: PLANS[m.item]?.price ?? amount,
       recurring: sub ? "month" : null, status: "paid", stripe_session_id: s.id, stripe_subscription_id: typeof s.subscription === "string" ? s.subscription : s.subscription?.id || null, paid_at: new Date().toISOString(), amount_paid: amount, note: "Bought on the website order form" });
