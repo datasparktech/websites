@@ -138,7 +138,7 @@
       var nav = DS.shell(root, prof, [
         { group: 'Work' }, { id: 'today', label: 'Today' }, { id: 'support', label: 'Support inbox' }, { id: 'approvals', label: 'Approvals' }, { id: 'edits', label: 'Content edits' }, { id: 'orders', label: 'Service orders' }, { id: 'tasks', label: 'Tasks' }, { id: 'calendar', label: 'Calendar' },
         { group: 'Sales' }, { id: 'dash', label: 'Dashboard' }, { id: 'business', label: 'Business numbers' }, { id: 'leads', label: 'Leads' }, { id: 'sales', label: 'Sales assistant' }, { id: 'quotes', label: 'Quotes' }, { id: 'offers', label: 'Special offers' }, { id: 'referrals', label: 'Referrals' }, { id: 'partners', label: 'Partners' },
-        { group: 'Clients' }, { id: 'clients', label: 'Clients' }, { id: 'projects', label: 'Projects' }, { id: 'domains', label: 'Domains' }, { id: 'hosting', label: 'Hosting' }, { id: 'reviews', label: 'Reviews' }, { id: 'showcase', label: 'Showcase' }, { id: 'phones', label: 'Phone lines' }, { id: 'addons', label: 'Add-ons' }, { id: 'blog', label: 'Blog' },
+        { group: 'Clients' }, { id: 'clients', label: 'Clients' }, { id: 'projects', label: 'Projects' }, { id: 'domains', label: 'Domains' }, { id: 'hosting', label: 'Hosting' }, { id: 'stores', label: 'Online stores' }, { id: 'reviews', label: 'Reviews' }, { id: 'showcase', label: 'Showcase' }, { id: 'phones', label: 'Phone lines' }, { id: 'addons', label: 'Add-ons' }, { id: 'blog', label: 'Blog' },
         { group: 'Money' }, { id: 'invoices', label: 'Invoices' }, { id: 'payments', label: 'Payments' }, { id: 'expenses', label: 'Expenses' }, { id: 'time', label: 'Time' }, { id: 'reports', label: 'Reports' }, { id: 'prices', label: 'Prices' }, { id: 'accounting', label: 'Sales tax & books' },
         { group: 'System' }, { id: 'vendors', label: 'Vendors' }, { id: 'audit', label: 'Audit log' }, { id: 'setup', label: 'Setup & rules' }
       ], function (id, main) {
@@ -1244,6 +1244,54 @@
 
         // ================= DOMAINS =================
         // Synced with the DataSpark Domains (Dynadot) account. Buy for a client ($30/yr) or see store sales (priced per extension).
+
+        stores: async function (main) {
+          main.replaceChildren(head('Online stores', 'Hosted stores on the $50/month Store plan (each is its own store on our Cloudflare).'), h('div', { class: 'card' }, h('p', { class: 'muted', text: 'Loading…' })));
+          var j; try { j = await callFn('store-hosting', { action: 'admin_list' }); } catch (e) { return DS.err(e); }
+          var S = j.stores || [];
+          var paying = S.filter(function (s) { return !s.comped && ['active', 'past_due'].indexOf(s.status) >= 0; });
+          async function act(btn, body, done) { btn.disabled = true; try { await callFn('store-hosting', body); DS.toast(done || 'Done'); setTimeout(function () { V.stores(main); }, 600); } catch (e) { DS.err(e); btn.disabled = false; } }
+          function newStore() {
+            var nm = h('input', { placeholder: 'Bloom & Thread' }), em = h('input', { type: 'email', placeholder: 'owner@theirbusiness.com' }), note = h('input', { placeholder: 'Why (e.g. free trial, partner, custom deal)' });
+            var m = DS.modal('New store (no charge)', h('div', {}, h('p', { class: 'small muted', text: 'Creates a store without a Store plan purchase (paid stores are created automatically when someone buys). The owner gets the setup link by email.' }),
+              h('label', { text: 'Store or business name' }), nm, h('label', { text: 'Owner email' }), em, h('label', { text: 'Note' }), note),
+              h('button', { class: 'btn', text: 'Create store', onclick: async function (e) { e.target.disabled = true; try { var r = await callFn('store-hosting', { action: 'admin_create', business_name: nm.value, owner_email: em.value, note: note.value }); m.remove(); DS.toast('Creating store ' + r.slug + '… takes about 5 minutes'); V.stores(main); } catch (er) { DS.err(er); e.target.disabled = false; } } }));
+          }
+          function manage(s) {
+            var dom = h('input', { value: s.domain || '', placeholder: 'theirbusiness.com' });
+            var notes = h('textarea', { rows: 3, value: s.notes || '' }), em = h('input', { type: 'email', value: s.owner_email || '' });
+            var ns = (s.domain_nameservers || []).length ? h('p', { class: 'small' }, 'Nameservers to set at their registrar: ', h('code', { text: s.domain_nameservers.join(', ') })) : null;
+            var m = DS.modal('Store: ' + (s.business_name || s.slug), h('div', {},
+              h('p', { class: 'small' }, h('b', { text: 'Address: ' }), s.url ? h('a', { href: s.url, target: '_blank', text: s.url }) : '-', ' · ', h('b', { text: 'Admin: ' }), s.url ? h('a', { href: s.url + '/admin', target: '_blank', text: 'open' }) : '-'),
+              h('p', { class: 'small muted', text: 'Store id ' + s.slug + (s.worker ? ' · worker ' + s.worker : '') + (s.last_op ? ' · last job: ' + s.last_op + ' ' + DS.when(s.last_op_at) : '') }),
+              s.last_error ? h('div', { class: 'note warn', text: 'Last error: ' + s.last_error }) : null,
+              s.past_due_since ? h('div', { class: 'note warn', text: 'Payment overdue since ' + DS.date(s.past_due_since) + (s.reminder2_sent_at ? ' · reminder sent ' + DS.date(s.reminder2_sent_at) : '') + '. Paused automatically on day 8; reopens when paid.' }) : null,
+              h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;margin:10px 0' },
+                h('button', { class: 'btn ghost sm', text: s.status === 'failed' ? 'Create store (retry)' : 'Redeploy latest code', onclick: function (e) { act(e.target, { action: 'admin_provision', id: s.id }, 'Started (about 5 minutes)'); } }),
+                s.state === 'paused' ? h('button', { class: 'btn ghost sm', text: 'Reopen', onclick: function (e) { act(e.target, { action: 'admin_reopen', id: s.id }, 'Reopening…'); } })
+                  : h('button', { class: 'btn ghost sm', text: 'Pause', onclick: function (e) { if (confirm('Pause ' + (s.business_name || s.slug) + '? Shoppers will see a "temporarily closed" page. Nothing is deleted.')) act(e.target, { action: 'admin_pause', id: s.id }, 'Pausing…'); } }),
+                s.setup_link ? h('button', { class: 'btn ghost sm', text: 'Email setup link again', onclick: function (e) { act(e.target, { action: 'admin_resend_link', id: s.id }, 'Setup link sent to ' + s.owner_email); } }) : null,
+                s.setup_link ? h('button', { class: 'btn ghost sm', text: 'Copy setup link', onclick: function () { copy(s.setup_link, 'Setup link copied (keep it private)'); } }) : null,
+                s.service_orders && s.service_orders.stripe_subscription_id ? h('a', { class: 'btn ghost sm', href: 'https://dashboard.stripe.com/subscriptions/' + s.service_orders.stripe_subscription_id, target: '_blank', text: 'Stripe subscription' }) : null),
+              h('label', { text: 'Custom domain' + (s.domain_status ? ' (' + s.domain_status + ')' : '') }), h('div', { class: 'row', style: 'gap:8px' }, dom, h('button', { class: 'btn ghost sm', text: s.domain ? 'Check / reconnect' : 'Connect', onclick: function (e) { act(e.target, { action: 'admin_domain', id: s.id, domain: dom.value }, 'Domain job started; the customer gets nameserver instructions by email'); } })), ns,
+              h('label', { text: 'Owner email' }), em, h('label', { text: 'Notes' }), notes),
+              h('button', { class: 'btn', text: 'Save', onclick: async function (e) { e.target.disabled = true; try { await callFn('store-hosting', { action: 'admin_note', id: s.id, notes: notes.value, owner_email: em.value.trim() }); m.remove(); DS.toast('Saved'); V.stores(main); } catch (er) { DS.err(er); e.target.disabled = false; } } }));
+          }
+          var stBadge = function (s) { var b = DS.badge(s.status === 'active' && s.state === 'paused' ? 'paused' : s.status); return s.comped ? h('span', {}, b, h('span', { class: 'small muted', text: ' free' })) : b; };
+          main.replaceChildren(head('Online stores', 'Hosted stores on the $50/month Store plan. Paid stores are created automatically when someone buys; unpaid ones pause on day 8 and reopen when paid.',
+            h('div', { class: 'row', style: 'gap:8px' }, h('button', { class: 'btn ghost', text: 'Update all stores', title: 'Deploy the latest store code to every store (data and settings are kept)', onclick: function (e) { if (confirm('Deploy the latest code to all ' + S.length + ' stores?')) act(e.target, { action: 'admin_update_all' }, 'Update started (GitHub → Update all stores)'); } }),
+              h('button', { class: 'btn', text: 'New store', onclick: newStore }))),
+            h('div', { class: 'grid g4', style: 'margin-bottom:16px' }, [['Stores', S.length], ['Paying', paying.length], ['Store MRR', DS.money(paying.length * 50)], ['Need attention', S.filter(function (s) { return ['failed', 'past_due'].indexOf(s.status) >= 0 || s.last_error; }).length]].map(function (x) { return h('div', { class: 'card stat' }, h('div', { class: 'small muted', text: x[0] }), h('div', { class: 'big', text: String(x[1]) })); })),
+            h('div', { class: 'card' }, table([
+              ['Store', function (s) { return h('div', {}, h('b', { text: s.business_name || s.slug }), h('div', { class: 'small muted', text: s.owner_email || '' })); }],
+              ['Status', stBadge],
+              ['Address', function (s) { return s.url ? h('a', { href: s.url, target: '_blank', text: s.url.replace('https://', '') }) : '-'; }],
+              ['Domain', function (s) { return s.domain ? h('span', { class: 'small', text: s.domain + (s.domain_status ? ' · ' + s.domain_status : '') }) : '-'; }],
+              ['Setup link', function (s) { return s.setup_sent_at ? h('span', { class: 'small', text: 'Sent ' + DS.date(s.setup_sent_at) }) : (s.setup_link ? h('span', { class: 'small', text: 'Not sent' }) : '-'); }],
+              ['Since', function (s) { return DS.date(String(s.created_at).slice(0, 10)); }],
+              ['', function (s) { return h('button', { class: 'btn ghost sm', text: 'Manage', onclick: function () { manage(s); } }); }]
+            ], S, manage)));
+        },
 
         hosting: async function (main) {
           main.replaceChildren(head('Hosting', 'Standalone hosting plans sold on domain.datasparktech.com.'), h('div', { class: 'card' }, h('p', { class: 'muted', text: 'Loading…' })));
