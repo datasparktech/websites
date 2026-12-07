@@ -131,3 +131,9 @@
 .svc-all-grid .sv-card:hover{transform:translateY(-6px) perspective(800px) rotateX(4deg);border-color:rgba(95,227,238,.5);box-shadow:0 40px 70px -30px rgba(0,0,0,.9),0 0 50px -16px rgba(122,77,240,.6)}
 @media (prefers-reduced-motion:reduce){.svc-all-grid .sv-card:hover{transform:none}}
 .svc-all .kicker{color:var(--cyan-2)}
+/* online store card: whole card links to the page, plus a sample-store link */
+.sv-card.sv-has-extra{height:auto;min-height:210px}
+.sv-main{position:absolute;inset:0;border-radius:inherit;z-index:1}
+.sv-main:focus-visible{outline:2px solid var(--cyan-2);outline-offset:4px}
+.sv-extra{position:relative;z-index:2;align-self:flex-start;margin-top:6px;padding:5px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.3);color:#fff;font:600 12.5px/1 var(--display);text-decoration:none;background:rgba(255,255,255,.06)}
+.sv-extra:hover{background:rgba(255,255,255,.16);border-color:rgba(95,227,238,.6)}

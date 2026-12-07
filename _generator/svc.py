@@ -12,7 +12,9 @@ ICON.update({
  'chart': '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
 })
 
-def svc_plan(item, name, price, per, note, feats, hot=False, cta='Order now'):
+SAMPLE_STORE = 'https://store-sample.datasparktechllc.workers.dev'
+
+def svc_plan(item, name, price, per, note, feats, hot=False, cta='Order now', preview=None):
     if item in CATALOG:
         if P(item) != price: print(f'  PRICE CHECK: {item} card says ${price}, price list says {PS(item)} (the card shows the price list; review the page text)')
         price = P(item)
@@ -22,7 +24,7 @@ def svc_plan(item, name, price, per, note, feats, hot=False, cta='Order now'):
     <h3>{name}</h3>
     <div class="price">{shown}<small>{per}</small></div><div class="price-note">{note}</div>
     <ul>{''.join(f'<li>{f}</li>' for f in feats)}</ul>
-    <button type="button" class="btn {'btn-primary' if hot else 'btn-line'} btn-block" data-pick="{item}" data-price="{price}" data-label="{name} ({shown}{per})">{cta}</button>
+    <button type="button" class="btn {'btn-primary' if hot else 'btn-line'} btn-block" data-pick="{item}" data-price="{price}" data-label="{name} ({shown}{per})">{cta}</button>{f'<a class="btn btn-line btn-block plan-preview" href="{preview}" target="_blank" rel="noopener">Sample preview &#8599;</a><p class="plan-preview-note">A live sample store: shop it, check out with a test card, open the admin.</p>' if preview else ''}
   </div>'''
 
 def svc_order(slug, items):
@@ -148,8 +150,8 @@ svc_page('online-store', 'Online store', 'Your own online store, <span class="gr
  f'Sell products right on your DataSpark website with secure checkout, stock tracking, shipping or pickup, and returns. Add it for {PS("online_store")} a month, or let us build and load the whole store for you.',
  'Online Store for Small Business Websites | DataSpark Tech', f'Add an online store to your website for {PS("online_store")}/month: variants and stock, shipping, pickup, local delivery, digital downloads, discount codes and returns. No fees on your sales.',
  [svc_plan('online_store', 'Store add-on', 39, '/month', 'For DataSpark websites. Cancel any time.', ['Shop page on your website', 'Products with sizes, colors and stock', 'Shipping, pickup or local delivery', 'Digital downloads and gift cards', 'Discount codes and returns', 'Customer accounts and order emails', 'No fees on your sales'], hot=True),
-  svc_plan('store_build', 'Done-for-you store', 699, ' one-time', 'Custom design and setup, any website', ['Custom store design', 'Up to 25 products set up for you', 'Secure Stripe checkout', 'Shipping, delivery or pickup options', 'Order emails to you and your customer', '2 rounds of revisions', 'First month of hosting free, then $50/month (cancel any time)']),
-  svc_plan('store_monthly', 'Store plan', 50, '/month', 'No commitment. Cancel any time.', ['Your own complete online store, hosted for you', 'Pick a design, then set it up in a guided wizard', 'Orders, shipping labels, returns and invoices', 'Connect your own Stripe, so payments go straight to you', 'Hosting, SSL and backups included', 'Uptime monitoring'])],
+  svc_plan('store_build', 'Done-for-you store', 699, ' one-time', 'Custom design and setup, any website', ['Custom store design', 'Up to 25 products set up for you', 'Secure Stripe checkout', 'Shipping, delivery or pickup options', 'Order emails to you and your customer', '2 rounds of revisions', 'First month of hosting free, then $50/month (cancel any time)'], preview=SAMPLE_STORE),
+  svc_plan('store_monthly', 'Store plan', 50, '/month', 'No commitment. Cancel any time.', ['Your own complete online store, hosted for you', 'Pick a design, then set it up in a guided wizard', 'Orders, shipping labels, returns and invoices', 'Connect your own Stripe, so payments go straight to you', 'Hosting, SSL and backups included', 'Uptime monitoring'], preview=SAMPLE_STORE)],
  [('online_store', 'Store add-on: $39/month'), ('store_build', 'Done-for-you store: $699 one-time'), ('store_monthly', 'Store plan: $50/month (no commitment)')],
  [('card', 'Secure checkout', 'Customers pay by card, Apple Pay or Google Pay through Stripe. Money goes straight to your own Stripe account.'),
   ('tool', 'Products, sizes and stock', 'Add products with photos, sizes or colors, and stock counts. You get an email when something runs low.'),

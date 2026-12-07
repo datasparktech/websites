@@ -2,7 +2,14 @@
 # The hero, services ring and template carousel are driven by assets/js/home2.js (Three.js + CSS 3D);
 # the proven sections below reuse home.css / home.js.
 
-def _svc_card(i, ico, name, line, price, href):
+def _svc_card(i, ico, name, line, price, href, extra=None):
+    if extra:
+        label, url = extra
+        return f'''<div class="sv-card sv-has-extra" style="--i:{i}">
+  <a class="sv-main" href="{href}" aria-label="{name}"></a>
+  <span class="sv-ic">{icon(ico)}</span><b>{name}</b><span class="sv-line">{line}</span><span class="sv-price">{price}</span>
+  <a class="sv-extra" href="{url}" target="_blank" rel="noopener">{label} &#8599;</a>
+</div>'''
     return f'''<a class="sv-card" href="{href}" style="--i:{i}">
   <span class="sv-ic">{icon(ico)}</span><b>{name}</b><span class="sv-line">{line}</span><span class="sv-price">{price}</span>
 </a>'''
@@ -13,7 +20,7 @@ SERVICES_RING = [
     ('search', 'Local SEO', 'Show up when neighbors search for you.', f'{PS("seo")}/mo', 'local-seo.html'),
     ('pin', 'Google Business Profile', 'A profile that wins the map pack.', f'{PS("gbp_mgmt")}/mo', 'google-business-profile-management.html'),
     ('cal', 'Online booking', 'Customers book themselves, day or night.', f'{PS("booking")}/mo', 'online-booking.html'),
-    ('card', 'Online store', 'Sell products with secure checkout.', f'from {PS("store_build")}', 'online-store.html'),
+    ('card', 'Online store', 'Sell products with secure checkout.', f'from {PS("store_build")}', 'online-store.html', ('Sample preview', 'https://store-sample.datasparktechllc.workers.dev')),
     ('chat', 'AI chat assistant', 'Answers every website visitor, 24/7.', f'from {PS("assistant")}/mo', 'ai-support.html'),
     ('star', 'Reviews & reputation', 'More 5-star reviews, faster replies.', f'{PS("reputation")}/mo', 'reviews-reputation.html'),
     ('camera', 'Social media', 'Fresh posts that look like your brand.', f'{PS("social")}/mo', 'social-media-management.html'),

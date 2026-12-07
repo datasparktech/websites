@@ -919,3 +919,6 @@ html,body{overflow-x:clip}
 .house-ad .ha-text{display:block;color:#d6d0f0;font-size:15px;margin-bottom:10px}
 .house-ad .ha-cta{font-weight:700;color:#fff;font-size:15px}
 .legal .house-ad a{color:#fff}
+.plan-preview{margin-top:10px}
+.plan-preview-note{margin:8px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted,#6b6880);text-align:center}
+.plan.hot .plan-preview-note{color:rgba(255,255,255,.65)}
