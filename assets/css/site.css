@@ -938,3 +938,5 @@ html,body{overflow-x:clip}
 .cmp-y{color:#0b8a4a;font-weight:800;font-size:17px}
 .cmp-n{color:#b7b3c6}
 .cmp-cta{text-align:center;margin-top:24px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.plan.hot .plan-preview{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.plan.hot .plan-preview:hover{background:rgba(255,255,255,.1)}
