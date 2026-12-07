@@ -922,3 +922,19 @@ html,body{overflow-x:clip}
 .plan-preview{margin-top:10px}
 .plan-preview-note{margin:8px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted,#6b6880);text-align:center}
 .plan.hot .plan-preview-note{color:rgba(255,255,255,.65)}
+/* plan comparison table (online store page) */
+.cmp-wrap{margin:56px auto 0;max-width:1040px}
+.cmp-title{text-align:center;font:600 clamp(24px,3vw,32px)/1.15 var(--display);letter-spacing:-.02em;margin:0}
+.cmp-sub{max-width:680px;margin:12px auto 26px;text-align:center;color:var(--muted,#5b5775);font-size:16px;line-height:1.6}
+.cmp-scroll{overflow-x:auto;border-radius:22px;border:1px solid var(--line);background:#fff;-webkit-overflow-scrolling:touch}
+.cmp{width:100%;min-width:720px;border-collapse:collapse;font-size:14.5px}
+.cmp th,.cmp td{padding:14px 16px;text-align:center;border-bottom:1px solid var(--line);vertical-align:middle}
+.cmp tbody tr:last-child th,.cmp tbody tr:last-child td{border-bottom:0}
+.cmp thead th{font:600 16px/1.2 var(--display);padding-top:22px;padding-bottom:16px}
+.cmp tbody th{text-align:left;font-weight:600;color:var(--ink);width:30%}
+.cmp td.cmp-hot,.cmp th.cmp-hot{background:rgba(91,46,201,.06)}
+.cmp thead th.cmp-hot{position:relative;color:var(--ink)}
+.cmp-tag{display:block;width:max-content;margin:0 auto 8px;background:var(--grad);color:#fff;font:700 11px/1 var(--body,inherit);letter-spacing:.04em;text-transform:uppercase;padding:6px 10px;border-radius:999px}
+.cmp-y{color:#0b8a4a;font-weight:800;font-size:17px}
+.cmp-n{color:#b7b3c6}
+.cmp-cta{text-align:center;margin-top:24px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}

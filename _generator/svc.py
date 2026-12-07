@@ -145,14 +145,44 @@ MORE_SERVICES = '''<section class="sec" style="padding-top:0"><div class="wrap">
   f'<a class="svc-mini reveal" href="{s}.html"><span class="svc-ico">{icon(k)}</span><b>{n}</b><span>{d}</span></a>' for s, n, d, k in SERVICES) + \
   '<a class="svc-mini reveal" href="https://datasparktech.com/services.html"><span class="svc-ico">' + icon('tool') + '</span><b>Custom software &amp; AI</b><span>Apps, portals and automation</span></a></div></div></section>'
 
+
+# Online store: plan comparison (only features each plan really has)
+_Y, _N = '<span class="cmp-y" aria-label="Included">&#10003;</span>', '<span class="cmp-n" aria-label="Not included">&mdash;</span>'
+_CMP_ROWS = [
+    ('Price', f'{PS("online_store")}/month', f'{PS("store_monthly")}/month', f'{PS("store_build")} once, then {PS("store_monthly")}/month'),
+    ('Commitment', 'Cancel any time', 'None. Cancel any time', 'First month free, then cancel any time'),
+    ('Needs a DataSpark website', 'Yes', 'No', 'No'),
+    ('What you get', 'A shop page inside your website', 'Your own complete store, on its own address or your domain', 'The full Store plan, designed and loaded by us'),
+    ('Products, sizes, colors and stock', _Y, _Y, _Y),
+    ('Secure Stripe checkout, money straight to you', _Y, _Y, _Y),
+    ('Discount codes, returns and customer accounts', _Y, _Y, _Y),
+    ('Live USPS and UPS rates at checkout', _N, _Y, _Y),
+    ('Buy and print shipping labels', _N, _Y, _Y),
+    ('Invoices and payment links', _N, _Y, _Y),
+    ('Sales tax tracker and profit reports', _N, _Y, _Y),
+    ('Product reviews and a blog on your store', _N, _Y, _Y),
+    ('Design', 'Matches your website', 'Pick a design (3D homepage options) and make it yours', 'Custom design by our team'),
+    ('Who adds the products', 'You', 'You, with a guided setup wizard', 'We load up to 25 for you'),
+    ('Hosting, SSL, backups and monitoring', 'With your website plan', _Y, _Y),
+]
+STORE_COMPARE = f'''<div class="cmp-wrap reveal">
+  <h3 class="cmp-title">Which store is right for you?</h3>
+  <p class="cmp-sub">The Store plan is the best value: for {PS("store_monthly")} a month you get the same complete store as our {PS("store_build")} build, with shipping labels, invoices and tax reports the add-on doesn&rsquo;t have, and no website needed.</p>
+  <div class="cmp-scroll"><table class="cmp">
+    <thead><tr><th scope="col"></th><th scope="col">Store add-on</th><th scope="col" class="cmp-hot"><span class="cmp-tag">Best value</span>Store plan</th><th scope="col">Done-for-you</th></tr></thead>
+    <tbody>{''.join(f'<tr><th scope="row">{r}</th><td>{a}</td><td class="cmp-hot">{b}</td><td>{c}</td></tr>' for r, a, b, c in _CMP_ROWS)}</tbody>
+  </table></div>
+  <p class="cmp-cta"><a class="btn btn-primary" href="{SAMPLE_STORE}" target="_blank" rel="noopener">Open the sample store &#8599;</a> <a class="btn btn-glass" href="demos/salon/shop.html">Try the add-on demo shop</a></p>
+</div>'''
+
 # ---- Online store ----
 svc_page('online-store', 'Online store', 'Your own online store, <span class="grad-text">ready to sell.</span>',
- f'Sell products right on your DataSpark website with secure checkout, stock tracking, shipping or pickup, and returns. Add it for {PS("online_store")} a month, or let us build and load the whole store for you.',
+ f'Get your own complete online store for {PS("store_monthly")} a month: checkout, shipping labels, invoices, sales tax and reports, hosted for you with no commitment. Or add a simple shop to your DataSpark website, or let us build and load the whole store.',
  'Online Store for Small Business Websites | DataSpark Tech', f'Add an online store to your website for {PS("online_store")}/month: variants and stock, shipping, pickup, local delivery, digital downloads, discount codes and returns. No fees on your sales.',
- [svc_plan('online_store', 'Store add-on', 39, '/month', 'For DataSpark websites. Cancel any time.', ['Shop page on your website', 'Products with sizes, colors and stock', 'Shipping, pickup or local delivery', 'Digital downloads and gift cards', 'Discount codes and returns', 'Customer accounts and order emails', 'No fees on your sales'], hot=True),
-  svc_plan('store_build', 'Done-for-you store', 699, ' one-time', 'Custom design and setup, any website', ['Custom store design', 'Up to 25 products set up for you', 'Secure Stripe checkout', 'Shipping, delivery or pickup options', 'Order emails to you and your customer', '2 rounds of revisions', 'First month of hosting free, then $50/month (cancel any time)'], preview=SAMPLE_STORE),
-  svc_plan('store_monthly', 'Store plan', 50, '/month', 'No commitment. Cancel any time.', ['Your own complete online store, hosted for you', 'Pick a design, then set it up in a guided wizard', 'Orders, shipping labels, returns and invoices', 'Connect your own Stripe, so payments go straight to you', 'Hosting, SSL and backups included', 'Uptime monitoring'], preview=SAMPLE_STORE)],
- [('online_store', 'Store add-on: $39/month'), ('store_build', 'Done-for-you store: $699 one-time'), ('store_monthly', 'Store plan: $50/month (no commitment)')],
+ [svc_plan('online_store', 'Store add-on', 39, '/month', 'Only for DataSpark websites. Cancel any time.', ['A shop page inside your DataSpark website', 'Products with sizes, colors and stock', 'Shipping, pickup or local delivery', 'Digital downloads and gift cards', 'Discount codes and returns', 'Customer accounts and order emails', 'No fees on your sales']),
+  svc_plan('store_monthly', 'Store plan', 50, '/month', 'No commitment. Cancel any time.', ['Your own complete online store, no website needed', 'Live USPS and UPS rates at checkout', 'Buy and print shipping labels', 'Invoices and payment links', 'Sales tax and profit reports', 'Reviews, blog and newsletter built in', 'Pick a design, then set it up in a guided wizard', 'Hosting, SSL, backups and monitoring included'], hot=True, preview=SAMPLE_STORE),
+  svc_plan('store_build', 'Done-for-you store', 699, ' one-time', 'Everything in the Store plan, built for you', ['The full Store plan', 'Custom store design', 'Up to 25 products loaded for you', '2 rounds of revisions', 'First month of the Store plan free, then $50/month (cancel any time)'], preview=SAMPLE_STORE)],
+ [('store_monthly', 'Store plan: $50/month (no commitment)'), ('online_store', 'Store add-on: $39/month'), ('store_build', 'Done-for-you store: $699 one-time')],
  [('card', 'Secure checkout', 'Customers pay by card, Apple Pay or Google Pay through Stripe. Money goes straight to your own Stripe account.'),
   ('tool', 'Products, sizes and stock', 'Add products with photos, sizes or colors, and stock counts. You get an email when something runs low.'),
   ('pin', 'Shipping, pickup or delivery', 'Set a flat rate, free shipping over an amount, rates by order total, free pickup, or local delivery by ZIP code.'),
@@ -164,7 +194,7 @@ svc_page('online-store', 'Online store', 'Your own online store, <span class="gr
   ('Do I add the products myself?', 'With the add-on, yes, from an easy dashboard in your client portal. If you&rsquo;d rather we do it, pick the done-for-you store.'),
   ('I don&rsquo;t have a DataSpark website yet. Can I still get a store?', 'Yes. Pick the done-for-you store, or <a href="preview.html">get a free website preview</a> first and add the store to it.'),
   ('Can customers create accounts?', 'Yes. Customers can sign in with a one-time code sent to their email (no password) to see their orders, or check out as guests.')],
- extra='<p class="center reveal" style="margin-top:22px"><a class="btn btn-glass" href="demos/salon/shop.html">Try the live demo store</a></p>')
+ extra=STORE_COMPARE)
 
 # ---- Online ordering for restaurants ----
 svc_page('online-ordering', 'Online ordering', 'Take orders on your own website, <span class="grad-text">with no commission.</span>',
