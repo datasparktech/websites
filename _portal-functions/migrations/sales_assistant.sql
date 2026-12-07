@@ -3,7 +3,7 @@
 
 create table if not exists public.agent_settings (
   id int primary key default 1 check (id = 1),
-  sender_name text not null default 'Keyur',
+  sender_name text not null default 'The DataSpark team',
   postal_address text,                       -- required by CAN-SPAM; sending stays locked while empty
   offer text not null default 'Free website for our first 3 clients (they only pay for their domain, and hosting if needed). After that, a $99 intro price.',
   daily_limit int not null default 20 check (daily_limit between 1 and 100),
