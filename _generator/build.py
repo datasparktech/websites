@@ -1198,3 +1198,5 @@ with open(os.path.join(OUT, 'unsubscribe.html'), 'w') as f:
 <script>(function(){var q=new URLSearchParams(location.search),b=document.getElementById('un-btn'),m=document.getElementById('un-msg');if(!q.get('e')||!q.get('t')){m.textContent='This link is incomplete. Reply to our email with "unsubscribe" and we will remove you.';b.hidden=true;return;}
 b.onclick=function(){b.disabled=true;fetch('https://toptsrkvtjckqjeiplfa.supabase.co/functions/v1/sales-agent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'unsub',e:q.get('e'),t:q.get('t')})}).then(function(r){return r.json()}).then(function(j){m.textContent=j.ok?'Done. You are unsubscribed and won\\'t hear from us again.':'This link is invalid. Reply to our email with "unsubscribe" and we will remove you.';b.hidden=true;}).catch(function(){b.disabled=false;m.textContent='Something went wrong. Please try again.';});};})();</script>''')))
 print('Built', len(PAGES) + 1, 'pages ->', OUT)
+exec(open(os.path.join(SRC, 'links.py')).read())
+print('Home links fixed in', fix_home_links(OUT), 'pages')
