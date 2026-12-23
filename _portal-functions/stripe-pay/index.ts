@@ -193,6 +193,9 @@ Deno.serve(async (req) => {
     // ---------- Stripe webhook ----------
     if (b.object === "event" && typeof b.id === "string" && b.id.startsWith("evt_")) {
       const ev = await stripe("GET", `/events/${b.id}`); // authoritative copy
+      // Already Shipped sells through this same Stripe account and does its own billing. Its sales are tagged; leave them alone.
+      const eo = ev.data?.object || {};
+      if ([eo.metadata, eo.subscription_details?.metadata, eo.parent?.subscription_details?.metadata].some((m: any) => m?.brand === "already-shipped")) return json({ ok: true, skipped: "already-shipped" });
       await handleEvent(ev);
       const o = ev.data?.object || {};
       const ref = ev.type === "checkout.session.completed" || ev.type === "checkout.session.async_payment_succeeded" ? o.id : ev.type === "invoice.paid" && o.subscription ? o.id : null;
